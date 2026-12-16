@@ -315,12 +315,16 @@
         0 24px 70px rgba(0, 0, 0, 0.35),
         0 0 0 1px rgba(255, 255, 255, 0.08);
     cursor: crosshair;
-    touch-action: pan-y pinch-zoom;
+    /* На исходном масштабе страницу можно прокручивать пальцем.
+       Щипок масштабирует саму карту, а не страницу. */
+    touch-action: pan-y;
     user-select: none;
 }
 
 .sky-chart-svg--zoomed {
     cursor: grab;
+    /* Приближенную карту двигает и масштабирует только она сама. */
+    touch-action: none;
 }
 
 .sky-chart-svg--zoomed:active {

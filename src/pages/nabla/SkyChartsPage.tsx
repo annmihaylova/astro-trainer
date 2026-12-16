@@ -42,11 +42,12 @@ import type {
 } from '../../features/skycharts/exerciseEvaluation'
 import {
     activateTask,
+    createEmptyTaskAnswer,
     createInitialSessionState,
+    isTaskLocked,
     SKY_CHART_TASK_TITLES,
 } from '../../features/skycharts/exercise'
 import type {
-    AsterismsAnswer,
     BoundaryCrossingId,
     BoundaryCrossingsAnswer,
     ChartPoint,
@@ -55,15 +56,18 @@ import type {
     OrientationAnswer,
     ReferencePointId,
     ReferencePointsAnswer,
+    SkyChartExercise,
+    SkyChartExerciseChart,
     SkyChartExerciseTask,
     SkyChartGenerationMode,
     SkyChartSessionState,
     SkyChartTaskAnswer,
+    SkyChartTaskEvaluation,
     StarMarkerAnswer,
-    StarsAnswer,
 } from '../../features/skycharts/exercise'
 import {
     BOUNDARY_CROSSING_GROUPS,
+    BOUNDARY_CROSSING_LABELS,
     REFERENCE_POINT_LABELS,
     REFERENCE_POINT_NAMES,
 } from '../../features/skycharts/exerciseLabels'
@@ -79,7 +83,7 @@ import {
     loadStellariumWesternReference,
 } from '../../features/skycharts/stellariumReference'
 import type {
-    StellariumWesternReference,
+    BoundStellariumReference,
 } from '../../features/skycharts/stellariumReference'
 import type {
     CatalogStar,
@@ -224,6 +228,323 @@ function newMarkerId(prefix: string) {
     return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+type UnknownRecord = Record<string, unknown>
+
+type TaskAnswerOfKind<TKind extends SkyChartTaskAnswer['kind']> = Extract<
+    SkyChartTaskAnswer,
+    { kind: TKind }
+>
+
+const EMPTY_LINES: readonly SkyChartLine[] = []
+const EMPTY_STAR_IDS: ReadonlySet<string> = new Set<string>()
+
+function isRecord(value: unknown): value is UnknownRecord {
+    return (
+        typeof value === 'object'
+        && value !== null
+        && !Array.isArray(value)
+    )
+}
+
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isString(value: unknown): value is string {
+    return typeof value === 'string'
+}
+
+function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every(isString)
+}
+
+function isNumberArray(value: unknown): value is number[] {
+    return Array.isArray(value) && value.every(isFiniteNumber)
+}
+
+function isKnownKey(
+    record: Readonly<Record<string, string>>,
+    value: unknown,
+): value is string {
+    return isString(value) && Object.hasOwn(record, value)
+}
+
+function isKnownKeyArray(
+    record: Readonly<Record<string, string>>,
+    value: unknown,
+) {
+    return (
+        Array.isArray(value)
+        && value.every((item) => isKnownKey(record, item))
+    )
+}
+
+function isValidStoredParameters(
+    value: unknown,
+): value is SkyChartParameters {
+    if (!isRecord(value)) {
+        return false
+    }
+
+    if (value.mode === 'visible-hemisphere') {
+        return [
+            value.latitudeDeg,
+            value.siderealTimeHours,
+            value.limitingMagnitude,
+        ].every(isFiniteNumber)
+    }
+
+    if (value.mode === 'equatorial-field') {
+        return [
+            value.centerRaHours,
+            value.centerDecDeg,
+            value.angularDiameterDeg,
+            value.rotationDeg,
+            value.limitingMagnitude,
+        ].every(isFiniteNumber)
+    }
+
+    return false
+}
+
+function isValidStoredChart(
+    value: unknown,
+): value is SkyChartExerciseChart {
+    return (
+        isRecord(value)
+        && isString(value.id)
+        && isString(value.title)
+        && isValidStoredParameters(value.parameters)
+    )
+}
+
+function isValidStoredTask(
+    value: unknown,
+    chartIds: ReadonlySet<string>,
+): value is SkyChartExerciseTask {
+    if (
+        !isRecord(value)
+        || !isString(value.id)
+        || !isString(value.chartId)
+        || !chartIds.has(value.chartId)
+    ) {
+        return false
+    }
+
+    switch (value.kind) {
+        case 'reference-points':
+            return isKnownKeyArray(REFERENCE_POINT_LABELS, value.pointIds)
+
+        case 'boundary-crossings':
+            return isKnownKeyArray(BOUNDARY_CROSSING_LABELS, value.crossingIds)
+
+        case 'stars':
+            return isStringArray(value.starIds)
+
+        case 'messier':
+            return isNumberArray(value.messierNumbers)
+
+        case 'asterisms':
+            return true
+
+        case 'orientation':
+            return (
+                typeof value.askLatitude === 'boolean'
+                && typeof value.askSiderealTime === 'boolean'
+            )
+
+        default:
+            return false
+    }
+}
+
+function isValidStoredPoint(value: unknown): value is ChartPoint {
+    return (
+        isRecord(value)
+        && isFiniteNumber(value.x)
+        && isFiniteNumber(value.y)
+    )
+}
+
+function isValidStoredPointMarkers(
+    value: unknown,
+    targetLabels: Readonly<Record<string, string>>,
+) {
+    return (
+        Array.isArray(value)
+        && value.every((marker) => (
+            isRecord(marker)
+            && isString(marker.id)
+            && isKnownKey(targetLabels, marker.targetId)
+            && isValidStoredPoint(marker.point)
+        ))
+    )
+}
+
+function isNullableFiniteNumber(value: unknown) {
+    return value === null || isFiniteNumber(value)
+}
+
+function isValidStoredAnswer(
+    task: SkyChartExerciseTask,
+    value: unknown,
+): value is SkyChartTaskAnswer {
+    if (!isRecord(value) || value.kind !== task.kind) {
+        return false
+    }
+
+    switch (task.kind) {
+        case 'reference-points':
+            return (
+                isValidStoredPointMarkers(
+                    value.markers,
+                    REFERENCE_POINT_LABELS,
+                )
+                && isKnownKeyArray(
+                    REFERENCE_POINT_LABELS,
+                    value.absentPointIds,
+                )
+            )
+
+        case 'boundary-crossings':
+            return isValidStoredPointMarkers(
+                value.markers,
+                BOUNDARY_CROSSING_LABELS,
+            )
+
+        case 'stars':
+            return (
+                Array.isArray(value.markers)
+                && value.markers.every((marker) => (
+                    isRecord(marker)
+                    && isString(marker.id)
+                    && isString(marker.catalogStarId)
+                    && isString(marker.selectedStarId)
+                    && isString(marker.selectedDesignation)
+                ))
+                && isStringArray(value.absentStarIds)
+            )
+
+        case 'messier':
+            return (
+                Array.isArray(value.markers)
+                && value.markers.every((marker) => (
+                    isRecord(marker)
+                    && isString(marker.id)
+                    && isFiniteNumber(marker.messierNumber)
+                    && isValidStoredPoint(marker.point)
+                ))
+                && isNumberArray(value.absentMessierNumbers)
+            )
+
+        case 'asterisms':
+            return (
+                Array.isArray(value.lines)
+                && value.lines.every((line) => (
+                    isRecord(line)
+                    && isString(line.id)
+                    && isString(line.startStarId)
+                    && isString(line.endStarId)
+                ))
+            )
+
+        case 'orientation':
+            return (
+                isNullableFiniteNumber(value.latitudeDeg)
+                && isNullableFiniteNumber(value.siderealTimeHours)
+            )
+    }
+}
+
+function isValidStoredExercise(
+    value: unknown,
+): value is SkyChartExercise {
+    if (
+        !isRecord(value)
+        || !isString(value.id)
+        || !isFiniteNumber(value.seed)
+        || !isString(value.generationMode)
+        || !Array.isArray(value.charts)
+        || !Array.isArray(value.tasks)
+        || value.charts.length === 0
+        || value.tasks.length === 0
+        || !value.charts.every(isValidStoredChart)
+    ) {
+        return false
+    }
+
+    const chartIds = new Set(
+        value.charts.map((chart) => chart.id),
+    )
+
+    return value.tasks.every(
+        (task) => isValidStoredTask(task, chartIds),
+    )
+}
+
+// Сохранённая сессия могла остаться от старой версии приложения
+// или быть повреждена. Всё, что не проходит проверку, заменяется
+// пустыми значениями, а при сломанном упражнении сессия отбрасывается.
+function parseStoredSession(value: unknown): SkyChartSessionState | null {
+    if (!isRecord(value) || !isValidStoredExercise(value.exercise)) {
+        return null
+    }
+
+    const exercise = value.exercise
+    const storedAnswers = isRecord(value.answersByTaskId)
+        ? value.answersByTaskId
+        : {}
+    const answersByTaskId: Record<string, SkyChartTaskAnswer> = {}
+
+    for (const task of exercise.tasks) {
+        const storedAnswer = storedAnswers[task.id]
+
+        answersByTaskId[task.id] = isValidStoredAnswer(task, storedAnswer)
+            ? storedAnswer
+            : createEmptyTaskAnswer(task)
+    }
+
+    const activeTask = exercise.tasks.find(
+        (task) => task.id === value.activeTaskId,
+    ) ?? exercise.tasks[0]
+    const storedEvaluations = isRecord(value.evaluationsByTaskId)
+        ? value.evaluationsByTaskId
+        : {}
+    const evaluationsByTaskId: Record<string, SkyChartTaskEvaluation> = {}
+
+    for (const [taskId, taskEvaluation] of Object.entries(storedEvaluations)) {
+        if (
+            isRecord(taskEvaluation)
+            && isFiniteNumber(taskEvaluation.scorePercent)
+            && typeof taskEvaluation.checked === 'boolean'
+        ) {
+            evaluationsByTaskId[taskId] = {
+                scorePercent: taskEvaluation.scorePercent,
+                checked: taskEvaluation.checked,
+            }
+        }
+    }
+
+    const taskIds = new Set(exercise.tasks.map((task) => task.id))
+
+    return {
+        exercise,
+        activeTaskId: activeTask.id,
+        activeChartId: activeTask.chartId,
+        answersByTaskId,
+        evaluationsByTaskId,
+        checkedAt: isString(value.checkedAt)
+            ? value.checkedAt
+            : undefined,
+        lockedTaskIds: isStringArray(value.lockedTaskIds)
+            ? value.lockedTaskIds.filter((taskId) => taskIds.has(taskId))
+            : [],
+        updatedAt: isString(value.updatedAt)
+            ? value.updatedAt
+            : new Date().toISOString(),
+    }
+}
+
 function readStoredSession() {
     if (typeof window === 'undefined') {
         return null
@@ -236,27 +557,122 @@ function readStoredSession() {
             return null
         }
 
-        const parsed = JSON.parse(raw) as SkyChartSessionState
-
-        if (
-            !parsed.exercise
-            || !Array.isArray(parsed.exercise.charts)
-            || !Array.isArray(parsed.exercise.tasks)
-            || parsed.exercise.charts.length === 0
-            || parsed.exercise.tasks.length === 0
-        ) {
-            return null
-        }
-
-        return parsed
+        return parseStoredSession(JSON.parse(raw))
     } catch {
         return null
+    }
+}
+
+function writeStoredSession(session: SkyChartSessionState) {
+    try {
+        window.localStorage.setItem(
+            SESSION_STORAGE_KEY,
+            JSON.stringify(session),
+        )
+    } catch {
+        // Хранилище может быть переполнено или недоступно
+        // (приватный режим). Сессия просто не сохранится.
     }
 }
 
 function firstChartParameters(session: SkyChartSessionState | null) {
     return session?.exercise.charts[0]?.parameters
         ?? DEFAULT_VISIBLE_PARAMETERS
+}
+
+function activeChartOf(session: SkyChartSessionState | null) {
+    if (!session) {
+        return null
+    }
+
+    return session.exercise.charts.find(
+        (chart) => chart.id === session.activeChartId,
+    ) ?? session.exercise.charts[0] ?? null
+}
+
+function defaultPointTargetId(task: SkyChartExerciseTask | null) {
+    if (task?.kind === 'reference-points') {
+        return task.pointIds[0] ?? null
+    }
+
+    if (task?.kind === 'boundary-crossings') {
+        return BOUNDARY_CROSSING_GROUPS[0]?.id ?? null
+    }
+
+    if (task?.kind === 'messier') {
+        return task.messierNumbers[0] !== undefined
+            ? String(task.messierNumbers[0])
+            : null
+    }
+
+    return null
+}
+
+function isPointTargetValid(
+    task: SkyChartExerciseTask | null,
+    targetId: string | null,
+) {
+    if (!task || targetId === null) {
+        return false
+    }
+
+    if (task.kind === 'reference-points') {
+        return task.pointIds.some((pointId) => pointId === targetId)
+    }
+
+    if (task.kind === 'boundary-crossings') {
+        return BOUNDARY_CROSSING_GROUPS.some(
+            (group) => group.id === targetId,
+        )
+    }
+
+    if (task.kind === 'messier') {
+        return task.messierNumbers.some(
+            (number) => String(number) === targetId,
+        )
+    }
+
+    return false
+}
+
+function withoutMarker<
+    TAnswer extends { markers: readonly { id: string }[] },
+>(
+    answer: TAnswer,
+    markerId: string,
+): TAnswer {
+    if (!answer.markers.some((marker) => marker.id === markerId)) {
+        return answer
+    }
+
+    return {
+        ...answer,
+        markers: answer.markers.filter(
+            (marker) => marker.id !== markerId,
+        ),
+    }
+}
+
+async function fetchStarCatalog(signal: AbortSignal) {
+    const response = await fetch(
+        '/skycharts/stars.json',
+        { signal },
+    )
+
+    if (!response.ok) {
+        throw new Error(
+            `Каталог не загрузился: ${response.status}`,
+        )
+    }
+
+    return (await response.json()) as CatalogStar[]
+}
+
+function isAbortError(error: unknown) {
+    return (
+        error instanceof DOMException
+        && error.name === 'AbortError'
+    )
 }
 
 function replaceTaskAnswer(
@@ -349,11 +765,9 @@ function SkyChartsPage() {
     const [session, setSession] = useState<SkyChartSessionState | null>(
         () => readStoredSession(),
     )
-    const restoredParameters = firstChartParameters(session)
-    const [catalog, setCatalog] = useState<readonly CatalogStar[]>([])
     const [catalogError, setCatalogError] = useState<string | null>(null)
-    const [stellariumReference, setStellariumReference] = (
-        useState<StellariumWesternReference | null>(null)
+    const [boundStellariumReference, setBoundStellariumReference] = (
+        useState<BoundStellariumReference | null>(null)
     )
     const [stellariumError, setStellariumError] = useState<string | null>(null)
     const [constellationBoundaries, setConstellationBoundaries] = (
@@ -361,18 +775,9 @@ function SkyChartsPage() {
     )
     const [boundariesError, setBoundariesError] = useState<string | null>(null)
     const [draftParameters, setDraftParameters] = (
-        useState<SkyChartParameters>(restoredParameters)
-    )
-    const [chartParameters, setChartParameters] = (
-        useState<SkyChartParameters>(restoredParameters)
+        useState<SkyChartParameters>(() => firstChartParameters(session))
     )
     const [selectedStarId, setSelectedStarId] = useState<string | null>(null)
-    const [evaluation, setEvaluation] = (
-        useState<SkyChartEvaluation | null>(null)
-    )
-    const [exerciseEvaluation, setExerciseEvaluation] = (
-        useState<SkyChartExerciseEvaluationResult | null>(null)
-    )
     const [eraseMode, setEraseMode] = useState(false)
     const [continuousDrawing, setContinuousDrawing] = useState(true)
     const [selectedPointTargetId, setSelectedPointTargetId] = (
@@ -386,74 +791,79 @@ function SkyChartsPage() {
     useEffect(() => {
         const abortController = new AbortController()
 
-        async function loadCatalog() {
-            try {
-                const response = await fetch(
-                    '/skycharts/stars.json',
-                    { signal: abortController.signal },
-                )
+        // Каталог и эталон Stellarium загружаются вместе: упражнение
+        // можно построить только когда есть оба. Если сохранённой
+        // сессии нет, первое упражнение создаётся прямо здесь.
+        async function loadChartData() {
+            const [catalogResult, referenceResult] = await Promise.allSettled([
+                fetchStarCatalog(abortController.signal),
+                loadStellariumWesternReference(abortController.signal),
+            ])
 
-                if (!response.ok) {
-                    throw new Error(
-                        `Каталог не загрузился: ${response.status}`,
+            if (abortController.signal.aborted) {
+                return
+            }
+
+            if (catalogResult.status === 'rejected') {
+                if (!isAbortError(catalogResult.reason)) {
+                    setCatalogError(
+                        catalogResult.reason instanceof Error
+                            ? catalogResult.reason.message
+                            : 'Не удалось загрузить каталог звёзд.',
                     )
                 }
-
-                const loadedCatalog = (
-                    await response.json()
-                ) as CatalogStar[]
-
-                setCatalog(loadedCatalog)
+            } else {
                 setCatalogError(null)
-            } catch (error) {
-                if (
-                    error instanceof DOMException
-                    && error.name === 'AbortError'
-                ) {
-                    return
-                }
-
-                setCatalogError(
-                    error instanceof Error
-                        ? error.message
-                        : 'Не удалось загрузить каталог звёзд.',
-                )
             }
-        }
 
-        void loadCatalog()
-
-        return () => abortController.abort()
-    }, [])
-
-    useEffect(() => {
-        const abortController = new AbortController()
-
-        async function loadStellariumReference() {
-            try {
-                const loadedReference = await loadStellariumWesternReference(
-                    abortController.signal,
-                )
-
-                setStellariumReference(loadedReference)
+            if (referenceResult.status === 'rejected') {
+                if (!isAbortError(referenceResult.reason)) {
+                    setStellariumError(
+                        referenceResult.reason instanceof Error
+                            ? referenceResult.reason.message
+                            : 'Не удалось загрузить линии созвездий Stellarium.',
+                    )
+                }
+            } else {
                 setStellariumError(null)
-            } catch (error) {
-                if (
-                    error instanceof DOMException
-                    && error.name === 'AbortError'
-                ) {
-                    return
-                }
-
-                setStellariumError(
-                    error instanceof Error
-                        ? error.message
-                        : 'Не удалось загрузить линии созвездий Stellarium.',
-                )
             }
+
+            if (
+                catalogResult.status !== 'fulfilled'
+                || referenceResult.status !== 'fulfilled'
+            ) {
+                return
+            }
+
+            const boundReference = bindStellariumReferenceToCatalog(
+                catalogResult.value,
+                referenceResult.value,
+            )
+
+            setBoundStellariumReference(boundReference)
+
+            if (boundReference.catalog.length === 0) {
+                return
+            }
+
+            const initialExercise = buildSkyChartExercise({
+                parameters: DEFAULT_VISIBLE_PARAMETERS,
+                catalog: boundReference.catalog,
+                projectedStars: projectSkyChart(
+                    boundReference.catalog,
+                    DEFAULT_VISIBLE_PARAMETERS,
+                ),
+                generationMode: 'manual',
+                seed: newSeed(),
+            })
+            const initialSession = createInitialSessionState(initialExercise)
+
+            setSession((currentSession) => (
+                currentSession ?? initialSession
+            ))
         }
 
-        void loadStellariumReference()
+        void loadChartData()
 
         return () => abortController.abort()
     }, [])
@@ -470,10 +880,7 @@ function SkyChartsPage() {
                 setConstellationBoundaries(loadedBoundaries)
                 setBoundariesError(null)
             } catch (error) {
-                if (
-                    error instanceof DOMException
-                    && error.name === 'AbortError'
-                ) {
+                if (isAbortError(error)) {
                     return
                 }
 
@@ -495,28 +902,24 @@ function SkyChartsPage() {
             return
         }
 
-        window.localStorage.setItem(
-            SESSION_STORAGE_KEY,
-            JSON.stringify(session),
-        )
+        writeStoredSession(session)
     }, [session])
 
-    const boundStellariumReference = useMemo(
-        () => (
-            stellariumReference && catalog.length > 0
-                ? bindStellariumReferenceToCatalog(
-                    catalog,
-                    stellariumReference,
-                )
-                : null
-        ),
-        [catalog, stellariumReference],
+    const chartCatalog = useMemo(
+        () => boundStellariumReference?.catalog ?? [],
+        [boundStellariumReference],
+    )
+    const requiredAsterismStarIds = useMemo(
+        () => boundStellariumReference?.requiredStarIds ?? EMPTY_STAR_IDS,
+        [boundStellariumReference],
     )
 
-    const chartCatalog = boundStellariumReference?.catalog ?? catalog
-    const requiredAsterismStarIds = (
-        boundStellariumReference?.requiredStarIds
-        ?? new Set<string>()
+    // Параметры показываемой карты всегда берутся из текущего
+    // упражнения, поэтому карта и задания не могут разойтись.
+    const activeChart = activeChartOf(session)
+    const chartParameters = (
+        activeChart?.parameters
+        ?? DEFAULT_VISIBLE_PARAMETERS
     )
 
     const projectedStars = useMemo(
@@ -551,32 +954,6 @@ function SkyChartsPage() {
         ],
     )
 
-    useEffect(() => {
-        if (
-            session
-            || !boundStellariumReference
-            || chartCatalog.length === 0
-        ) {
-            return
-        }
-
-        const exercise = buildSkyChartExercise({
-            parameters: chartParameters,
-            catalog: chartCatalog,
-            projectedStars,
-            generationMode: 'manual',
-            seed: newSeed(),
-        })
-
-        setSession(createInitialSessionState(exercise))
-    }, [
-        boundStellariumReference,
-        chartCatalog,
-        chartParameters,
-        projectedStars,
-        session,
-    ])
-
     const activeTask = useMemo(() => (
         session?.exercise.tasks.find(
             (task) => task.id === session.activeTaskId,
@@ -588,6 +965,22 @@ function SkyChartsPage() {
             ? session.answersByTaskId[activeTask.id] ?? null
             : null
     )
+
+    const exerciseChecked = Boolean(session?.checkedAt)
+    const activeTaskLocked = (
+        session && activeTask
+            ? isTaskLocked(session, activeTask.id)
+            : false
+    )
+
+    // Выбранная цель (точка, линия, объект Мессье) должна относиться
+    // к активному заданию. Если нет — берём первую цель задания.
+    const activePointTargetId = isPointTargetValid(
+        activeTask,
+        selectedPointTargetId,
+    )
+        ? selectedPointTargetId
+        : defaultPointTargetId(activeTask)
 
     const asterismTask = useMemo(() => (
         session?.exercise.tasks.find((task) => task.kind === 'asterisms')
@@ -601,8 +994,51 @@ function SkyChartsPage() {
     const lines = (
         asterismAnswer?.kind === 'asterisms'
             ? asterismAnswer.lines
-            : []
+            : EMPTY_LINES
     )
+    const asterismLocked = (
+        session && asterismTask
+            ? isTaskLocked(session, asterismTask.id)
+            : false
+    )
+
+    // Результат общей проверки выводится из зафиксированной сессии,
+    // поэтому он восстанавливается и после перезагрузки страницы.
+    const exerciseEvaluation = useMemo<
+        SkyChartExerciseEvaluationResult | null
+    >(() => {
+        if (!session?.checkedAt || !boundStellariumReference) {
+            return null
+        }
+
+        return evaluateSkyChartExercise(
+            finalizeSkyChartSessionAnswers(session),
+            chartCatalog,
+            boundStellariumReference.constellations,
+        )
+    }, [boundStellariumReference, chartCatalog, session])
+
+    const evaluation = useMemo<SkyChartEvaluation | null>(() => {
+        if (exerciseEvaluation) {
+            return exerciseEvaluation.asterismEvaluation
+        }
+
+        if (!asterismLocked || !boundStellariumReference) {
+            return null
+        }
+
+        return evaluateSkyChart(
+            projectedStars,
+            boundStellariumReference.constellations,
+            lines,
+        )
+    }, [
+        asterismLocked,
+        boundStellariumReference,
+        exerciseEvaluation,
+        lines,
+        projectedStars,
+    ])
 
     const constellationStatuses = useMemo<
         ReadonlyMap<string, ConstellationEvaluationStatus>
@@ -639,56 +1075,56 @@ function SkyChartsPage() {
         ],
     )
 
-    useEffect(() => {
+    function resetTaskUiState(task: SkyChartExerciseTask | null) {
         setSelectedStarId(null)
         setEraseMode(false)
         setEditingStarMarkerId(null)
+        setSelectedPointTargetId(defaultPointTargetId(task))
+    }
 
-        if (!activeTask || !activeAnswer) {
-            setSelectedPointTargetId(null)
-            return
-        }
+    // Все изменения ответа идут через функциональное обновление,
+    // чтобы несколько быстрых событий подряд (например, проведение
+    // ластиком) не затирали друг друга устаревшим ответом.
+    // Заблокированные (проверенные) задания не меняются.
+    function updateTaskAnswer<TKind extends SkyChartTaskAnswer['kind']>(
+        taskId: string,
+        kind: TKind,
+        update: (
+            answer: TaskAnswerOfKind<TKind>,
+        ) => TaskAnswerOfKind<TKind>,
+    ) {
+        setSession((currentSession) => {
+            if (
+                !currentSession
+                || isTaskLocked(currentSession, taskId)
+            ) {
+                return currentSession
+            }
 
-        if (activeTask.kind === 'reference-points') {
-            setSelectedPointTargetId(activeTask.pointIds[0] ?? null)
-        } else if (activeTask.kind === 'boundary-crossings') {
-            setSelectedPointTargetId(
-                BOUNDARY_CROSSING_GROUPS[0]?.id ?? null,
+            const currentAnswer = currentSession.answersByTaskId[taskId]
+
+            if (!currentAnswer || currentAnswer.kind !== kind) {
+                return currentSession
+            }
+
+            const nextAnswer = update(
+                currentAnswer as TaskAnswerOfKind<TKind>,
             )
-        } else if (activeTask.kind === 'messier') {
-            setSelectedPointTargetId(
-                activeTask.messierNumbers[0] !== undefined
-                    ? String(activeTask.messierNumbers[0])
-                    : null,
-            )
-        } else {
-            setSelectedPointTargetId(null)
-        }
-    }, [activeTask?.id])
 
-    function setAnswer(taskId: string, answer: SkyChartTaskAnswer) {
-        setExerciseEvaluation(null)
-        setSession((currentSession) => (
-            currentSession
-                ? replaceTaskAnswer(currentSession, taskId, answer)
-                : currentSession
-        ))
+            if (nextAnswer === currentAnswer) {
+                return currentSession
+            }
+
+            return replaceTaskAnswer(currentSession, taskId, nextAnswer)
+        })
     }
 
     function startExercise(
         parameters: SkyChartParameters,
         generationMode: SkyChartGenerationMode,
     ) {
-        setDraftParameters(parameters)
-        setChartParameters(parameters)
-        setEvaluation(null)
-        setExerciseEvaluation(null)
-        setSelectedStarId(null)
-        setEraseMode(false)
-        setEditingStarMarkerId(null)
-
         if (!boundStellariumReference) {
-            return
+            return false
         }
 
         const exerciseCatalog = boundStellariumReference.catalog
@@ -703,8 +1139,16 @@ function SkyChartsPage() {
             generationMode,
             seed: newSeed(),
         })
+        const nextSession = createInitialSessionState(exercise)
+        const firstTask = nextSession.exercise.tasks.find(
+            (task) => task.id === nextSession.activeTaskId,
+        ) ?? null
 
-        setSession(createInitialSessionState(exercise))
+        setDraftParameters(parameters)
+        setSession(nextSession)
+        resetTaskUiState(firstTask)
+
+        return true
     }
 
     function changeMode(mode: SkyChartMode) {
@@ -717,8 +1161,10 @@ function SkyChartsPage() {
 
     function generateFromCurrentParameters() {
         const normalized = normalizeParameters(draftParameters)
-        startExercise(normalized, 'manual')
-        setGeneratorOpen(false)
+
+        if (startExercise(normalized, 'manual')) {
+            setGeneratorOpen(false)
+        }
     }
 
     function generateRandomChart() {
@@ -731,8 +1177,9 @@ function SkyChartsPage() {
                     : 'random-south-field'
         )
 
-        startExercise(generatedParameters, generationMode)
-        setGeneratorOpen(false)
+        if (startExercise(generatedParameters, generationMode)) {
+            setGeneratorOpen(false)
+        }
     }
 
     function updateLimitingMagnitude(value: number) {
@@ -743,34 +1190,41 @@ function SkyChartsPage() {
     }
 
     function activateExerciseTask(task: SkyChartExerciseTask) {
+        if (!session || task.id === session.activeTaskId) {
+            return
+        }
+
         setSession((currentSession) => (
             currentSession
                 ? activateTask(currentSession, task.id)
                 : currentSession
         ))
+        resetTaskUiState(task)
     }
 
-    function setAsterismAnswer(linesValue: readonly SkyChartLine[]) {
-        if (!asterismTask || !session) {
+    function updateAsterismLines(
+        update: (
+            currentLines: readonly SkyChartLine[],
+        ) => readonly SkyChartLine[],
+    ) {
+        if (!asterismTask) {
             return
         }
 
-        const currentAnswer = session.answersByTaskId[asterismTask.id]
+        updateTaskAnswer(asterismTask.id, 'asterisms', (answer) => {
+            const nextLines = update(answer.lines)
 
-        if (currentAnswer?.kind !== 'asterisms') {
-            return
-        }
-
-        const nextAnswer: AsterismsAnswer = {
-            ...currentAnswer,
-            lines: linesValue,
-        }
-        setAnswer(asterismTask.id, nextAnswer)
-        setEvaluation(null)
+            return nextLines === answer.lines
+                ? answer
+                : {
+                    ...answer,
+                    lines: nextLines,
+                }
+        })
     }
 
     function handleStarSelect(star: ProjectedStar) {
-        if (!activeTask || !activeAnswer) {
+        if (!activeTask || !activeAnswer || activeTaskLocked) {
             return
         }
 
@@ -785,21 +1239,24 @@ function SkyChartsPage() {
                 return
             }
 
+            const startStarId = selectedStarId
             const lineId = buildSkyChartLineId(
-                selectedStarId,
+                startStarId,
                 star.id,
             )
 
-            if (!lines.some((line) => line.id === lineId)) {
-                setAsterismAnswer([
-                    ...lines,
-                    {
-                        id: lineId,
-                        startStarId: selectedStarId,
-                        endStarId: star.id,
-                    },
-                ])
-            }
+            updateAsterismLines((currentLines) => (
+                currentLines.some((line) => line.id === lineId)
+                    ? currentLines
+                    : [
+                        ...currentLines,
+                        {
+                            id: lineId,
+                            startStarId,
+                            endStarId: star.id,
+                        },
+                    ]
+            ))
 
             setSelectedStarId(continuousDrawing ? star.id : null)
             return
@@ -828,24 +1285,33 @@ function SkyChartsPage() {
             selectedStarId: '',
             selectedDesignation: '',
         }
-        const nextAnswer: StarsAnswer = {
-            ...activeAnswer,
-            markers: [...activeAnswer.markers, marker],
-        }
 
-        setAnswer(activeTask.id, nextAnswer)
+        updateTaskAnswer(activeTask.id, 'stars', (answer) => (
+            answer.markers.some(
+                (currentMarker) => currentMarker.catalogStarId === star.id,
+            )
+                ? answer
+                : {
+                    ...answer,
+                    markers: [...answer.markers, marker],
+                }
+        ))
         setEditingStarMarkerId(marker.id)
         setSelectedStarId(star.id)
     }
 
     function handleLineErase(line: SkyChartLine) {
-        setAsterismAnswer(lines.filter(
-            (currentLine) => currentLine.id !== line.id,
+        updateAsterismLines((currentLines) => (
+            currentLines.some((currentLine) => currentLine.id === line.id)
+                ? currentLines.filter(
+                    (currentLine) => currentLine.id !== line.id,
+                )
+                : currentLines
         ))
     }
 
     function undoLastLine() {
-        setAsterismAnswer(lines.slice(0, -1))
+        updateAsterismLines((currentLines) => currentLines.slice(0, -1))
         setSelectedStarId(null)
     }
 
@@ -854,26 +1320,42 @@ function SkyChartsPage() {
     }
 
     function resetDrawing() {
-        setAsterismAnswer([])
+        updateAsterismLines(() => [])
         setSelectedStarId(null)
     }
 
+    // Проверка астеризмов показывает эталонные линии, поэтому
+    // после неё задание блокируется до нового упражнения.
     function checkDrawing() {
-        if (!boundStellariumReference) {
+        if (!boundStellariumReference || !asterismTask) {
             return
         }
 
-        setEvaluation(evaluateSkyChart(
-            projectedStars,
-            boundStellariumReference.constellations,
-            lines,
-        ))
+        const taskId = asterismTask.id
+
+        setSession((currentSession) => {
+            if (
+                !currentSession
+                || isTaskLocked(currentSession, taskId)
+            ) {
+                return currentSession
+            }
+
+            return {
+                ...currentSession,
+                lockedTaskIds: [
+                    ...(currentSession.lockedTaskIds ?? []),
+                    taskId,
+                ],
+                updatedAt: new Date().toISOString(),
+            }
+        })
         setSelectedStarId(null)
         setEraseMode(false)
     }
 
     function checkAllAnswers() {
-        if (!session || !boundStellariumReference) {
+        if (!session || !boundStellariumReference || session.checkedAt) {
             return
         }
 
@@ -892,14 +1374,14 @@ function SkyChartsPage() {
                 },
             ]),
         )
+        const checkedAt = new Date().toISOString()
 
         setSession({
             ...finalizedSession,
             evaluationsByTaskId,
-            updatedAt: new Date().toISOString(),
+            checkedAt,
+            updatedAt: checkedAt,
         })
-        setExerciseEvaluation(nextEvaluation)
-        setEvaluation(nextEvaluation.asterismEvaluation)
         setSelectedStarId(null)
         setEditingStarMarkerId(null)
         setEraseMode(false)
@@ -908,152 +1390,108 @@ function SkyChartsPage() {
     function handleChartPointSelect(point: ChartPoint) {
         if (
             !activeTask
-            || !activeAnswer
-            || !selectedPointTargetId
+            || !activePointTargetId
+            || activeTaskLocked
         ) {
             return
         }
 
-        if (
-            activeTask.kind === 'reference-points'
-            && activeAnswer.kind === 'reference-points'
-        ) {
-            const targetId = selectedPointTargetId as ReferencePointId
-            setAnswer(
-                activeTask.id,
-                upsertReferenceMarker(activeAnswer, targetId, point),
-            )
+        const targetId = activePointTargetId
+
+        if (activeTask.kind === 'reference-points') {
+            updateTaskAnswer(activeTask.id, 'reference-points', (answer) => (
+                upsertReferenceMarker(
+                    answer,
+                    targetId as ReferencePointId,
+                    point,
+                )
+            ))
             return
         }
 
-        if (
-            activeTask.kind === 'boundary-crossings'
-            && activeAnswer.kind === 'boundary-crossings'
-        ) {
+        if (activeTask.kind === 'boundary-crossings') {
             const group = BOUNDARY_CROSSING_GROUPS.find(
-                (currentGroup) => (
-                    currentGroup.id === selectedPointTargetId
-                ),
+                (currentGroup) => currentGroup.id === targetId,
             )
 
             if (!group) {
                 return
             }
 
-            const targetId = group.targetIds.find(
-                (currentTargetId) => (
-                    !activeAnswer.markers.some(
-                        (marker) => marker.targetId === currentTargetId,
-                    )
-                ),
-            )
+            updateTaskAnswer(activeTask.id, 'boundary-crossings', (answer) => {
+                const freeTargetId = group.targetIds.find(
+                    (currentTargetId) => (
+                        !answer.markers.some(
+                            (marker) => marker.targetId === currentTargetId,
+                        )
+                    ),
+                )
 
-            if (!targetId) {
-                return
-            }
-
-            setAnswer(
-                activeTask.id,
-                upsertBoundaryMarker(activeAnswer, targetId, point),
-            )
+                return freeTargetId
+                    ? upsertBoundaryMarker(answer, freeTargetId, point)
+                    : answer
+            })
             return
         }
 
-        if (
-            activeTask.kind === 'messier'
-            && activeAnswer.kind === 'messier'
-        ) {
-            const messierNumber = Number(selectedPointTargetId)
+        if (activeTask.kind === 'messier') {
+            const messierNumber = Number(targetId)
 
             if (Number.isFinite(messierNumber)) {
-                setAnswer(
-                    activeTask.id,
-                    upsertMessierMarker(
-                        activeAnswer,
-                        messierNumber,
-                        point,
-                    ),
-                )
+                updateTaskAnswer(activeTask.id, 'messier', (answer) => (
+                    upsertMessierMarker(answer, messierNumber, point)
+                ))
             }
         }
     }
 
     function handleMarkerErase(marker: SkyChartMarker) {
-        if (!activeTask || !activeAnswer) {
+        if (!activeTask || activeTaskLocked) {
             return
         }
 
-        if (
-            activeTask.kind === 'reference-points'
-            && activeAnswer.kind === 'reference-points'
-        ) {
-            setAnswer(activeTask.id, {
-                ...activeAnswer,
-                markers: activeAnswer.markers.filter(
-                    (currentMarker) => currentMarker.id !== marker.id,
-                ),
-            })
-            return
-        }
+        const kind = activeTask.kind
 
         if (
-            activeTask.kind === 'boundary-crossings'
-            && activeAnswer.kind === 'boundary-crossings'
+            kind === 'reference-points'
+            || kind === 'boundary-crossings'
+            || kind === 'messier'
         ) {
-            setAnswer(activeTask.id, {
-                ...activeAnswer,
-                markers: activeAnswer.markers.filter(
-                    (currentMarker) => currentMarker.id !== marker.id,
-                ),
-            })
-            return
-        }
-
-        if (
-            activeTask.kind === 'messier'
-            && activeAnswer.kind === 'messier'
-        ) {
-            setAnswer(activeTask.id, {
-                ...activeAnswer,
-                markers: activeAnswer.markers.filter(
-                    (currentMarker) => currentMarker.id !== marker.id,
-                ),
-            })
+            updateTaskAnswer(activeTask.id, kind, (answer) => (
+                withoutMarker(answer, marker.id)
+            ))
         }
     }
 
     function toggleReferenceAbsent(pointId: ReferencePointId) {
-        if (
-            !activeTask
-            || activeTask.kind !== 'reference-points'
-            || activeAnswer?.kind !== 'reference-points'
-        ) {
+        if (activeTask?.kind !== 'reference-points') {
             return
         }
 
-        const isAbsent = activeAnswer.absentPointIds.includes(pointId)
-        const nextAnswer: ReferencePointsAnswer = {
-            ...activeAnswer,
-            markers: isAbsent
-                ? activeAnswer.markers
-                : activeAnswer.markers.filter(
-                    (marker) => marker.targetId !== pointId,
-                ),
-            absentPointIds: isAbsent
-                ? activeAnswer.absentPointIds.filter(
-                    (currentId) => currentId !== pointId,
-                )
-                : [...activeAnswer.absentPointIds, pointId],
-        }
+        updateTaskAnswer(activeTask.id, 'reference-points', (answer) => {
+            const isAbsent = answer.absentPointIds.includes(pointId)
 
-        setAnswer(activeTask.id, nextAnswer)
+            return {
+                ...answer,
+                markers: isAbsent
+                    ? answer.markers
+                    : answer.markers.filter(
+                        (marker) => marker.targetId !== pointId,
+                    ),
+                absentPointIds: isAbsent
+                    ? answer.absentPointIds.filter(
+                        (currentId) => currentId !== pointId,
+                    )
+                    : [...answer.absentPointIds, pointId],
+            }
+        })
     }
 
     function toggleStarAbsent(starId: string) {
         if (
-            !activeTask
-            || activeTask.kind !== 'stars'
+            activeTask?.kind !== 'stars'
             || activeAnswer?.kind !== 'stars'
+            || activeTaskLocked
         ) {
             return
         }
@@ -1062,21 +1500,24 @@ function SkyChartsPage() {
         const markerForStar = activeAnswer.markers.find(
             (marker) => marker.selectedStarId === starId,
         )
-        const nextAnswer: StarsAnswer = {
-            ...activeAnswer,
-            markers: isAbsent
-                ? activeAnswer.markers
-                : activeAnswer.markers.filter(
-                    (marker) => marker.selectedStarId !== starId,
-                ),
-            absentStarIds: isAbsent
-                ? activeAnswer.absentStarIds.filter(
-                    (currentId) => currentId !== starId,
-                )
-                : [...activeAnswer.absentStarIds, starId],
-        }
 
-        setAnswer(activeTask.id, nextAnswer)
+        updateTaskAnswer(activeTask.id, 'stars', (answer) => {
+            const currentlyAbsent = answer.absentStarIds.includes(starId)
+
+            return {
+                ...answer,
+                markers: currentlyAbsent
+                    ? answer.markers
+                    : answer.markers.filter(
+                        (marker) => marker.selectedStarId !== starId,
+                    ),
+                absentStarIds: currentlyAbsent
+                    ? answer.absentStarIds.filter(
+                        (currentId) => currentId !== starId,
+                    )
+                    : [...answer.absentStarIds, starId],
+            }
+        })
 
         if (
             !isAbsent
@@ -1088,32 +1529,29 @@ function SkyChartsPage() {
     }
 
     function toggleMessierAbsent(messierNumber: number) {
-        if (
-            !activeTask
-            || activeTask.kind !== 'messier'
-            || activeAnswer?.kind !== 'messier'
-        ) {
+        if (activeTask?.kind !== 'messier') {
             return
         }
 
-        const isAbsent = activeAnswer.absentMessierNumbers.includes(
-            messierNumber,
-        )
-        const nextAnswer: MessierAnswer = {
-            ...activeAnswer,
-            markers: isAbsent
-                ? activeAnswer.markers
-                : activeAnswer.markers.filter(
-                    (marker) => marker.messierNumber !== messierNumber,
-                ),
-            absentMessierNumbers: isAbsent
-                ? activeAnswer.absentMessierNumbers.filter(
-                    (number) => number !== messierNumber,
-                )
-                : [...activeAnswer.absentMessierNumbers, messierNumber],
-        }
+        updateTaskAnswer(activeTask.id, 'messier', (answer) => {
+            const isAbsent = answer.absentMessierNumbers.includes(
+                messierNumber,
+            )
 
-        setAnswer(activeTask.id, nextAnswer)
+            return {
+                ...answer,
+                markers: isAbsent
+                    ? answer.markers
+                    : answer.markers.filter(
+                        (marker) => marker.messierNumber !== messierNumber,
+                    ),
+                absentMessierNumbers: isAbsent
+                    ? answer.absentMessierNumbers.filter(
+                        (number) => number !== messierNumber,
+                    )
+                    : [...answer.absentMessierNumbers, messierNumber],
+            }
+        })
     }
 
     function updateEditingStarMarker(
@@ -1123,59 +1561,55 @@ function SkyChartsPage() {
         >>,
     ) {
         if (
-            !activeTask
-            || activeTask.kind !== 'stars'
-            || activeAnswer?.kind !== 'stars'
+            activeTask?.kind !== 'stars'
             || !editingStarMarkerId
         ) {
             return
         }
 
-        if (
-            patch.selectedStarId
-            && activeAnswer.markers.some((marker) => (
-                marker.id !== editingStarMarkerId
-                && marker.selectedStarId === patch.selectedStarId
-            ))
-        ) {
-            return
-        }
+        const markerId = editingStarMarkerId
 
-        const nextAnswer: StarsAnswer = {
-            ...activeAnswer,
-            markers: activeAnswer.markers.map((marker) => (
-                marker.id === editingStarMarkerId
-                    ? { ...marker, ...patch }
-                    : marker
-            )),
-            absentStarIds: patch.selectedStarId
-                ? activeAnswer.absentStarIds.filter(
-                    (starId) => starId !== patch.selectedStarId,
-                )
-                : activeAnswer.absentStarIds,
-        }
+        updateTaskAnswer(activeTask.id, 'stars', (answer) => {
+            if (
+                patch.selectedStarId
+                && answer.markers.some((marker) => (
+                    marker.id !== markerId
+                    && marker.selectedStarId === patch.selectedStarId
+                ))
+            ) {
+                return answer
+            }
 
-        setAnswer(activeTask.id, nextAnswer)
+            return {
+                ...answer,
+                markers: answer.markers.map((marker) => (
+                    marker.id === markerId
+                        ? { ...marker, ...patch }
+                        : marker
+                )),
+                absentStarIds: patch.selectedStarId
+                    ? answer.absentStarIds.filter(
+                        (starId) => starId !== patch.selectedStarId,
+                    )
+                    : answer.absentStarIds,
+            }
+        })
     }
 
     function deleteEditingStarMarker() {
         if (
-            !activeTask
-            || activeTask.kind !== 'stars'
-            || activeAnswer?.kind !== 'stars'
+            activeTask?.kind !== 'stars'
             || !editingStarMarkerId
+            || activeTaskLocked
         ) {
             return
         }
 
-        const nextAnswer: StarsAnswer = {
-            ...activeAnswer,
-            markers: activeAnswer.markers.filter(
-                (marker) => marker.id !== editingStarMarkerId,
-            ),
-        }
+        const markerId = editingStarMarkerId
 
-        setAnswer(activeTask.id, nextAnswer)
+        updateTaskAnswer(activeTask.id, 'stars', (answer) => (
+            withoutMarker(answer, markerId)
+        ))
         setEditingStarMarkerId(null)
         setSelectedStarId(null)
     }
@@ -1186,20 +1620,16 @@ function SkyChartsPage() {
     }
 
     function updateOrientation(
-        patch: Partial<OrientationAnswer>,
+        patch: Partial<Omit<OrientationAnswer, 'kind'>>,
     ) {
-        if (
-            !activeTask
-            || activeTask.kind !== 'orientation'
-            || activeAnswer?.kind !== 'orientation'
-        ) {
+        if (activeTask?.kind !== 'orientation') {
             return
         }
 
-        setAnswer(activeTask.id, {
-            ...activeAnswer,
+        updateTaskAnswer(activeTask.id, 'orientation', (answer) => ({
+            ...answer,
             ...patch,
-        })
+        }))
     }
 
     const answerMarkers = useMemo(() => (
@@ -1220,16 +1650,17 @@ function SkyChartsPage() {
         starDeckById,
     ])
 
-    const pointSelectionEnabled = !eraseMode && (
+    const chartEraseMode = eraseMode && !activeTaskLocked
+    const pointSelectionEnabled = !chartEraseMode && !activeTaskLocked && (
         activeTask?.kind === 'reference-points'
         || activeTask?.kind === 'boundary-crossings'
         || activeTask?.kind === 'messier'
     )
-    const starSelectionEnabled = !eraseMode && (
+    const starSelectionEnabled = !chartEraseMode && !activeTaskLocked && (
         activeTask?.kind === 'asterisms'
         || activeTask?.kind === 'stars'
     )
-    const markerEraseEnabled = eraseMode && (
+    const markerEraseEnabled = chartEraseMode && (
         activeTask?.kind === 'reference-points'
         || activeTask?.kind === 'boundary-crossings'
         || activeTask?.kind === 'messier'
@@ -1308,7 +1739,7 @@ function SkyChartsPage() {
                                         type="button"
                                         className={[
                                             'skychart-target-button',
-                                            selectedPointTargetId === pointId
+                                            activePointTargetId === pointId
                                                 ? 'skychart-target-button--active'
                                                 : '',
                                         ].filter(Boolean).join(' ')}
@@ -1374,7 +1805,7 @@ function SkyChartsPage() {
                                     key={group.id}
                                     className={[
                                         'skychart-target-button',
-                                        selectedPointTargetId === group.id
+                                        activePointTargetId === group.id
                                             ? 'skychart-target-button--active'
                                             : '',
                                     ].filter(Boolean).join(' ')}
@@ -1445,7 +1876,7 @@ function SkyChartsPage() {
                                         type="button"
                                         className={[
                                             'skychart-target-button',
-                                            selectedPointTargetId === String(number)
+                                            activePointTargetId === String(number)
                                                 ? 'skychart-target-button--active'
                                                 : '',
                                         ].filter(Boolean).join(' ')}
@@ -1568,6 +1999,7 @@ function SkyChartsPage() {
                             className="skychart-check-button"
                             onClick={checkDrawing}
                             disabled={!boundStellariumReference}
+                            title="После проверки линии нельзя будет изменить"
                         >
                             Проверить
                         </button>
@@ -1808,6 +2240,7 @@ function SkyChartsPage() {
                                     className="button button-primary"
                                     type="button"
                                     onClick={generateFromCurrentParameters}
+                                    disabled={!boundStellariumReference}
                                 >
                                     Построить карту и задания
                                 </button>
@@ -1815,10 +2248,19 @@ function SkyChartsPage() {
                                     className="button button-secondary"
                                     type="button"
                                     onClick={generateRandomChart}
+                                    disabled={!boundStellariumReference}
                                 >
                                     Случайная карта и задания
                                 </button>
                             </div>
+
+                            {!boundStellariumReference && (
+                                <p className="skychart-lock-note">
+                                    {catalogError || stellariumError
+                                        ? 'Данные для карты не загрузились.'
+                                        : 'Загружаем каталог и эталон…'}
+                                </p>
+                            )}
                         </div>
                     )}
 
@@ -1844,17 +2286,44 @@ function SkyChartsPage() {
                                 ))}
                             </div>
 
-                            {renderTaskPanel()}
+                            {activeTaskLocked && (
+                                <p className="skychart-lock-note">
+                                    {exerciseChecked
+                                        ? 'Упражнение проверено, ответы зафиксированы.'
+                                        : 'Задание проверено, ответ зафиксирован.'}
+                                    {' '}
+                                    Чтобы решать заново, постройте новую карту.
+                                </p>
+                            )}
+
+                            <fieldset
+                                className="skychart-task-fieldset"
+                                disabled={activeTaskLocked}
+                            >
+                                {renderTaskPanel()}
+                            </fieldset>
 
                             <div className="skychart-global-check">
-                                <button
-                                    type="button"
-                                    className="button button-primary"
-                                    onClick={checkAllAnswers}
-                                    disabled={!boundStellariumReference}
-                                >
-                                    Проверить все ответы
-                                </button>
+                                {exerciseChecked ? (
+                                    <button
+                                        type="button"
+                                        className="button button-secondary"
+                                        onClick={() => setGeneratorOpen(true)}
+                                        disabled={generatorOpen}
+                                    >
+                                        Новая карта и задания
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="button button-primary"
+                                        onClick={checkAllAnswers}
+                                        disabled={!boundStellariumReference}
+                                        title="После проверки ответы нельзя будет изменить"
+                                    >
+                                        Проверить все ответы
+                                    </button>
+                                )}
 
                                 {exerciseEvaluation && (
                                     <div className="skychart-global-result">
@@ -1915,7 +2384,7 @@ function SkyChartsPage() {
                             {catalogError ?? stellariumError ?? boundariesError}
                         </div>
                     ) : (
-                        catalog.length === 0
+                        chartCatalog.length === 0
                         || !boundStellariumReference
                         || constellationBoundaries.length === 0
                         || !session
@@ -1926,6 +2395,10 @@ function SkyChartsPage() {
                     ) : (
                         <>
                             <SkyChartSvg
+                                key={
+                                    `${session.exercise.id}:`
+                                    + (activeChart?.id ?? '')
+                                }
                                 stars={projectedStars}
                                 selectableStars={selectableStars}
                                 lines={lines}
@@ -1943,7 +2416,7 @@ function SkyChartsPage() {
                                 pointSelectionEnabled={pointSelectionEnabled}
                                 onChartPointSelect={handleChartPointSelect}
                                 markers={answerMarkers}
-                                eraseMode={eraseMode}
+                                eraseMode={chartEraseMode}
                                 markerEraseEnabled={markerEraseEnabled}
                                 onMarkerErase={handleMarkerErase}
                                 onLineErase={handleLineErase}

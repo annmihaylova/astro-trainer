@@ -22,6 +22,8 @@ const CHART_CENTER = VIEWPORT_SIZE / 2
 const CHART_RADIUS = 472
 const MIN_VIEWBOX_SIZE = 125
 const CLICK_MOVEMENT_LIMIT_PX = 6
+const TOUCH_TAP_MOVEMENT_LIMIT_PX = 10
+const TOUCH_HIT_RADIUS_MULTIPLIER = 2
 const STAR_HIT_RADIUS_PX = 10
 const LINE_HIT_RADIUS_PX = 12
 const MARKER_HIT_RADIUS_PX = 22
@@ -115,12 +117,59 @@ type PointerState = {
     startClientY: number
     startViewBox: ViewBox
     moved: boolean
+
+    // Палец, оставшийся после щипка: он только двигает карту,
+    // но не ставит отметок и не стирает.
+    afterPinch: boolean
 }
 
 
 type Point = {
     x: number
     y: number
+}
+
+
+type PinchState = {
+    startDistance: number
+    startViewBox: ViewBox
+
+    // Точка карты под серединой между пальцами в начале щипка.
+    // Она остаётся под пальцами, пока они двигаются.
+    anchor: Point
+}
+
+
+function pointerHitScale(
+    event: ReactPointerEvent<SVGSVGElement>,
+) {
+    return event.pointerType === 'touch'
+        ? TOUCH_HIT_RADIUS_MULTIPLIER
+        : 1
+}
+
+
+function tapMovementLimit(
+    event: ReactPointerEvent<SVGSVGElement>,
+) {
+    return event.pointerType === 'touch'
+        ? TOUCH_TAP_MOVEMENT_LIMIT_PX
+        : CLICK_MOVEMENT_LIMIT_PX
+}
+
+
+function sameViewBox(
+    first: ViewBox,
+    second: ViewBox,
+) {
+    const epsilon = 1e-6
+
+    return (
+        Math.abs(first.x - second.x) < epsilon
+        && Math.abs(first.y - second.y) < epsilon
+        && Math.abs(first.width - second.width) < epsilon
+        && Math.abs(first.height - second.height) < epsilon
+    )
 }
 
 
@@ -330,6 +379,12 @@ function SkyChartSvg({
     const pointerStateRef = useRef<
         PointerState | null
     >(null)
+    const activePointersRef = useRef<
+        Map<number, Point>
+    >(new Map())
+    const pinchStateRef = useRef<
+        PinchState | null
+    >(null)
     const viewBoxRef = useRef<ViewBox>(
         INITIAL_VIEWBOX,
     )
@@ -402,11 +457,8 @@ function SkyChartSvg({
     }
 
 
-    useEffect(() => {
-        resetViewBox()
-    }, [stars])
-
-
+    // Масштаб сбрасывается при смене карты: страница задаёт
+    // компоненту новый key, и он монтируется заново.
     useEffect(() => {
         const svgElement = svgRef.current
 
@@ -414,11 +466,13 @@ function SkyChartSvg({
             return
         }
 
+        // Слушатель неплавный (passive: false), чтобы можно было
+        // отменить прокрутку страницы. Отменяем её только когда
+        // масштаб действительно меняется: на минимальном масштабе
+        // прокрутка вниз уходит странице.
         const handleWheel = (
             event: WheelEvent,
         ) => {
-            event.preventDefault()
-
             const bounds = (
                 svgElement.getBoundingClientRect()
             )
@@ -447,6 +501,16 @@ function SkyChartSvg({
                 )
             )
 
+            if (
+                sameViewBox(
+                    nextViewBox,
+                    currentViewBox,
+                )
+            ) {
+                return
+            }
+
+            event.preventDefault()
             viewBoxRef.current = nextViewBox
             setViewBox(nextViewBox)
         }
@@ -507,6 +571,7 @@ function SkyChartSvg({
         )
         const hitRadius = (
             STAR_HIT_RADIUS_PX
+            * pointerHitScale(event)
             * currentViewBox.width
             / bounds.width
         )
@@ -639,6 +704,7 @@ function SkyChartSvg({
         )
         const hitRadius = (
             LINE_HIT_RADIUS_PX
+            * pointerHitScale(event)
             * currentViewBox.width
             / bounds.width
         )
@@ -720,6 +786,7 @@ function SkyChartSvg({
         )
         const hitRadius = (
             MARKER_HIT_RADIUS_PX
+            * pointerHitScale(event)
             * currentViewBox.width
             / bounds.width
         )
@@ -767,6 +834,171 @@ function SkyChartSvg({
     }
 
 
+    function releaseCapture(
+        event: ReactPointerEvent<
+            SVGSVGElement
+        >,
+    ) {
+        if (
+            event.currentTarget
+                .hasPointerCapture(
+                    event.pointerId,
+                )
+        ) {
+            event.currentTarget
+                .releasePointerCapture(
+                    event.pointerId,
+                )
+        }
+    }
+
+
+    function firstTwoPointers() {
+        const pointers = [
+            ...activePointersRef.current
+                .values(),
+        ]
+
+        return pointers.length >= 2
+            ? [
+                pointers[0],
+                pointers[1],
+            ] as const
+            : null
+    }
+
+
+    function startPinch(
+        svgElement: SVGSVGElement,
+    ) {
+        const pointers = firstTwoPointers()
+
+        if (!pointers) {
+            return
+        }
+
+        const [first, second] = pointers
+        const bounds = (
+            svgElement.getBoundingClientRect()
+        )
+
+        pinchStateRef.current = {
+            startDistance: Math.max(
+                Math.hypot(
+                    first.x - second.x,
+                    first.y - second.y,
+                ),
+                1,
+            ),
+            startViewBox: (
+                viewBoxRef.current
+            ),
+            anchor: clientPointToChartPoint(
+                (first.x + second.x) / 2,
+                (first.y + second.y) / 2,
+                bounds,
+                viewBoxRef.current,
+            ),
+        }
+
+        // Щипок отменяет начатое касание первого пальца:
+        // ни отметки, ни выбора звезды.
+        pointerStateRef.current = null
+    }
+
+
+    function updatePinch(
+        svgElement: SVGSVGElement,
+        pinchState: PinchState,
+    ) {
+        const pointers = firstTwoPointers()
+
+        if (!pointers) {
+            return
+        }
+
+        const [first, second] = pointers
+        const bounds = (
+            svgElement.getBoundingClientRect()
+        )
+        const distance = Math.max(
+            Math.hypot(
+                first.x - second.x,
+                first.y - second.y,
+            ),
+            1,
+        )
+        const nextWidth = clamp(
+            (
+                pinchState.startViewBox.width
+                * pinchState.startDistance
+                / distance
+            ),
+            MIN_VIEWBOX_SIZE,
+            VIEWPORT_SIZE,
+        )
+        const midpointX = (
+            (first.x + second.x) / 2
+        )
+        const midpointY = (
+            (first.y + second.y) / 2
+        )
+
+        applyViewBox({
+            x: (
+                pinchState.anchor.x
+                - (
+                    midpointX - bounds.left
+                )
+                / bounds.width
+                * nextWidth
+            ),
+            y: (
+                pinchState.anchor.y
+                - (
+                    midpointY - bounds.top
+                )
+                / bounds.height
+                * nextWidth
+            ),
+            width: nextWidth,
+            height: nextWidth,
+        })
+    }
+
+
+    function finishPinchIfNeeded() {
+        if (
+            !pinchStateRef.current
+            || activePointersRef.current.size >= 2
+        ) {
+            return
+        }
+
+        pinchStateRef.current = null
+
+        // Оставшийся палец может продолжать двигать карту,
+        // но его отпускание не считается касанием.
+        const remaining = [
+            ...activePointersRef.current
+                .entries(),
+        ][0]
+
+        pointerStateRef.current = remaining
+            ? {
+                pointerId: remaining[0],
+                startClientX: remaining[1].x,
+                startClientY: remaining[1].y,
+                startViewBox: (
+                    viewBoxRef.current
+                ),
+                moved: true,
+                afterPinch: true,
+            }
+            : null
+    }
+
+
     function handlePointerDown(
         event: ReactPointerEvent<
             SVGSVGElement
@@ -779,6 +1011,37 @@ function SkyChartSvg({
             return
         }
 
+        const activePointers = (
+            activePointersRef.current
+        )
+
+        // Первый палец (или мышь) начинает новый жест:
+        // забываем указатели, чьё отпускание могли пропустить.
+        if (event.isPrimary) {
+            activePointers.clear()
+            pinchStateRef.current = null
+        }
+
+        activePointers.set(
+            event.pointerId,
+            {
+                x: event.clientX,
+                y: event.clientY,
+            },
+        )
+
+        if (
+            event.pointerType === 'touch'
+            && activePointers.size >= 2
+        ) {
+            startPinch(event.currentTarget)
+            return
+        }
+
+        if (activePointers.size > 1) {
+            return
+        }
+
         pointerStateRef.current = {
             pointerId: event.pointerId,
             startClientX: event.clientX,
@@ -787,6 +1050,7 @@ function SkyChartSvg({
                 viewBoxRef.current
             ),
             moved: false,
+            afterPinch: false,
         }
 
         if (
@@ -801,10 +1065,7 @@ function SkyChartSvg({
             return
         }
 
-        if (
-            event.pointerType !== 'touch'
-            && isZoomed
-        ) {
+        if (isZoomed) {
             event.currentTarget
                 .setPointerCapture(
                     event.pointerId,
@@ -818,6 +1079,36 @@ function SkyChartSvg({
             SVGSVGElement
         >,
     ) {
+        const activePointers = (
+            activePointersRef.current
+        )
+
+        if (
+            activePointers.has(
+                event.pointerId,
+            )
+        ) {
+            activePointers.set(
+                event.pointerId,
+                {
+                    x: event.clientX,
+                    y: event.clientY,
+                },
+            )
+        }
+
+        const pinchState = (
+            pinchStateRef.current
+        )
+
+        if (pinchState) {
+            updatePinch(
+                event.currentTarget,
+                pinchState,
+            )
+            return
+        }
+
         const pointerState = (
             pointerStateRef.current
         )
@@ -845,7 +1136,7 @@ function SkyChartSvg({
             Math.hypot(
                 clientDeltaX,
                 clientDeltaY,
-            ) > CLICK_MOVEMENT_LIMIT_PX
+            ) > tapMovementLimit(event)
         ) {
             pointerState.moved = true
         }
@@ -853,6 +1144,7 @@ function SkyChartSvg({
         if (
             eraseMode
             && markerEraseEnabled
+            && !pointerState.afterPinch
         ) {
             eraseNearestMarker(event)
             return
@@ -860,7 +1152,6 @@ function SkyChartSvg({
 
         if (
             !pointerState.moved
-            || event.pointerType === 'touch'
             || !isZoomed
         ) {
             return
@@ -900,6 +1191,16 @@ function SkyChartSvg({
             SVGSVGElement
         >,
     ) {
+        activePointersRef.current.delete(
+            event.pointerId,
+        )
+
+        if (pinchStateRef.current) {
+            finishPinchIfNeeded()
+            releaseCapture(event)
+            return
+        }
+
         const pointerState = (
             pointerStateRef.current
         )
@@ -911,10 +1212,13 @@ function SkyChartSvg({
                 !== event.pointerId
             )
         ) {
+            releaseCapture(event)
             return
         }
 
-        if (
+        if (pointerState.afterPinch) {
+            // Только перемещение карты, без действий.
+        } else if (
             eraseMode
             && markerEraseEnabled
         ) {
@@ -934,18 +1238,7 @@ function SkyChartSvg({
         }
 
         pointerStateRef.current = null
-
-        if (
-            event.currentTarget
-                .hasPointerCapture(
-                    event.pointerId,
-                )
-        ) {
-            event.currentTarget
-                .releasePointerCapture(
-                    event.pointerId,
-                )
-        }
+        releaseCapture(event)
     }
 
 
@@ -954,6 +1247,15 @@ function SkyChartSvg({
             SVGSVGElement
         >,
     ) {
+        activePointersRef.current.delete(
+            event.pointerId,
+        )
+
+        if (pinchStateRef.current) {
+            finishPinchIfNeeded()
+            return
+        }
+
         if (
             pointerStateRef.current
                 ?.pointerId

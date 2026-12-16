@@ -364,3 +364,28 @@
     color: var(--primary-light);
     font-size: 12px;
 }
+
+.skychart-task-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.skychart-task-fieldset:disabled button,
+.skychart-task-fieldset:disabled input,
+.skychart-task-fieldset:disabled select,
+.skychart-task-fieldset:disabled label {
+    cursor: not-allowed;
+}
+
+.skychart-lock-note {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    color: var(--text);
+    border: 1px solid rgba(211, 139, 34, 0.45);
+    border-radius: 11px;
+    background: rgba(211, 139, 34, 0.1);
+    font-size: 12px;
+    line-height: 1.45;
+}

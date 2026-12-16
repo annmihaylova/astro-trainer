@@ -224,6 +224,15 @@ export type SkyChartSessionState = {
 
     evaluationsByTaskId: Readonly<Record<string, SkyChartTaskEvaluation>>
 
+    // Время общей проверки. После неё правильные ответы видны,
+    // поэтому все задания заблокированы до нового упражнения.
+    // Поле необязательное: старые сохранённые сессии его не имеют.
+    checkedAt?: string
+
+    // Задания, проверенные по отдельности (проверка тоже показывает
+    // эталон), и потому заблокированные.
+    lockedTaskIds?: readonly string[]
+
     updatedAt: string
 }
 
@@ -333,6 +342,17 @@ export function createInitialSessionState(
         evaluationsByTaskId: {},
         updatedAt: new Date().toISOString(),
     }
+}
+
+
+export function isTaskLocked(
+    session: SkyChartSessionState,
+    taskId: string,
+) {
+    return (
+        Boolean(session.checkedAt)
+        || (session.lockedTaskIds?.includes(taskId) ?? false)
+    )
 }
 
 

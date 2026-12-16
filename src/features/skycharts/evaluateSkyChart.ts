@@ -13,6 +13,11 @@ export type EvaluatedConstellation = {
     referenceLines: readonly SkyChartLine[]
     correctLineIds: ReadonlySet<string>
     missingLineIds: ReadonlySet<string>
+    // Линии пользователя, которые касаются звёзд этого созвездия,
+    // но не входят в выбранный вариант эталона (и не принадлежат
+    // соседнему созвездию). Одна лишняя ветка допускается,
+    // больше — созвездие неверно.
+    extraLineIds: ReadonlySet<string>
     isCorrect: boolean
     matchedByAlternative: boolean
 }
@@ -42,6 +47,55 @@ const BIG_DIPPER_HIP_IDS = {
     mizar: 65378,
     alkaid: 67301,
 } as const
+
+/*
+ * Линии эталона Stellarium, без которых фигура
+ * всё равно узнаваема. Решения владельца
+ * проекта (калибровка 7 августа 2026):
+ * - Орион засчитывается без головы и без щита;
+ * - Цефей — без внутренней диагонали «домика»;
+ * - Волопас — без концевого отрезка
+ *   (ζ — Арктур) или маленькой нижней ветки
+ *   из двух отрезков (Арктур — η — υ).
+ *
+ * Пары заданы номерами HIP. Остальные
+ * созвездия проверяются по всем линиям.
+ */
+const OPTIONAL_LINE_HIP_PAIRS: Readonly<
+    Record<string, readonly (readonly [number, number])[]>
+> = {
+    ORI: [
+        // Голова: Беллатрикс — Мейсса — Бетельгейзе.
+        [25336, 26207],
+        [26207, 27989],
+        // Щит: Беллатрикс — π-звёзды Ориона.
+        [25336, 22449],
+        [22449, 22549],
+        [22549, 22730],
+        [22730, 22797],
+        [22797, 23123],
+        [22449, 22509],
+        [22509, 22845],
+    ],
+    CEP: [
+        // Внутренняя диагональ ι — β.
+        [112724, 106032],
+    ],
+    BOO: [
+        // Концевой отрезок ζ — Арктур.
+        [71795, 69673],
+        // Нижняя ветка Арктур — η — υ.
+        [69673, 67927],
+        [67927, 67459],
+    ],
+}
+
+/*
+ * Фигура с одной правдоподобной лишней веткой
+ * засчитывается. Веткой считается одна связная
+ * цепочка лишних отрезков без развилок и циклов.
+ */
+const MAX_EXTRA_BRANCH_SEGMENTS = 3
 
 function clamp(value: number, minimum: number, maximum: number) {
     return Math.min(maximum, Math.max(minimum, value))
@@ -112,7 +166,7 @@ function buildVisibleConstellationStarIds(
     return [...constellationStarIds]
 }
 
-function buildBigDipperAlternativeLines(
+function buildStarIdByHip(
     visibleStars: readonly ProjectedStar[],
 ) {
     const starIdByHip = new Map<number, string>()
@@ -123,6 +177,88 @@ function buildBigDipperAlternativeLines(
         }
     }
 
+    return starIdByHip
+}
+
+function buildOptionalLineIds(
+    iau: string,
+    starIdByHip: ReadonlyMap<number, string>,
+) {
+    const optionalLineIds = new Set<string>()
+
+    for (const [firstHip, secondHip] of (
+        OPTIONAL_LINE_HIP_PAIRS[iau.toUpperCase()] ?? []
+    )) {
+        const firstStarId = starIdByHip.get(firstHip)
+        const secondStarId = starIdByHip.get(secondHip)
+
+        if (firstStarId && secondStarId) {
+            optionalLineIds.add(
+                buildSkyChartLineId(firstStarId, secondStarId),
+            )
+        }
+    }
+
+    return optionalLineIds
+}
+
+/*
+ * true, если лишние линии образуют не больше
+ * одной простой цепочки (пути) короче
+ * MAX_EXTRA_BRANCH_SEGMENTS отрезков.
+ */
+function isSingleExtraBranch(lines: readonly SkyChartLine[]) {
+    if (lines.length === 0) {
+        return true
+    }
+
+    if (lines.length > MAX_EXTRA_BRANCH_SEGMENTS) {
+        return false
+    }
+
+    const neighbours = new Map<string, string[]>()
+
+    for (const line of lines) {
+        neighbours.set(line.startStarId, [
+            ...(neighbours.get(line.startStarId) ?? []),
+            line.endStarId,
+        ])
+        neighbours.set(line.endStarId, [
+            ...(neighbours.get(line.endStarId) ?? []),
+            line.startStarId,
+        ])
+    }
+
+    // Путь: связный, без развилок, рёбер на одно
+    // меньше, чем вершин (значит, без циклов).
+    if (
+        [...neighbours.values()].some((ids) => ids.length > 2)
+        || lines.length !== neighbours.size - 1
+    ) {
+        return false
+    }
+
+    const [firstStarId] = neighbours.keys()
+    const visited = new Set([firstStarId])
+    const stack = [firstStarId]
+
+    while (stack.length > 0) {
+        const starId = stack.pop() as string
+
+        for (const nextStarId of neighbours.get(starId) ?? []) {
+            if (!visited.has(nextStarId)) {
+                visited.add(nextStarId)
+                stack.push(nextStarId)
+            }
+        }
+    }
+
+    return visited.size === neighbours.size
+}
+
+function buildBigDipperAlternativeLines(
+    starIdByHip: ReadonlyMap<number, string>,
+) {
     const dubhe = starIdByHip.get(BIG_DIPPER_HIP_IDS.dubhe)
     const merak = starIdByHip.get(BIG_DIPPER_HIP_IDS.merak)
     const phecda = starIdByHip.get(BIG_DIPPER_HIP_IDS.phecda)
@@ -243,9 +379,27 @@ export function evaluateSkyChart(
     const validReferenceLineIds = new Set<string>()
     const evaluatedConstellations: EvaluatedConstellation[] = []
     const missingLinesById = new Map<string, SkyChartLine>()
+    const starIdByHip = buildStarIdByHip(visibleStars)
     const bigDipperAlternativeLines = buildBigDipperAlternativeLines(
-        visibleStars,
+        starIdByHip,
     )
+
+    const lineOwnersById = new Map<string, Set<string>>()
+    const constellationReferences: {
+        constellation: BoundStellariumConstellation
+        fullReferenceLines: readonly SkyChartLine[]
+        alternativeLines: readonly SkyChartLine[] | null
+    }[] = []
+
+    function addLineOwner(lineId: string, iau: string) {
+        const owners = lineOwnersById.get(lineId)
+
+        if (owners) {
+            owners.add(iau)
+        } else {
+            lineOwnersById.set(lineId, new Set([iau]))
+        }
+    }
 
     for (const constellation of constellations) {
         const fullReferenceLines = buildVisibleConstellationLines(
@@ -257,23 +411,52 @@ export function evaluateSkyChart(
             continue
         }
 
-        fullReferenceLines.forEach((line) => {
-            validReferenceLineIds.add(line.id)
-        })
-
         const isUrsaMajor = constellation.iau.toUpperCase() === 'UMA'
         const alternativeLines = isUrsaMajor
             ? bigDipperAlternativeLines
             : null
 
-        alternativeLines?.forEach((line) => {
+        for (const line of [
+            ...fullReferenceLines,
+            ...(alternativeLines ?? []),
+        ]) {
             validReferenceLineIds.add(line.id)
-        })
+            addLineOwner(line.id, constellation.iau)
+        }
 
+        constellationReferences.push({
+            constellation,
+            fullReferenceLines,
+            alternativeLines,
+        })
+    }
+
+    function belongsToOtherConstellation(lineId: string, iau: string) {
+        const owners = lineOwnersById.get(lineId)
+
+        if (!owners) {
+            return false
+        }
+
+        return [...owners].some((owner) => owner !== iau)
+    }
+
+    const constellationExtraLineIds = new Set<string>()
+
+    for (const {
+        constellation,
+        fullReferenceLines,
+        alternativeLines,
+    } of constellationReferences) {
+        const optionalLineIds = buildOptionalLineIds(
+            constellation.iau,
+            starIdByHip,
+        )
+        // Пропуск необязательной линии ошибкой не считается.
         const fullMissingLines = missingLinesFrom(
             fullReferenceLines,
             userLineIds,
-        )
+        ).filter((line) => !optionalLineIds.has(line.id))
         const alternativeMissingLines = alternativeLines
             ? missingLinesFrom(alternativeLines, userLineIds)
             : []
@@ -282,13 +465,73 @@ export function evaluateSkyChart(
             alternativeLines !== null
             && alternativeMissingLines.length === 0
         )
-        const isCorrect = fullComplete || alternativeComplete
         const selectedVariant = chooseReferenceVariant(
             fullReferenceLines,
             fullMissingLines,
             alternativeLines,
             alternativeMissingLines,
         )
+        const constellationStarIds = buildVisibleConstellationStarIds(
+            constellation,
+            visibleStarIds,
+        )
+        const constellationStarIdSet = new Set(constellationStarIds)
+
+        // Лишние линии оцениваем относительно выбранного варианта.
+        // Одна лишняя ветка допускается (см. isSingleExtraBranch),
+        // но всё равно показывается как лишняя.
+        // Линии полного эталона Stellarium никогда не считаются
+        // лишними: если выбран упрощённый вариант (Ковш), дорисованные
+        // официальные линии Большой Медведицы ошибкой не являются.
+        // А вот при полном эталоне линии только упрощённого варианта
+        // уже лишние.
+        const allowedLineIds = new Set([
+            ...selectedVariant.referenceLines.map((line) => line.id),
+            ...fullReferenceLines.map((line) => line.id),
+        ])
+        // Лишняя ветка — все лишние отрезки, связанные с фигурой
+        // напрямую или через другие лишние отрезки. Иначе длинная
+        // цепочка или треугольник учитывались бы только первым
+        // отрезком у звезды созвездия.
+        const candidateExtraLines = userLines.filter((line) => (
+            !allowedLineIds.has(line.id)
+            && !belongsToOtherConstellation(
+                line.id,
+                constellation.iau,
+            )
+        ))
+        const reachedStarIds = new Set(constellationStarIdSet)
+        const extraLineIds = new Set<string>()
+        let hasGrown = true
+
+        while (hasGrown) {
+            hasGrown = false
+
+            for (const line of candidateExtraLines) {
+                if (
+                    !extraLineIds.has(line.id)
+                    && (
+                        reachedStarIds.has(line.startStarId)
+                        || reachedStarIds.has(line.endStarId)
+                    )
+                ) {
+                    extraLineIds.add(line.id)
+                    reachedStarIds.add(line.startStarId)
+                    reachedStarIds.add(line.endStarId)
+                    hasGrown = true
+                }
+            }
+        }
+        const isCorrect = (
+            (fullComplete || alternativeComplete)
+            && isSingleExtraBranch(
+                userLines.filter((line) => extraLineIds.has(line.id)),
+            )
+        )
+
+        extraLineIds.forEach((lineId) => {
+            constellationExtraLineIds.add(lineId)
+        })
         const matchedLineIds = new Set(
             selectedVariant.referenceLines
                 .filter((line) => userLineIds.has(line.id))
@@ -310,13 +553,11 @@ export function evaluateSkyChart(
         evaluatedConstellations.push({
             iau: constellation.iau,
             name: constellation.name,
-            visibleStarIds: buildVisibleConstellationStarIds(
-                constellation,
-                visibleStarIds,
-            ),
+            visibleStarIds: constellationStarIds,
             referenceLines: selectedVariant.referenceLines,
             correctLineIds: matchedLineIds,
             missingLineIds: selectedMissingLineIds,
+            extraLineIds,
             isCorrect,
             matchedByAlternative: (
                 alternativeComplete
@@ -329,7 +570,10 @@ export function evaluateSkyChart(
     const extraLineIds = new Set<string>()
 
     for (const line of userLines) {
-        if (validReferenceLineIds.has(line.id)) {
+        if (
+            validReferenceLineIds.has(line.id)
+            && !constellationExtraLineIds.has(line.id)
+        ) {
             correctLineIds.add(line.id)
         } else {
             extraLineIds.add(line.id)
