@@ -554,6 +554,73 @@
     color: var(--text-muted);
 }
 
+/* Подписи групп «Уровень» и «Разделы». */
+.blitz-deck-picker-label {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+}
+
+.blitz-level-options {
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+}
+
+/*
+ * Название уровня и пояснение под ним.
+ * Пояснение — <small>, чтобы галочка
+ * выбранного варианта (span::before)
+ * стояла только у названия.
+ */
+.blitz-level-option-text {
+    display: block;
+}
+
+.blitz-level-option-text small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-faint);
+    font-size: var(--text-xs);
+    font-weight: 400;
+}
+
+.blitz-category-option--active .blitz-level-option-text small {
+    color: var(--text-muted);
+}
+
+/* Уровень формулы в списке «Все формулы». */
+.blitz-catalog-filter {
+    display: grid;
+    padding: var(--space-3);
+    gap: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+
+.blitz-catalog-filter .blitz-deck-picker-label {
+    margin: 0;
+}
+
+.blitz-catalog-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.blitz-catalog-item-header {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+}
+
+.blitz-catalog-level {
+    margin: 0;
+    color: var(--text-faint);
+    font-size: var(--text-xs);
+}
+
 .blitz-start-selection {
     justify-self: start;
     min-height: 44px;
@@ -743,7 +810,8 @@
         min-height: 40px;
     }
 
-    .blitz-category-options {
+    .blitz-category-options,
+    .blitz-level-options {
         grid-template-columns: 1fr;
         gap: var(--space-2);
     }
@@ -782,6 +850,10 @@
     .blitz-catalog-item h4 {
         margin: 0 2px;
         font-size: var(--text-sm);
+    }
+
+    .blitz-catalog-level {
+        margin: 0 2px;
     }
 
     .blitz-catalog-item .blitz-formula-note,

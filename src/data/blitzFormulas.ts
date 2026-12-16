@@ -3,9 +3,18 @@ export type BlitzFormulaLine = {
     tex: string
 }
 
+/*
+ * Уровень карточки: насколько формула нужна
+ * на олимпиаде. Влияет только на выбор колоды,
+ * id карточек и прогресс от него не зависят.
+ */
+export type BlitzLevel = 'base' | 'selection' | 'rare'
+
+
 export type BlitzFormula = {
     id: string
     category: string
+    level: BlitzLevel
     title: string
     formulas: BlitzFormulaLine[]
     note?: string
@@ -17,6 +26,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "gravitation",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Закон всемирного тяготения",
         "formulas": [
             {
@@ -28,16 +38,55 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sphere-volume",
         "category": "Базовая геометрия",
+        "level": "base",
         "title": "Объём шара",
         "formulas": [
             {
                 "tex": "V=\\frac{4\\pi R^3}{3}"
+            },
+            {
+                "label": "Средняя плотность",
+                "tex": "\\bar\\rho=\\frac{3M}{4\\pi R^3}"
+            },
+            {
+                "label": "Концентрация частиц",
+                "tex": "n=\\frac{\\rho}{m}=\\frac{M}{mV}"
             }
         ]
     },
     {
+        "id": "ellipse-geometry",
+        "category": "Базовая геометрия",
+        "level": "selection",
+        "title": "Геометрия эллипса",
+        "formulas": [
+            {
+                "label": "Фокальное расстояние",
+                "tex": "c=ae=\\sqrt{a^2-b^2}"
+            },
+            {
+                "label": "Малая полуось",
+                "tex": "b=a\\sqrt{1-e^2}=\\sqrt{r_{\\rm p}r_{\\rm a}}"
+            },
+            {
+                "label": "Фокальный параметр",
+                "tex": "p=\\frac{b^2}{a}=a(1-e^2)"
+            },
+            {
+                "label": "Сумма фокальных радиусов",
+                "tex": "r_1+r_2=2a"
+            },
+            {
+                "label": "Площадь",
+                "tex": "S=\\pi ab"
+            }
+        ],
+        "note": "r_p, r_a — расстояния от фокуса до ближней и дальней вершин (см. periapo)."
+    },
+    {
         "id": "surface-gravity",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Ускорение свободного падения",
         "formulas": [
             {
@@ -53,6 +102,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "gravity-potential",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Гравитационный потенциал и энергия",
         "formulas": [
             {
@@ -68,6 +118,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "circular-orbit",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Круговая орбита",
         "formulas": [
             {
@@ -87,26 +138,37 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "kepler-third",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Третий закон Кеплера",
         "formulas": [
             {
                 "tex": "\\frac{T^2}{a^3}=\\frac{4\\pi^2}{G(M_1+M_2)}"
+            },
+            {
+                "label": "Год, а.е., массы Солнца",
+                "tex": "T^2=\\frac{a^3}{M_1+M_2}"
             }
         ]
     },
     {
         "id": "vis-viva",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Интеграл энергии (vis-viva)",
         "formulas": [
             {
                 "tex": "v^2=GM\\left(\\frac{2}{r}-\\frac{1}{a}\\right)"
+            },
+            {
+                "label": "Малый касательный импульс",
+                "tex": "\\frac{\\Delta a}{a}=\\frac{2av\\,\\Delta v}{GM}"
             }
         ]
     },
     {
         "id": "orbital-energy",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Полная энергия кеплеровой орбиты",
         "formulas": [
             {
@@ -117,17 +179,31 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "periapo",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Перицентр и апоцентр эллипса",
         "formulas": [
             {
                 "label": "Расстояния",
                 "tex": "r_{\\rm p}=a(1-e),\\qquad r_{\\rm a}=a(1+e)"
+            },
+            {
+                "label": "Отношение скоростей",
+                "tex": "\\frac{v_{\\rm p}}{v_{\\rm a}}=\\frac{1+e}{1-e}"
+            },
+            {
+                "label": "Скорость в перицентре",
+                "tex": "v_{\\rm p}=\\sqrt{\\frac{GM}{a}\\,\\frac{1+e}{1-e}}"
+            },
+            {
+                "label": "Эксцентриситет",
+                "tex": "e=\\frac{r_{\\rm a}-r_{\\rm p}}{r_{\\rm a}+r_{\\rm p}}"
             }
         ]
     },
     {
         "id": "conic-polar",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Орбита в полярных координатах",
         "formulas": [
             {
@@ -145,8 +221,34 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "orbital-elements",
+        "category": "Небесная механика",
+        "level": "selection",
+        "title": "Элементы орбиты",
+        "formulas": [
+            {
+                "label": "Аргумент широты",
+                "tex": "u=\\omega+\\nu"
+            },
+            {
+                "label": "Долгота перицентра",
+                "tex": "\\varpi=\\Omega+\\omega"
+            },
+            {
+                "label": "Узлы в истинной аномалии",
+                "tex": "\\nu_{\\rm asc}=-\\omega,\\qquad \\nu_{\\rm desc}=180^\\circ-\\omega"
+            },
+            {
+                "label": "Наклонение по векторам r, v",
+                "tex": "\\vec h=\\vec r\\times\\vec v,\\qquad \\cos i=\\frac{h_z}{|\\vec h|}"
+            }
+        ],
+        "note": "Ω — долгота восходящего узла, ω — аргумент перицентра (от узла), i — наклонение, ν — истинная аномалия."
+    },
+    {
         "id": "angular-momentum",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Удельный орбитальный момент",
         "formulas": [
             {
@@ -156,12 +258,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Кеплерова орбита",
                 "tex": "h=\\sqrt{GMa(1-e^2)}"
+            },
+            {
+                "label": "Через фокальный параметр",
+                "tex": "h=\\sqrt{GMp}"
             }
         ]
     },
     {
         "id": "areal-velocity",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Секториальная скорость",
         "formulas": [
             {
@@ -172,6 +279,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "orbital-components",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Радиальная и трансверсальная скорости на эллипсе",
         "formulas": [
             {
@@ -181,22 +289,40 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Трансверсальная",
                 "tex": "v_\\nu=\\frac{GM}{h}\\,(1+e\\cos\\nu)"
+            },
+            {
+                "label": "Угол между r и v",
+                "tex": "\\sin\\theta=\\frac{h}{rv}"
+            },
+            {
+                "label": "Угол с трансверсалью",
+                "tex": "\\tan\\gamma=\\frac{v_r}{v_\\nu}=\\frac{e\\sin\\nu}{1+e\\cos\\nu}"
+            },
+            {
+                "label": "Годограф (ось x к перицентру)",
+                "tex": "\\dot x^2+\\left(\\dot y-\\frac{eGM}{h}\\right)^2=\\left(\\frac{GM}{h}\\right)^2"
             }
         ]
     },
     {
         "id": "escape-speed",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Вторая космическая скорость",
         "formulas": [
             {
                 "tex": "v_{\\rm esc}=\\sqrt{\\frac{2GM}{r}}"
+            },
+            {
+                "label": "Связь со скоростью на бесконечности",
+                "tex": "v^2=v_\\infty^2+v_{\\rm esc}^2"
             }
         ]
     },
     {
         "id": "radial-fall",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Падение из покоя на точечную массу",
         "formulas": [
             {
@@ -209,6 +335,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "freefall-time",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Время свободного падения однородного облака",
         "formulas": [
             {
@@ -219,6 +346,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "uniform-sphere-field",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Поле внутри однородного шара",
         "formulas": [
             {
@@ -236,8 +364,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "shell-theorem",
+        "category": "Небесная механика",
+        "level": "selection",
+        "title": "Теорема о сферической оболочке",
+        "formulas": [
+            {
+                "label": "Внутри однородной оболочки",
+                "tex": "g=0,\\qquad \\Phi={\\rm const}"
+            },
+            {
+                "label": "Снаружи",
+                "tex": "g=\\frac{GM}{r^2}"
+            }
+        ],
+        "note": "Снаружи сферически-симметричное тело тянет как точка в центре."
+    },
+    {
         "id": "uniform-sphere-potential",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Потенциал однородного шара",
         "formulas": [
             {
@@ -249,6 +395,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "gravity-tunnel",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Падение в шахте через однородный шар",
         "formulas": [
             {
@@ -268,16 +415,38 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "binding-sphere",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Гравитационная энергия однородного шара",
         "formulas": [
             {
                 "tex": "U=-\\frac{3GM^2}{5R}"
+            },
+            {
+                "label": "Общий вид",
+                "tex": "U=-\\int_0^R\\frac{GM(r)}{r}\\,dm=-4\\pi G\\int_0^R M(r)\\rho(r)\\,r\\,dr"
+            }
+        ]
+    },
+    {
+        "id": "virial-theorem",
+        "category": "Небесная механика",
+        "level": "selection",
+        "title": "Теорема вириала",
+        "formulas": [
+            {
+                "label": "Равновесная система",
+                "tex": "2K+U=0"
+            },
+            {
+                "label": "Полная энергия",
+                "tex": "E=K+U=\\frac{U}{2}=-K"
             }
         ]
     },
     {
         "id": "moment-inertia",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Моменты инерции шара и оболочки",
         "formulas": [
             {
@@ -293,6 +462,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rotation-energy",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Вращение твёрдого тела",
         "formulas": [
             {
@@ -306,12 +476,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Связь с периодом",
                 "tex": "\\omega=\\frac{2\\pi}{T}"
+            },
+            {
+                "label": "Потеря энергии вращения (пульсар)",
+                "tex": "\\dot E=I\\omega\\dot\\omega=-\\frac{4\\pi^2I\\dot P}{P^3}"
             }
         ]
     },
     {
         "id": "centripetal",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Центростремительное ускорение",
         "formulas": [
             {
@@ -322,6 +497,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "breakup-period",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Критическое вращение сферического тела",
         "formulas": [
             {
@@ -337,26 +513,37 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "pendulum",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Математический маятник",
         "formulas": [
             {
                 "tex": "T=2\\pi\\sqrt{\\frac{\\ell}{g}}"
+            },
+            {
+                "label": "Потенциальная энергия при отклонении",
+                "tex": "U=mg\\ell(1-\\cos\\alpha)"
             }
         ]
     },
     {
         "id": "rocket-tsiolkovsky",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Формула Циолковского",
         "formulas": [
             {
                 "tex": "\\Delta v=u\\ln\\frac{m_0}{m_f}"
+            },
+            {
+                "label": "Вертикальный старт в поле g",
+                "tex": "v=u\\ln\\frac{m_0}{m}-gt"
             }
         ]
     },
     {
         "id": "meshchersky",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Уравнение Мещерского",
         "formulas": [
             {
@@ -367,6 +554,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "hohmann",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Гомановский переход",
         "formulas": [
             {
@@ -390,10 +578,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "plane-change",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Импульс для поворота плоскости орбиты",
         "formulas": [
             {
                 "tex": "\\Delta v=2v\\sin\\frac{\\Delta i}{2}"
+            },
+            {
+                "label": "Импульс перпендикулярно скорости",
+                "tex": "\\tan\\Delta i=\\frac{\\Delta v_\\perp}{v},\\qquad v'=\\sqrt{v^2+\\Delta v_\\perp^2}"
             }
         ],
         "note": "Для мгновенного чистого поворота вектора скорости без изменения его модуля."
@@ -401,16 +594,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "synodic-period",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Синодический период",
         "formulas": [
             {
                 "tex": "\\frac1S=\\left|\\frac1{P_1}-\\frac1{P_2}\\right|"
+            },
+            {
+                "label": "Встречное движение",
+                "tex": "\\frac1S=\\frac1{P_1}+\\frac1{P_2}"
+            },
+            {
+                "label": "Через средние движения",
+                "tex": "n=\\frac{360^\\circ}{P},\\qquad \\Delta\\lambda=(n_1-n_2)\\,t"
             }
         ]
     },
     {
         "id": "hill-sphere",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Сфера Хилла",
         "formulas": [
             {
@@ -420,8 +623,21 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         "note": "Для круговой орбиты e=0."
     },
     {
+        "id": "sphere-of-influence",
+        "category": "Небесная механика",
+        "level": "rare",
+        "title": "Сфера действия (Лаплас)",
+        "formulas": [
+            {
+                "tex": "r_{\\rm SOI}\\simeq a\\left(\\frac{m}{M}\\right)^{2/5}"
+            }
+        ],
+        "note": "Не путать со сферой Хилла a(m/3M)^{1/3}: в тестах спрашивают именно «радиус сферы действия»."
+    },
+    {
         "id": "roche-limit",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Предел Роша",
         "formulas": [
             {
@@ -438,16 +654,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "lagrange-l1l2",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Расстояние до L₁ и L₂ при m≪M",
         "formulas": [
             {
                 "tex": "r_{L_1,L_2}\\simeq a\\sqrt[3]{\\frac{m}{3M}}"
+            },
+            {
+                "label": "L₃ (за M, напротив m)",
+                "tex": "r_{L_3}\\simeq a\\left(1+\\frac{5m}{12M}\\right)"
+            },
+            {
+                "label": "L₄ и L₅",
+                "tex": "|ML_{4,5}|=|mL_{4,5}|=a,\\qquad \\angle\\,mML_{4,5}=60^\\circ"
             }
         ]
     },
     {
         "id": "tidal-acceleration",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Приливное ускорение",
         "formulas": [
             {
@@ -458,6 +684,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "kepler-ellipse-anomalies",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Аномалии эллиптической орбиты",
         "formulas": [
             {
@@ -471,12 +698,21 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Истинная ↔ эксцентрическая",
                 "tex": "\\tan\\frac{\\nu}{2}=\\sqrt{\\frac{1+e}{1-e}}\\tan\\frac{E}{2}"
+            },
+            {
+                "label": "Радиус через E",
+                "tex": "r=a(1-e\\cos E)"
+            },
+            {
+                "label": "Координаты через E",
+                "tex": "x=a(\\cos E-e),\\qquad y=b\\sin E"
             }
         ]
     },
     {
         "id": "kepler-hyperbola",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Аномалии гиперболической орбиты",
         "formulas": [
             {
@@ -496,6 +732,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "barker",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Параболическая орбита: уравнение Баркера",
         "formulas": [
             {
@@ -511,6 +748,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "hyperbola-geometry",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Геометрия гиперболической орбиты",
         "formulas": [
             {
@@ -528,12 +766,21 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Момент",
                 "tex": "h=bv_\\infty"
+            },
+            {
+                "label": "Перицентр",
+                "tex": "r_{\\rm p}=|a|(e-1)"
+            },
+            {
+                "label": "Эксцентриситет через v∞",
+                "tex": "e=1+\\frac{r_{\\rm p}v_\\infty^2}{GM}"
             }
         ]
     },
     {
         "id": "hyperbola-deflection",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Гравитационное рассеяние по гиперболе",
         "formulas": [
             {
@@ -549,6 +796,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "relative-speed",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Относительная скорость двух тел",
         "formulas": [
             {
@@ -559,6 +807,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "conservative-mass-transfer",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Консервативный перенос массы в круговой двойной",
         "formulas": [
             {
@@ -574,6 +823,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "hour-angle",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Часовой угол",
         "formulas": [
             {
@@ -585,6 +835,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sidereal-longitude",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Звёздное время и долгота",
         "formulas": [
             {
@@ -593,8 +844,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "sidereal-time-ut",
+        "category": "Небесная сфера и время",
+        "level": "selection",
+        "title": "Звёздное время по всемирному",
+        "formulas": [
+            {
+                "label": "Местное звёздное время",
+                "tex": "s=S_0+\\lambda+1.0027379\\,{\\rm UT}"
+            },
+            {
+                "label": "Сдвиг S₀ за D суток",
+                "tex": "S_0(D)\\simeq S_0(0)+3^{\\rm m}56.6^{\\rm s}\\cdot D"
+            },
+            {
+                "label": "Опорные значения S₀",
+                "tex": "S_0(1\\ {\\rm Jan})\\approx6^{\\rm h}40^{\\rm m},\\qquad S_0(21\\ {\\rm Mar})\\approx12^{\\rm h}"
+            }
+        ],
+        "note": "S₀ — гринвичское звёздное время в 0ʰ UT; около 22 сентября S₀ ≈ 0ʰ."
+    },
+    {
         "id": "horizontal-altitude",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Высота светила по φ, δ и часовому углу",
         "formulas": [
             {
@@ -605,6 +878,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "horizontal-azimuth",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Азимут светила",
         "formulas": [
             {
@@ -619,12 +893,34 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         "note": "Знак и отсчёт A зависят от принятого астрономического соглашения."
     },
     {
+        "id": "altitude-rate",
+        "category": "Небесная сфера и время",
+        "level": "selection",
+        "title": "Скорость изменения высоты светила",
+        "formulas": [
+            {
+                "label": "Общий вид",
+                "tex": "\\frac{dh}{dt}=-\\omega_\\oplus\\cos\\varphi\\sin A"
+            },
+            {
+                "label": "На горизонте",
+                "tex": "\\left|\\frac{dh}{dt}\\right|=\\omega_\\oplus\\sqrt{\\cos^2\\varphi-\\sin^2\\delta}"
+            }
+        ],
+        "note": "A отсчитывается от точки юга к западу; ω⊕ = 15°/ч звёздного времени (7.29·10⁻⁵ рад/с)."
+    },
+    {
         "id": "rise-set",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Часовой угол восхода и захода",
         "formulas": [
             {
                 "tex": "\\cos t_0=-\\tan\\varphi\\tan\\delta"
+            },
+            {
+                "label": "С учётом рефракции",
+                "tex": "\\cos t_0=\\frac{\\sin h_0-\\sin\\varphi\\sin\\delta}{\\cos\\varphi\\cos\\delta},\\qquad h_0\\approx-35'"
             }
         ],
         "note": "Для геометрического горизонта h=0; с рефракцией подставляют эффективную высоту горизонта."
@@ -632,16 +928,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "culmination",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Высота в верхней кульминации",
         "formulas": [
             {
                 "tex": "h_{\\rm up}=90^\\circ-|\\varphi-\\delta|"
+            },
+            {
+                "label": "Нижняя кульминация",
+                "tex": "h_{\\rm low}=\\varphi+\\delta-90^\\circ"
+            },
+            {
+                "label": "Незаходящие светила",
+                "tex": "\\delta>90^\\circ-\\varphi"
+            },
+            {
+                "label": "Невосходящие светила",
+                "tex": "\\delta<\\varphi-90^\\circ"
             }
         ]
     },
     {
         "id": "above-horizon-time",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Время светила над горизонтом",
         "formulas": [
             {
@@ -652,6 +962,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "angular-distance",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Угловое расстояние двух точек неба",
         "formulas": [
             {
@@ -662,6 +973,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "spherical-trig",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Сферическая теорема косинусов и синусов",
         "formulas": [
             {
@@ -675,12 +987,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Синусы",
                 "tex": "\\frac{\\sin a}{\\sin A}=\\frac{\\sin b}{\\sin B}=\\frac{\\sin c}{\\sin C}"
+            },
+            {
+                "label": "Площадь сферического треугольника",
+                "tex": "S=R^2(A+B+C-\\pi)"
             }
         ]
     },
     {
         "id": "sphere-cartesian",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Координаты точки на сфере",
         "formulas": [
             {
@@ -691,26 +1008,41 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "great-circle",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Большой круг по координатам его полюса",
         "formulas": [
             {
                 "tex": "\\cos(\\lambda-\\lambda_0)+\\tan\\varphi\\tan\\varphi_0=0"
+            },
+            {
+                "label": "Через узел и наклон",
+                "tex": "\\tan\\delta=\\tan i\\,\\sin(\\alpha-\\alpha_\\Omega)"
             }
         ]
     },
     {
         "id": "arc-length",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Длина дуги большого круга",
         "formulas": [
             {
                 "tex": "\\ell=R\\theta=2\\pi R\\,\\frac{\\theta}{360^\\circ}"
+            },
+            {
+                "label": "Дуга параллели",
+                "tex": "\\ell=R\\,\\Delta\\lambda\\cos\\varphi"
+            },
+            {
+                "label": "Хорда",
+                "tex": "\\ell=2R\\sin\\frac{\\theta}{2}"
             }
         ]
     },
     {
         "id": "ecliptic-equatorial",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Эклиптические → экваториальные координаты",
         "formulas": [
             {
@@ -720,6 +1052,10 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Прямое восхождение",
                 "tex": "\\tan\\alpha=\\frac{\\sin\\lambda\\cos\\varepsilon-\\tan\\beta\\sin\\varepsilon}{\\cos\\lambda}"
+            },
+            {
+                "label": "Угол эклиптики с горизонтом",
+                "tex": "\\cos I=\\cos\\varepsilon\\sin\\varphi-\\sin\\varepsilon\\cos\\varphi\\sin s"
             }
         ],
         "note": "Для правильной четверти α лучше использовать atan2."
@@ -727,6 +1063,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "equatorial-ecliptic",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Экваториальные → эклиптические координаты",
         "formulas": [
             {
@@ -743,6 +1080,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sun-coordinates",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Координаты Солнца по эклиптической долготе",
         "formulas": [
             {
@@ -758,6 +1096,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "horizontal-parallax",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Горизонтальный параллакс",
         "formulas": [
             {
@@ -773,6 +1112,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "annual-parallax",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Годичный параллакс",
         "formulas": [
             {
@@ -783,16 +1123,47 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "proper-motion",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Тангенциальная скорость по собственному движению",
         "formulas": [
             {
                 "tex": "v_t=4.74047\\,\\mu(''/{\\rm yr})\\,d({\\rm pc})=4.74047\\,\\frac{\\mu}{p}\\ {\\rm km\\,s^{-1}}"
+            },
+            {
+                "label": "Полное собственное движение",
+                "tex": "\\mu^2=(\\mu_\\alpha\\cos\\delta)^2+\\mu_\\delta^2"
             }
         ]
     },
     {
+        "id": "closest-approach",
+        "category": "Небесная сфера и время",
+        "level": "selection",
+        "title": "Наибольшее сближение звезды с Солнцем",
+        "formulas": [
+            {
+                "label": "Минимальное расстояние",
+                "tex": "d_{\\min}=d\\,\\frac{v_t}{v},\\qquad v=\\sqrt{v_r^2+v_t^2}"
+            },
+            {
+                "label": "Отношение расстояний",
+                "tex": "\\frac{d}{d_{\\min}}=\\sqrt{1+\\frac{v_r^2}{v_t^2}}"
+            },
+            {
+                "label": "Момент сближения",
+                "tex": "t=-\\frac{d\\,v_r}{v^2}"
+            },
+            {
+                "label": "Собственное движение в этот момент",
+                "tex": "\\mu=\\frac{v}{4.74\\,d_{\\min}}"
+            }
+        ],
+        "note": "Прямолинейное равномерное движение; v_r>0 — звезда удаляется, сближение было в прошлом. μ в ″/год, v в км/с, d в пк."
+    },
+    {
         "id": "annual-aberration",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Годичная аберрация",
         "formulas": [
             {
@@ -804,6 +1175,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "refraction",
         "category": "Небесная сфера и время",
+        "level": "rare",
         "title": "Атмосферная рефракция",
         "formulas": [
             {
@@ -820,6 +1192,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sidereal-solar-day",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Звёздные и солнечные сутки",
         "formulas": [
             {
@@ -833,8 +1206,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "precession",
+        "category": "Небесная сфера и время",
+        "level": "selection",
+        "title": "Прецессия земной оси",
+        "formulas": [
+            {
+                "label": "Период и скорость",
+                "tex": "P_{\\rm prec}\\approx25\\,800\\ {\\rm yr},\\qquad \\dot\\lambda\\approx50.3''/{\\rm yr}"
+            },
+            {
+                "label": "Тропический и звёздный год",
+                "tex": "\\frac1{T_{\\rm trop}}=\\frac1{T_{\\rm sid}}+\\frac1{P_{\\rm prec}}"
+            }
+        ],
+        "note": "Полюс мира описывает круг радиуса ε ≈ 23.4° вокруг полюса эклиптики; точка весны движется к западу, навстречу Солнцу."
+    },
+    {
         "id": "equation-of-time",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Уравнение времени: приближение",
         "formulas": [
             {
@@ -844,8 +1235,34 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         "note": "Приближённая формула из конспекта; знак E зависит от соглашения «истинное − среднее» или наоборот."
     },
     {
+        "id": "solar-time",
+        "category": "Небесная сфера и время",
+        "level": "base",
+        "title": "Солнечное время: истинное, местное, всемирное, поясное",
+        "formulas": [
+            {
+                "label": "Истинное солнечное время",
+                "tex": "T_\\odot=t_\\odot+12^{\\rm h}"
+            },
+            {
+                "label": "Через звёздное время",
+                "tex": "T_\\odot=s-\\alpha_\\odot+12^{\\rm h}"
+            },
+            {
+                "label": "Местное и всемирное",
+                "tex": "T_\\lambda={\\rm UT}+\\lambda"
+            },
+            {
+                "label": "Поясное",
+                "tex": "T_N={\\rm UT}+N^{\\rm h}"
+            }
+        ],
+        "note": "λ — восточная долгота в часах. Среднее и истинное солнечное время различаются на уравнение времени (equation-of-time). Летнее/декретное время: ещё +1ʰ."
+    },
+    {
         "id": "sun-annual-approx",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Грубая оценка координат Солнца по дате",
         "formulas": [
             {
@@ -861,6 +1278,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "satellite-slant-range",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Спутник: дальность и видимая высота",
         "formulas": [
             {
@@ -877,6 +1295,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "satellite-visible-cap",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Сколько поверхности видно со спутника",
         "formulas": [
             {
@@ -896,6 +1315,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "solid-angle",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Телесный угол диска/шара",
         "formulas": [
             {
@@ -911,10 +1331,19 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "small-angle",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Формула малого угла",
         "formulas": [
             {
                 "tex": "\\theta\\simeq\\frac{\\ell}{d},\\qquad \\ell\\simeq d\\theta"
+            },
+            {
+                "label": "В а.е. и парсеках",
+                "tex": "\\theta('')=\\frac{\\ell({\\rm AU})}{d({\\rm pc})}"
+            },
+            {
+                "label": "Радианы → секунды",
+                "tex": "\\theta('')=206265\\,\\theta({\\rm rad})"
             }
         ],
         "note": "θ в радианах."
@@ -922,6 +1351,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "horizon-dip",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Дальность и понижение горизонта",
         "formulas": [
             {
@@ -938,6 +1368,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "meteor-angular-speed",
         "category": "Небесная сфера и время",
+        "level": "rare",
         "title": "Угловая скорость объекта",
         "formulas": [
             {
@@ -948,6 +1379,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "star-drift",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Дрейф звезды через поле зрения",
         "formulas": [
             {
@@ -963,6 +1395,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "obliquity-declination",
         "category": "Небесная сфера и время",
+        "level": "rare",
         "title": "Сезонное склонение звезды для наблюдателя на планете",
         "formulas": [
             {
@@ -974,6 +1407,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "inverse-square-flux",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Светимость и поток",
         "formulas": [
             {
@@ -984,6 +1418,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "pogson",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Формула Погсона",
         "formulas": [
             {
@@ -999,6 +1434,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "combined-magnitude",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Суммарная звёздная величина",
         "formulas": [
             {
@@ -1009,6 +1445,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "distance-modulus",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Модуль расстояния",
         "formulas": [
             {
@@ -1018,12 +1455,21 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "С поглощением",
                 "tex": "m-M=5\\log_{10}\\frac{d}{10\\,{\\rm pc}}+A"
+            },
+            {
+                "label": "Погрешность расстояния",
+                "tex": "\\frac{\\sigma_d}{d}=\\frac{\\ln10}{5}\\,\\sigma_{m-M}\\approx0.46\\,\\sigma_{m-M}"
+            },
+            {
+                "label": "Поглощение растёт с расстоянием",
+                "tex": "m-M=5\\log_{10}d-5+a\\,d"
             }
         ]
     },
     {
         "id": "luminosity-magnitude",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Абсолютная величина и светимость",
         "formulas": [
             {
@@ -1038,6 +1484,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "bolometric-correction",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Болометрическая поправка",
         "formulas": [
             {
@@ -1048,6 +1495,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "color-excess",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Цветовой избыток и поглощение",
         "formulas": [
             {
@@ -1063,6 +1511,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "extinction-airmass",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Атмосферное поглощение и воздушная масса",
         "formulas": [
             {
@@ -1082,10 +1531,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "surface-brightness",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Поверхностная яркость и интегральная величина",
         "formulas": [
             {
                 "tex": "m=\\mu-2.5\\log_{10}A_{\\rm arcsec^2}"
+            },
+            {
+                "label": "Через L☉/пк²",
+                "tex": "\\mu=M_\\odot+21.57-2.5\\log_{10}\\frac{I}{L_\\odot\\,{\\rm pc}^{-2}}"
             }
         ],
         "note": "Для равномерной поверхностной яркости μ в mag/arcsec²."
@@ -1093,6 +1547,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "stefan-boltzmann",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Закон Стефана–Больцмана",
         "formulas": [
             {
@@ -1106,12 +1561,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Относительно Солнца",
                 "tex": "\\frac{L}{L_\\odot}=\\left(\\frac{R}{R_\\odot}\\right)^2\\left(\\frac{T}{T_\\odot}\\right)^4"
+            },
+            {
+                "label": "Поток у наблюдателя",
+                "tex": "F=\\sigma T^4\\left(\\frac{R}{d}\\right)^2=\\sigma T^4\\alpha^2"
             }
         ]
     },
     {
         "id": "wien",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Закон смещения Вина",
         "formulas": [
             {
@@ -1122,6 +1582,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "mass-luminosity",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Масса–светимость на главной последовательности",
         "formulas": [
             {
@@ -1146,6 +1607,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "main-sequence-lifetime",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Время жизни на главной последовательности",
         "formulas": [
             {
@@ -1155,12 +1617,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Если L∝Mᵅ",
                 "tex": "t_{\\rm MS}\\propto M^{1-\\alpha}"
+            },
+            {
+                "label": "Ядерная шкала",
+                "tex": "t_{\\rm nuc}\\simeq\\frac{f\\,\\varepsilon\\,Mc^2}{L},\\qquad f\\approx0.1,\\ \\varepsilon\\approx0.007"
             }
         ]
     },
     {
         "id": "kelvin-helmholtz",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Время Кельвина–Гельмгольца",
         "formulas": [
             {
@@ -1172,10 +1639,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "eddington",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Предел Эддингтона",
         "formulas": [
             {
                 "tex": "L_{\\rm Edd}=\\frac{4\\pi GMm_pc}{\\sigma_T}"
+            },
+            {
+                "label": "Численно",
+                "tex": "L_{\\rm Edd}\\approx3.3\\times10^4L_\\odot\\,\\frac{M}{M_\\odot}"
             }
         ],
         "note": "Для полностью ионизованного водорода и томсоновского рассеяния."
@@ -1183,6 +1655,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "thomson",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Сечение Томсона",
         "formulas": [
             {
@@ -1198,10 +1671,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "asteroid-H",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Диаметр астероида, альбедо и абсолютная величина",
         "formulas": [
             {
                 "tex": "D({\\rm km})=\\frac{1329}{\\sqrt{p_V}}\\,10^{-H/5}"
+            },
+            {
+                "label": "Видимая величина",
+                "tex": "m=H+5\\log_{10}(r\\Delta)-2.5\\log_{10}\\phi(\\alpha)"
             }
         ],
         "note": "Стандартная фотометрическая оценка для геометрического альбедо p_V."
@@ -1209,6 +1687,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "metallicity",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Металличность",
         "formulas": [
             {
@@ -1223,10 +1702,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "tully-fisher",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Соотношение Талли–Фишера",
         "formulas": [
             {
                 "tex": "L\\propto v_{\\rm rot}^{\\,\\alpha}"
+            },
+            {
+                "label": "В звёздных величинах",
+                "tex": "M_2-M_1=-2.5\\,\\alpha\\log_{10}\\frac{v_2}{v_1}"
             }
         ],
         "note": "Показатель α зависит от фотометрической полосы и калибровки."
@@ -1234,10 +1718,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "cepheid-pl",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Цефеиды: период–светимость",
         "formulas": [
             {
                 "tex": "M=a\\log_{10}P+b"
+            },
+            {
+                "label": "Пример калибровки (OWAO)",
+                "tex": "M_V=-2.43\\,(\\log_{10}P-1)-4.05"
             }
         ],
         "note": "Коэффициенты a и b зависят от полосы и конкретной калибровки; в задачах их могут задавать."
@@ -1245,6 +1734,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "phillips",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Сверхновые Ia: соотношение Филлипса",
         "formulas": [
             {
@@ -1256,6 +1746,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "transit-depth",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Глубина транзита экзопланеты",
         "formulas": [
             {
@@ -1272,6 +1763,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "transit-duration",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Длительность центрального транзита",
         "formulas": [
             {
@@ -1281,6 +1773,14 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Малый угол",
                 "tex": "t_{\\rm tr}\\simeq\\frac{P}{\\pi}\\frac{R_\\star+R_p}{a}"
+            },
+            {
+                "label": "Прицельный параметр",
+                "tex": "b=\\frac{a\\cos i}{R_\\star}"
+            },
+            {
+                "label": "Полная длительность при b ≠ 0",
+                "tex": "t_{14}\\simeq\\frac{P}{\\pi}\\arcsin\\left(\\frac{\\sqrt{(R_\\star+R_p)^2-b^2R_\\star^2}}{a\\sin i}\\right)"
             }
         ],
         "note": "Для круговой орбиты, i≈90° и центрального транзита."
@@ -1288,10 +1788,19 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "planet-equilibrium-temp",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Равновесная температура планеты",
         "formulas": [
             {
                 "tex": "T_{\\rm eq}=T_\\star\\left(\\frac{R_\\star}{2a}\\right)^{1/2}(1-A)^{1/4}"
+            },
+            {
+                "label": "Через светимость звезды",
+                "tex": "T_{\\rm eq}=\\left[\\frac{L(1-A)}{16\\pi\\sigma a^2}\\right]^{1/4}"
+            },
+            {
+                "label": "Численно",
+                "tex": "T_{\\rm eq}\\simeq278\\ {\\rm K}\\,(1-A)^{1/4}\\left(\\frac{L}{L_\\odot}\\right)^{1/4}\\left(\\frac{a}{\\rm AU}\\right)^{-1/2}"
             }
         ],
         "note": "Для полного перераспределения тепла и единичной излучательной способности."
@@ -1299,6 +1808,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rv-semiamplitude",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Лучевая скорость звезды из-за планеты",
         "formulas": [
             {
@@ -1309,6 +1819,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "binary-mass-function",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Функция масс спектрально-двойной",
         "formulas": [
             {
@@ -1319,6 +1830,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "binary-rv-ratio",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Двойная: отношения скоростей и масс",
         "formulas": [
             {
@@ -1329,6 +1841,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "binary-relative-orbit",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Двойная: масса по относительной орбите",
         "formulas": [
             {
@@ -1337,8 +1850,38 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "binary-barycenter",
+        "category": "Фотометрия и звёзды",
+        "level": "selection",
+        "title": "Двойная: орбиты компонентов вокруг центра масс",
+        "formulas": [
+            {
+                "label": "Плечи",
+                "tex": "M_1a_1=M_2a_2,\\qquad a=a_1+a_2"
+            },
+            {
+                "label": "Орбита компонента",
+                "tex": "a_1=\\frac{M_2}{M_1+M_2}\\,a"
+            },
+            {
+                "label": "Скорость компонента",
+                "tex": "v_1=\\frac{M_2}{M_1+M_2}\\,v_{\\rm rel}"
+            },
+            {
+                "label": "Из кривой лучевых скоростей",
+                "tex": "a_1\\sin i=\\frac{K_1P}{2\\pi}\\sqrt{1-e^2}"
+            },
+            {
+                "label": "Сумма масс по K₁ и K₂ (e=0)",
+                "tex": "(M_1+M_2)\\sin^3i=\\frac{P(K_1+K_2)^3}{2\\pi G}"
+            }
+        ],
+        "note": "a — большая полуось относительной орбиты; v_rel — скорость одной звезды относительно другой."
+    },
+    {
         "id": "stellar-jeans",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Масса Джинса",
         "formulas": [
             {
@@ -1354,6 +1897,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "hydrostatic",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Гидростатическое равновесие звезды",
         "formulas": [
             {
@@ -1369,6 +1913,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "stellar-continuity",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Уравнение массы в звезде",
         "formulas": [
             {
@@ -1379,6 +1924,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "stellar-energy",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Уравнение светимости в звезде",
         "formulas": [
             {
@@ -1387,8 +1933,50 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "hydrogen-burning",
+        "category": "Фотометрия и звёзды",
+        "level": "selection",
+        "title": "Горение водорода: pp-цепочка и CNO-цикл",
+        "formulas": [
+            {
+                "label": "pp-I, шаг 1",
+                "tex": "p+p\\to{}^2{\\rm H}+e^++\\nu_e"
+            },
+            {
+                "label": "pp-I, шаг 2",
+                "tex": "{}^2{\\rm H}+p\\to{}^3{\\rm He}+\\gamma"
+            },
+            {
+                "label": "pp-I, шаг 3",
+                "tex": "{}^3{\\rm He}+{}^3{\\rm He}\\to{}^4{\\rm He}+2p"
+            },
+            {
+                "label": "CNO, первая половина",
+                "tex": "{}^{12}{\\rm C}\\xrightarrow{(p,\\gamma)}{}^{13}{\\rm N}\\xrightarrow{\\beta^+}{}^{13}{\\rm C}\\xrightarrow{(p,\\gamma)}{}^{14}{\\rm N}"
+            },
+            {
+                "label": "CNO, вторая половина",
+                "tex": "{}^{14}{\\rm N}\\xrightarrow{(p,\\gamma)}{}^{15}{\\rm O}\\xrightarrow{\\beta^+}{}^{15}{\\rm N}\\xrightarrow{(p,\\alpha)}{}^{12}{\\rm C}"
+            },
+            {
+                "label": "Итог",
+                "tex": "4p\\to{}^4{\\rm He}+2e^++2\\nu_e,\\qquad Q\\approx26.7\\ {\\rm MeV}"
+            },
+            {
+                "label": "Зависимость от температуры",
+                "tex": "\\varepsilon_{pp}\\propto\\rho T^4,\\qquad \\varepsilon_{\\rm CNO}\\propto\\rho T^{16\\text{–}20}"
+            },
+            {
+                "label": "Тройной альфа-процесс",
+                "tex": "3\\,{}^4{\\rm He}\\to{}^{12}{\\rm C},\\qquad \\varepsilon_{3\\alpha}\\propto\\rho^2T^{40}"
+            }
+        ],
+        "note": "CNO преобладает при M ≳ 1.3 M☉ (T_c ≳ 1.7·10⁷ K); углерод в цикле — катализатор."
+    },
+    {
         "id": "radiative-gradient",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Лучистый перенос энергии в звезде",
         "formulas": [
             {
@@ -1400,16 +1988,22 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "opacity-mfp",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Непрозрачность и длина свободного пробега фотона",
         "formulas": [
             {
                 "tex": "\\ell=\\frac1{\\kappa\\rho},\\qquad \\kappa=\\frac1{\\rho\\ell}"
+            },
+            {
+                "label": "Случайное блуждание фотона",
+                "tex": "N\\simeq\\left(\\frac{R}{\\ell}\\right)^2,\\qquad t_{\\rm diff}\\simeq\\frac{R^2}{\\ell c}"
             }
         ]
     },
     {
         "id": "wolf-number",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Число Вольфа",
         "formulas": [
             {
@@ -1421,6 +2015,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "mean-molecular-weight",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Средний молекулярный вес полностью ионизованного газа",
         "formulas": [
             {
@@ -1436,6 +2031,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "degenerate-pressure",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Давление вырожденного электронного газа",
         "formulas": [
             {
@@ -1451,6 +2047,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "chandrasekhar",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Предел Чандрасекара",
         "formulas": [
             {
@@ -1461,6 +2058,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "stellar-radius-hr",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Линии постоянного радиуса на H–R диаграмме",
         "formulas": [
             {
@@ -1469,8 +2067,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "star-counts",
+        "category": "Фотометрия и звёзды",
+        "level": "rare",
+        "title": "Подсчёты звёзд (однородное распределение)",
+        "formulas": [
+            {
+                "label": "Число звёзд ярче m",
+                "tex": "\\log_{10}N(<m)=0.6\\,m+{\\rm const}"
+            },
+            {
+                "label": "На одну звёздную величину",
+                "tex": "\\frac{N(<m+1)}{N(<m)}=10^{0.6}\\approx4"
+            }
+        ],
+        "note": "Звёзды одной светимости, равномерно в пространстве, без поглощения. Площадь неба 41 253 кв. град."
+    },
+    {
         "id": "thin-lens",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Формула тонкой линзы",
         "formulas": [
             {
@@ -1485,6 +2101,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "lensmaker",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Формула изготовителя линзы",
         "formulas": [
             {
@@ -1496,6 +2113,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "lenses-contact",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Тонкие линзы в контакте",
         "formulas": [
             {
@@ -1506,6 +2124,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "optical-power",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Оптическая сила",
         "formulas": [
             {
@@ -1517,6 +2136,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "telescope-magnification",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Угловое увеличение телескопа",
         "formulas": [
             {
@@ -1525,8 +2145,34 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "exit-pupil",
+        "category": "Оптика и наблюдения",
+        "level": "selection",
+        "title": "Выходной зрачок и яркость в телескопе",
+        "formulas": [
+            {
+                "label": "Выходной зрачок",
+                "tex": "d'=\\frac{D}{\\Gamma}"
+            },
+            {
+                "label": "Протяжённый объект",
+                "tex": "\\frac{B_{\\rm tel}}{B_{\\rm eye}}=\\min\\left[1,\\left(\\frac{D}{\\Gamma d_{\\rm eye}}\\right)^2\\right]"
+            },
+            {
+                "label": "Точечный источник",
+                "tex": "\\frac{F_{\\rm tel}}{F_{\\rm eye}}=\\left(\\frac{D}{d_{\\rm eye}}\\right)^2"
+            },
+            {
+                "label": "Равнозрачковое увеличение",
+                "tex": "\\Gamma_{\\min}=\\frac{D}{d_{\\rm eye}}"
+            }
+        ],
+        "note": "Без потерь света в оптике; зрачок глаза ночью d_eye ≈ 6–7 мм. Телескоп не делает протяжённый объект ярче, чем глазом."
+    },
+    {
         "id": "telescope-fov",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Истинное поле зрения телескопа",
         "formulas": [
             {
@@ -1535,8 +2181,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "telescope-focal-ratio",
+        "category": "Оптика и наблюдения",
+        "level": "selection",
+        "title": "Относительное отверстие и освещённость изображения",
+        "formulas": [
+            {
+                "label": "Фокусное отношение f/N",
+                "tex": "N=\\frac{F}{D}"
+            },
+            {
+                "label": "Освещённость изображения протяжённого объекта",
+                "tex": "E=\\frac{\\pi}{4}\\,B\\left(\\frac{D}{F}\\right)^2"
+            },
+            {
+                "label": "Экспозиция протяжённого объекта",
+                "tex": "t\\propto\\left(\\frac{F}{D}\\right)^2"
+            }
+        ],
+        "note": "B — яркость объекта (Вт·м⁻²·ср⁻¹). Относительное отверстие — D/F; «светосила» в строгом смысле — (D/F)²."
+    },
+    {
         "id": "plate-scale",
         "category": "Оптика и наблюдения",
+        "level": "selection",
         "title": "Пиксельный масштаб",
         "formulas": [
             {
@@ -1553,6 +2221,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "detector-fov",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Поле зрения матрицы",
         "formulas": [
             {
@@ -1568,6 +2237,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "focal-image-scale",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Размер изображения в фокальной плоскости",
         "formulas": [
             {
@@ -1578,6 +2248,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rayleigh",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Критерий Рэлея",
         "formulas": [
             {
@@ -1588,6 +2259,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "airy-disk",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Диск Эйри в фокальной плоскости",
         "formulas": [
             {
@@ -1603,16 +2275,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "grating",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Дифракционная решётка",
         "formulas": [
             {
                 "tex": "d\\sin\\theta_m=m\\lambda"
+            },
+            {
+                "label": "Наклонное падение",
+                "tex": "d(\\sin\\alpha\\pm\\sin\\beta)=m\\lambda"
+            },
+            {
+                "label": "Угловая дисперсия",
+                "tex": "\\frac{d\\beta}{d\\lambda}=\\frac{m}{d\\cos\\beta}"
+            },
+            {
+                "label": "Линейная дисперсия",
+                "tex": "\\frac{dx}{d\\lambda}=\\frac{mf}{d\\cos\\beta}"
             }
         ]
     },
     {
         "id": "grating-resolution",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Разрешающая сила дифракционной решётки",
         "formulas": [
             {
@@ -1623,6 +2309,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "grating-central-width",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Ширина центрального максимума решётки",
         "formulas": [
             {
@@ -1634,6 +2321,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "spectral-resolution",
         "category": "Оптика и наблюдения",
+        "level": "selection",
         "title": "Спектральное разрешение и скорость",
         "formulas": [
             {
@@ -1642,8 +2330,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "doppler-nonrel",
+        "category": "Оптика и наблюдения",
+        "level": "base",
+        "title": "Эффект Доплера при v ≪ c",
+        "formulas": [
+            {
+                "label": "По длине волны",
+                "tex": "\\frac{\\Delta\\lambda}{\\lambda_0}=\\frac{v_r}{c}"
+            },
+            {
+                "label": "Через красное смещение",
+                "tex": "v_r\\simeq cz"
+            },
+            {
+                "label": "По частоте",
+                "tex": "\\frac{\\Delta\\nu}{\\nu_0}\\simeq-\\frac{v_r}{c}"
+            }
+        ],
+        "note": "v_r>0 — удаление. Годится при z≲0.1; для больших скоростей — redshift-beta / rel-doppler."
+    },
+    {
         "id": "interferometer-resolution",
         "category": "Оптика и наблюдения",
+        "level": "selection",
         "title": "Интерферометр: угловой масштаб",
         "formulas": [
             {
@@ -1653,22 +2363,32 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Полусдвиг полосы",
                 "tex": "\\delta\\theta\\simeq\\frac{\\lambda}{2B}"
+            },
+            {
+                "label": "Опыт Юнга: ширина полосы",
+                "tex": "\\Delta x=\\frac{\\lambda l}{d}"
             }
         ]
     },
     {
         "id": "snell",
         "category": "Оптика и наблюдения",
+        "level": "base",
         "title": "Закон Снеллиуса",
         "formulas": [
             {
                 "tex": "n_1\\sin\\theta_1=n_2\\sin\\theta_2"
+            },
+            {
+                "label": "Кажущаяся глубина (параксиально)",
+                "tex": "h'=\\frac{h}{n}"
             }
         ]
     },
     {
         "id": "achromatic-doublet",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Ахроматическая склейка двух тонких линз",
         "formulas": [
             {
@@ -1685,6 +2405,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "equivalent-width",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Эквивалентная ширина спектральной линии",
         "formulas": [
             {
@@ -1704,6 +2425,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "radiometer",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Радиометрическое уравнение",
         "formulas": [
             {
@@ -1715,6 +2437,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "antenna-flux-power",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Поток и мощность радиотелескопа",
         "formulas": [
             {
@@ -1725,16 +2448,39 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "ideal-gas",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Уравнение идеального газа",
         "formulas": [
             {
                 "tex": "pV=\\nu RT=NkT"
+            },
+            {
+                "label": "Концентрация и среднее расстояние",
+                "tex": "n=\\frac{p}{kT},\\qquad \\langle s\\rangle\\simeq n^{-1/3}"
             }
         ]
     },
     {
+        "id": "amount-of-substance",
+        "category": "Газ, излучение и плазма",
+        "level": "base",
+        "title": "Количество вещества",
+        "formulas": [
+            {
+                "label": "Моли",
+                "tex": "\\nu=\\frac{N}{N_A}=\\frac{m}{\\mu}"
+            },
+            {
+                "label": "Масса одной частицы",
+                "tex": "m_0=\\frac{\\mu}{N_A}"
+            }
+        ],
+        "note": "μ — молярная масса (как в rms-speed и gas-density)."
+    },
+    {
         "id": "gas-density",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Плотность идеального газа",
         "formulas": [
             {
@@ -1743,8 +2489,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "mixture-molar-mass",
+        "category": "Газ, излучение и плазма",
+        "level": "base",
+        "title": "Средняя молярная масса смеси",
+        "formulas": [
+            {
+                "label": "По мольным долям",
+                "tex": "\\bar\\mu=\\sum_i x_i\\mu_i"
+            },
+            {
+                "label": "По массовым долям",
+                "tex": "\\frac1{\\bar\\mu}=\\sum_i\\frac{w_i}{\\mu_i}"
+            },
+            {
+                "label": "Нейтральный атомарный газ",
+                "tex": "\\frac1{\\mu}=X+\\frac{Y}{4}+\\frac{Z}{\\langle A\\rangle}"
+            }
+        ],
+        "note": "Для молекулярного водорода H₂ вместо X ставят X/2. Ионизованный газ — карточка mean-molecular-weight."
+    },
+    {
         "id": "monoatomic-energy",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Внутренняя энергия одноатомного идеального газа",
         "formulas": [
             {
@@ -1755,6 +2523,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rms-speed",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Среднеквадратичная скорость молекул",
         "formulas": [
             {
@@ -1765,6 +2534,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sound-speed",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Скорость звука",
         "formulas": [
             {
@@ -1775,6 +2545,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "barometric",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Барометрическая формула и высота шкалы",
         "formulas": [
             {
@@ -1790,16 +2561,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "mean-free-path",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Средняя длина свободного пробега",
         "formulas": [
             {
                 "tex": "\\ell=\\frac1{\\sqrt2\\,n\\sigma}"
+            },
+            {
+                "label": "Сечение твёрдых шаров",
+                "tex": "\\sigma=\\pi d^2"
+            },
+            {
+                "label": "Время между столкновениями",
+                "tex": "\\tau=\\frac{\\ell}{\\bar v}"
             }
         ]
     },
     {
         "id": "maxwell-1d",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Одномерное распределение Максвелла",
         "formulas": [
             {
@@ -1810,6 +2591,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "maxwell-speed",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Распределение Максвелла по модулю скорости",
         "formulas": [
             {
@@ -1833,6 +2615,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "boltzmann",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Распределение Больцмана по уровням",
         "formulas": [
             {
@@ -1843,6 +2626,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "adiabat",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Адиабата идеального газа",
         "formulas": [
             {
@@ -1860,22 +2644,32 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Показатель",
                 "tex": "\\gamma=\\frac{C_p}{C_V}"
+            },
+            {
+                "label": "Через число степеней свободы",
+                "tex": "\\gamma=\\frac{i+2}{i}"
             }
         ]
     },
     {
         "id": "photon-energy",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Энергия фотона",
         "formulas": [
             {
                 "tex": "E=h\\nu=\\frac{hc}{\\lambda}"
+            },
+            {
+                "label": "Удобная форма",
+                "tex": "\\lambda({\\rm nm})\\approx\\frac{1240}{E({\\rm eV})}"
             }
         ]
     },
     {
         "id": "photon-rate",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Число фотонов по мощности",
         "formulas": [
             {
@@ -1886,6 +2680,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "radiation-constant",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Плотность энергии чёрного излучения",
         "formulas": [
             {
@@ -1901,6 +2696,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "photon-gas-pressure",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Давление фотонного газа",
         "formulas": [
             {
@@ -1911,6 +2707,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "planck-nu",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Закон Планка по частоте",
         "formulas": [
             {
@@ -1921,6 +2718,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "planck-lambda",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Закон Планка по длине волны",
         "formulas": [
             {
@@ -1931,6 +2729,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rayleigh-jeans",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Приближение Рэлея–Джинса",
         "formulas": [
             {
@@ -1947,6 +2746,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "brightness-temperature",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Яркостная температура в приближении Рэлея–Джинса",
         "formulas": [
             {
@@ -1962,6 +2762,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "specific-intensity",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Интенсивность и поток",
         "formulas": [
             {
@@ -1981,6 +2782,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "optical-depth",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Оптическая толщина и закон Бугера–Ламберта",
         "formulas": [
             {
@@ -1994,8 +2796,29 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "column-density",
+        "category": "Газ, излучение и плазма",
+        "level": "rare",
+        "title": "Лучевая (колонковая) концентрация",
+        "formulas": [
+            {
+                "label": "Определение",
+                "tex": "N_{\\rm col}=\\int n\\,dl\\simeq nL"
+            },
+            {
+                "label": "Масса в столбе сечения S",
+                "tex": "M=N_{\\rm col}\\,S\\,m"
+            },
+            {
+                "label": "Связь с оптической толщиной",
+                "tex": "\\tau=\\sigma N_{\\rm col}"
+            }
+        ]
+    },
+    {
         "id": "radiative-transfer",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Уравнение переноса излучения",
         "formulas": [
             {
@@ -2012,6 +2835,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "uniform-slab",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Однородный изотермический слой",
         "formulas": [
             {
@@ -2023,6 +2847,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "light-pressure",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Давление света на поверхность",
         "formulas": [
             {
@@ -2036,22 +2861,33 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Доля отражения",
                 "tex": "p=\\frac{(1+\\mathcal R)I}{c}"
+            },
+            {
+                "label": "Плотность энергии параллельного пучка",
+                "tex": "u=\\frac{I}{c}"
             }
-        ]
+        ],
+        "note": "I — плотность потока излучения (Вт/м²), падение по нормали."
     },
     {
         "id": "radiation-force",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Сила светового давления",
         "formulas": [
             {
                 "tex": "F=pS=\\frac{(1+\\mathcal R)LS}{4\\pi r^2c}"
+            },
+            {
+                "label": "Пылинка: отношение к тяготению",
+                "tex": "\\beta=\\frac{F_{\\rm rad}}{F_{\\rm grav}}=\\frac{3L}{16\\pi GMc\\,\\rho s}"
             }
         ]
     },
     {
         "id": "stellar-wind-pressure",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Динамическое давление звёздного ветра",
         "formulas": [
             {
@@ -2062,6 +2898,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "thermal-doppler",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Тепловое доплеровское уширение",
         "formulas": [
             {
@@ -2076,6 +2913,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "magnetic-pressure",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Магнитное и тепловое давление плазмы",
         "formulas": [
             {
@@ -2091,6 +2929,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "debye-length",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Дебаевская длина",
         "formulas": [
             {
@@ -2101,16 +2940,22 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "continuity-fluid",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Уравнение неразрывности",
         "formulas": [
             {
                 "tex": "\\frac{\\partial\\rho}{\\partial t}+\\nabla\\cdot(\\rho\\vec v)=0"
+            },
+            {
+                "label": "Стационарный сферический поток",
+                "tex": "\\dot M=4\\pi r^2\\rho v={\\rm const}"
             }
         ]
     },
     {
         "id": "toomre-q",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Критерий Тумре для газового диска",
         "formulas": [
             {
@@ -2122,6 +2967,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "snr",
         "category": "Газ, излучение и плазма",
+        "level": "rare",
         "title": "Сигнал/шум при фотометрии",
         "formulas": [
             {
@@ -2133,6 +2979,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "debroglie",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Длина волны де Бройля",
         "formulas": [
             {
@@ -2143,6 +2990,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "bohr-angular",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Квантование момента в модели Бора",
         "formulas": [
             {
@@ -2153,6 +3001,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "bohr-levels",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "selection",
         "title": "Атом водорода: радиусы и энергии уровней",
         "formulas": [
             {
@@ -2162,22 +3011,32 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Энергия",
                 "tex": "E_n=-13.6\\,{\\rm eV}\\,\\frac{Z^2}{n^2}"
+            },
+            {
+                "label": "Статистический вес уровня",
+                "tex": "g_n=2n^2"
             }
         ]
     },
     {
         "id": "rydberg",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "selection",
         "title": "Формула Ридберга",
         "formulas": [
             {
                 "tex": "\\frac1\\lambda=R_\\infty Z^2\\left(\\frac1{n_1^2}-\\frac1{n_2^2}\\right),\\qquad n_2>n_1"
+            },
+            {
+                "label": "Комбинационный принцип Ритца",
+                "tex": "\\frac1{\\lambda_{13}}=\\frac1{\\lambda_{12}}+\\frac1{\\lambda_{23}}"
             }
         ]
     },
     {
         "id": "photoelectric",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "base",
         "title": "Фотоэффект",
         "formulas": [
             {
@@ -2197,6 +3056,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "photo-current",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Фототок насыщения",
         "formulas": [
             {
@@ -2212,6 +3072,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "radioactive-decay",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "selection",
         "title": "Радиоактивный распад",
         "formulas": [
             {
@@ -2225,22 +3086,40 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Период полураспада",
                 "tex": "T_{1/2}=\\frac{\\ln2}{\\lambda}"
+            },
+            {
+                "label": "Несколько каналов распада",
+                "tex": "\\lambda=\\sum_i\\lambda_i"
+            },
+            {
+                "label": "Вероятность распада за t",
+                "tex": "P(t)=1-e^{-\\lambda t}"
             }
         ]
     },
     {
         "id": "mass-energy",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "selection",
         "title": "Дефект массы и энергия связи",
         "formulas": [
             {
                 "tex": "E=mc^2,\\qquad E_{\\rm bind}=\\Delta m\\,c^2"
+            },
+            {
+                "label": "Дефект массы",
+                "tex": "\\Delta m=Zm_p+(A-Z)m_n-M_{\\rm nuc}"
+            },
+            {
+                "label": "Атомная единица массы",
+                "tex": "1\\ {\\rm u}\\cdot c^2=931.5\\ {\\rm MeV}"
             }
         ]
     },
     {
         "id": "alpha-beta",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "base",
         "title": "Ядерные превращения",
         "formulas": [
             {
@@ -2264,6 +3143,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "quantum-angular-momentum",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Орбитальный момент и спин",
         "formulas": [
             {
@@ -2283,6 +3163,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "compton",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Комптоновское рассеяние",
         "formulas": [
             {
@@ -2293,6 +3174,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "einstein-ab",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Коэффициенты Эйнштейна A и B",
         "formulas": [
             {
@@ -2304,6 +3186,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "bohr-magneton",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Магнетон Бора",
         "formulas": [
             {
@@ -2314,6 +3197,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "orbital-magnetic-moment",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Магнитный момент токового контура",
         "formulas": [
             {
@@ -2329,6 +3213,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "zeeman-splitting",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Эффект Зеемана: энергетический масштаб",
         "formulas": [
             {
@@ -2340,6 +3225,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "stokes",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Параметры Стокса",
         "formulas": [
             {
@@ -2351,6 +3237,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "oscillator-driven",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Связанный электрон в гармоническом поле",
         "formulas": [
             {
@@ -2362,6 +3249,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "coulomb-field",
         "category": "Электричество и магнетизм",
+        "level": "base",
         "title": "Поле точечного заряда",
         "formulas": [
             {
@@ -2372,6 +3260,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "moving-charge-b",
         "category": "Электричество и магнетизм",
+        "level": "rare",
         "title": "Магнитное поле движущегося заряда",
         "formulas": [
             {
@@ -2382,6 +3271,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "biot-savart",
         "category": "Электричество и магнетизм",
+        "level": "rare",
         "title": "Закон Био–Савара–Лапласа",
         "formulas": [
             {
@@ -2392,6 +3282,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "lorentz-force",
         "category": "Электричество и магнетизм",
+        "level": "base",
         "title": "Сила Лоренца",
         "formulas": [
             {
@@ -2406,6 +3297,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "larmor-radius",
         "category": "Электричество и магнетизм",
+        "level": "selection",
         "title": "Ларморовский радиус",
         "formulas": [
             {
@@ -2416,6 +3308,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "cyclotron",
         "category": "Электричество и магнетизм",
+        "level": "selection",
         "title": "Циклотронная частота и энергия",
         "formulas": [
             {
@@ -2436,6 +3329,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "em-wave",
         "category": "Электричество и магнетизм",
+        "level": "base",
         "title": "Плоская электромагнитная волна",
         "formulas": [
             {
@@ -2449,12 +3343,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Плотность энергии",
                 "tex": "u=\\varepsilon_0E^2=\\frac{B^2}{\\mu_0}"
+            },
+            {
+                "label": "Направление B",
+                "tex": "\\vec B=\\frac1c\\,\\hat k\\times\\vec E"
             }
         ]
     },
     {
         "id": "blackbody-electric-field",
         "category": "Электричество и магнетизм",
+        "level": "rare",
         "title": "Электрическое поле теплового излучения",
         "formulas": [
             {
@@ -2470,6 +3369,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "gamma",
         "category": "СТО и ОТО",
+        "level": "selection",
         "title": "Лоренц-фактор",
         "formulas": [
             {
@@ -2480,6 +3380,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "time-length",
         "category": "СТО и ОТО",
+        "level": "selection",
         "title": "Замедление времени и сокращение длины",
         "formulas": [
             {
@@ -2495,6 +3396,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "lorentz-transform",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "Преобразования Лоренца",
         "formulas": [
             {
@@ -2510,6 +3412,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rel-energy-momentum",
         "category": "СТО и ОТО",
+        "level": "selection",
         "title": "Энергия и импульс в СТО",
         "formulas": [
             {
@@ -2533,6 +3436,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "energy-momentum-transform",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "Преобразование энергии и импульса",
         "formulas": [
             {
@@ -2548,6 +3452,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "velocity-addition",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "Сложение скоростей",
         "formulas": [
             {
@@ -2563,6 +3468,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rel-doppler",
         "category": "СТО и ОТО",
+        "level": "selection",
         "title": "Релятивистский продольный Доплер",
         "formulas": [
             {
@@ -2578,6 +3484,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "transverse-doppler",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "Поперечный релятивистский Доплер",
         "formulas": [
             {
@@ -2588,6 +3495,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "redshift-beta",
         "category": "СТО и ОТО",
+        "level": "selection",
         "title": "Красное смещение и релятивистская скорость",
         "formulas": [
             {
@@ -2603,6 +3511,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "schwarzschild",
         "category": "СТО и ОТО",
+        "level": "base",
         "title": "Радиус Шварцшильда",
         "formulas": [
             {
@@ -2613,6 +3522,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "isco",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "ISCO невращающейся чёрной дыры",
         "formulas": [
             {
@@ -2623,6 +3533,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "grav-redshift",
         "category": "СТО и ОТО",
+        "level": "selection",
         "title": "Гравитационное красное смещение",
         "formulas": [
             {
@@ -2638,6 +3549,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "light-deflection",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "Отклонение света в слабом поле",
         "formulas": [
             {
@@ -2648,6 +3560,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "hawking",
         "category": "СТО и ОТО",
+        "level": "rare",
         "title": "Температура Хокинга",
         "formulas": [
             {
@@ -2658,6 +3571,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "hubble-law",
         "category": "Галактики и космология",
+        "level": "base",
         "title": "Закон Хаббла",
         "formulas": [
             {
@@ -2673,6 +3587,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "redshift-definition",
         "category": "Галактики и космология",
+        "level": "base",
         "title": "Красное смещение",
         "formulas": [
             {
@@ -2683,6 +3598,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "critical-density",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Критическая плотность Вселенной",
         "formulas": [
             {
@@ -2693,6 +3609,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "friedmann",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Первое уравнение Фридмана",
         "formulas": [
             {
@@ -2703,6 +3620,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "omega-parameters",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Параметры плотности",
         "formulas": [
             {
@@ -2718,6 +3636,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "cosmic-density-scaling",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Как плотности меняются с масштабным фактором",
         "formulas": [
             {
@@ -2737,6 +3656,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "scale-factor-eras",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Масштабный фактор в основных эпохах",
         "formulas": [
             {
@@ -2756,6 +3676,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "redshift-scale-factor",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Красное смещение и масштабный фактор",
         "formulas": [
             {
@@ -2766,6 +3687,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "cmb-temperature",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Температура реликтового излучения",
         "formulas": [
             {
@@ -2776,6 +3698,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "cosmo-distances",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Космологические расстояния",
         "formulas": [
             {
@@ -2791,17 +3714,48 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rotation-mass",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Масса по кривой вращения",
         "formulas": [
             {
                 "tex": "M(<r)=\\frac{v_c^2r}{G}"
+            },
+            {
+                "label": "Через потенциал",
+                "tex": "v_c^2=r\\,\\frac{d\\Phi}{dr}"
             }
         ],
         "note": "Для сферически-симметричного распределения массы."
     },
     {
+        "id": "galactic-rotation",
+        "category": "Галактики и космология",
+        "level": "selection",
+        "title": "Вращение Галактики: скорости звёзд и газа",
+        "formulas": [
+            {
+                "label": "Лучевая скорость",
+                "tex": "v_r=R_0(\\Omega-\\Omega_0)\\sin l"
+            },
+            {
+                "label": "Тангенциальная скорость",
+                "tex": "v_t=R_0(\\Omega-\\Omega_0)\\cos l-\\Omega d"
+            },
+            {
+                "label": "Точка касания (|l|<90°)",
+                "tex": "R_{\\min}=R_0\\sin l,\\qquad v_{r,\\max}=v_c(R_{\\min})-v_0\\sin l"
+            },
+            {
+                "label": "Вблизи Солнца (Оорт)",
+                "tex": "v_r\\simeq Ad\\sin2l,\\qquad v_t\\simeq d\\,(A\\cos2l+B)"
+            }
+        ],
+        "note": "b=0; Ω = v_c(R)/R, Ω₀ = v₀/R₀. A ≈ 15, B ≈ −12 км/с/кпк."
+    },
+    {
         "id": "corotation",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Радиус коротации",
         "formulas": [
             {
@@ -2812,6 +3766,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "poisson-gravity",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Уравнение Пуассона для гравитационного потенциала",
         "formulas": [
             {
@@ -2827,6 +3782,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "density-power-law",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Степенной профиль плотности",
         "formulas": [
             {
@@ -2843,6 +3799,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "plummer",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Потенциал и плотность Пламмера",
         "formulas": [
             {
@@ -2858,6 +3815,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "nfw-potential",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Потенциал NFW",
         "formulas": [
             {
@@ -2869,6 +3827,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "faber-jackson",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Соотношение Фабера–Джексона",
         "formulas": [
             {
@@ -2879,6 +3838,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "mbh-sigma",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Масса сверхмассивной ЧД и дисперсия скоростей",
         "formulas": [
             {
@@ -2890,6 +3850,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "einstein-ring",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Кольцо Эйнштейна",
         "formulas": [
             {
@@ -2903,8 +3864,30 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "galactic-coordinates",
+        "category": "Галактики и космология",
+        "level": "selection",
+        "title": "Галактические координаты",
+        "formulas": [
+            {
+                "label": "Галактическая широта",
+                "tex": "\\sin b=\\sin\\delta\\sin\\delta_G+\\cos\\delta\\cos\\delta_G\\cos(\\alpha-\\alpha_G)"
+            },
+            {
+                "label": "Расстояние от центра Галактики",
+                "tex": "R^2=R_0^2+d^2\\cos^2b-2R_0d\\cos b\\cos l"
+            },
+            {
+                "label": "Высота над плоскостью",
+                "tex": "z=d\\sin b"
+            }
+        ],
+        "note": "Северный полюс Галактики: α_G = 12ʰ51ᵐ, δ_G = +27.1°."
+    },
+    {
         "id": "orbital-resonance",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Орбитальный резонанс и полуоси",
         "formulas": [
             {
@@ -2921,10 +3904,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "planet-phase",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Освещённая фаза планеты/астероида",
         "formulas": [
             {
                 "tex": "\\Phi=\\frac{1+\\cos\\alpha}{2}"
+            },
+            {
+                "label": "Луна через элонгацию ψ",
+                "tex": "\\Phi\\simeq\\frac{1-\\cos\\psi}{2},\\qquad \\psi\\approx360^\\circ\\,\\frac{t-t_{\\rm new}}{29.53^{\\rm d}}"
             }
         ],
         "note": "α — фазовый угол «источник света — объект — наблюдатель»."
@@ -2932,10 +3920,19 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "greatest-elongation",
         "category": "Небесная сфера и время",
+        "level": "base",
         "title": "Наибольшая элонгация внутреннего объекта",
         "formulas": [
             {
                 "tex": "\\sin\\varepsilon_{\\max}=\\frac{r_{\\rm inner}}{r_{\\rm observer}}"
+            },
+            {
+                "label": "Внешняя планета: наибольший фазовый угол",
+                "tex": "\\sin\\alpha_{\\max}=\\frac{a_\\oplus}{a}"
+            },
+            {
+                "label": "Квадратура",
+                "tex": "\\cos\\theta=\\frac{a_\\oplus}{a}"
             }
         ],
         "note": "Для круговых копланарных орбит."
@@ -2943,6 +3940,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "solar-incidence",
         "category": "Фотометрия и звёзды",
+        "level": "base",
         "title": "Поток на горизонтальную площадку",
         "formulas": [
             {
@@ -2958,6 +3956,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "first-vertical",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Светило на первом вертикале",
         "formulas": [
             {
@@ -2969,6 +3968,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rise-azimuth",
         "category": "Небесная сфера и время",
+        "level": "selection",
         "title": "Азимут восхода/захода",
         "formulas": [
             {
@@ -2980,6 +3980,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "expectation",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Плотность вероятности и математическое ожидание",
         "formulas": [
             {
@@ -2995,6 +3996,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "mean-variance",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Среднее, дисперсия, стандартное отклонение",
         "formulas": [
             {
@@ -3012,8 +4014,46 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "median",
+        "category": "Математика и статистика",
+        "level": "base",
+        "title": "Медиана выборки",
+        "formulas": [
+            {
+                "label": "N нечётно",
+                "tex": "{\\rm Me}=x_{((N+1)/2)}"
+            },
+            {
+                "label": "N чётно",
+                "tex": "{\\rm Me}=\\frac12\\left(x_{(N/2)}+x_{(N/2+1)}\\right)"
+            }
+        ],
+        "note": "x₍ₖ₎ — k-й элемент выборки, упорядоченной по возрастанию."
+    },
+    {
+        "id": "probability-basics",
+        "category": "Математика и статистика",
+        "level": "rare",
+        "title": "Вероятность: независимые события и формула Байеса",
+        "formulas": [
+            {
+                "label": "Хотя бы одно из независимых",
+                "tex": "P=1-\\prod_i(1-p_i)"
+            },
+            {
+                "label": "Условная вероятность",
+                "tex": "P(A\\mid B)=\\frac{P(AB)}{P(B)}"
+            },
+            {
+                "label": "Формула Байеса",
+                "tex": "P(A\\mid B)=\\frac{P(B\\mid A)\\,P(A)}{P(B)}"
+            }
+        ]
+    },
+    {
         "id": "poisson-counting",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Пуассоновская статистика счёта",
         "formulas": [
             {
@@ -3029,6 +4069,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "error-propagation",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Распространение независимых погрешностей",
         "formulas": [
             {
@@ -3039,6 +4080,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "relative-error-power",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Относительная погрешность степенной зависимости",
         "formulas": [
             {
@@ -3048,8 +4090,25 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "power-law-log",
+        "category": "Математика и статистика",
+        "level": "selection",
+        "title": "Степенной закон в логарифмических осях",
+        "formulas": [
+            {
+                "label": "Линеаризация",
+                "tex": "y=Ax^B\\ \\Leftrightarrow\\ \\log_{10}y=\\log_{10}A+B\\log_{10}x"
+            },
+            {
+                "label": "Показатель по графику",
+                "tex": "B=\\frac{\\Delta\\log_{10}y}{\\Delta\\log_{10}x}"
+            }
+        ]
+    },
+    {
         "id": "fourier-series",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Ряд Фурье",
         "formulas": [
             {
@@ -3066,6 +4125,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rotation-2d",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Матрица поворота на плоскости",
         "formulas": [
             {
@@ -3076,6 +4136,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rotation-3d",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Матрицы поворота вокруг осей",
         "formulas": [
             {
@@ -3096,6 +4157,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "vector-products",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Скалярное и векторное произведения",
         "formulas": [
             {
@@ -3105,12 +4167,21 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Векторное",
                 "tex": "|\\vec a\\times\\vec b|=ab\\sin\\theta"
+            },
+            {
+                "label": "Скалярное в координатах",
+                "tex": "\\vec a\\cdot\\vec b=a_xb_x+a_yb_y+a_zb_z"
+            },
+            {
+                "label": "Векторное в координатах",
+                "tex": "\\vec a\\times\\vec b=(a_yb_z-a_zb_y,\\ a_zb_x-a_xb_z,\\ a_xb_y-a_yb_x)"
             }
         ]
     },
     {
         "id": "line-integral",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Криволинейный интеграл первого рода",
         "formulas": [
             {
@@ -3122,6 +4193,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "simple-odes",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Три базовых дифференциальных уравнения",
         "formulas": [
             {
@@ -3141,6 +4213,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "triangle-laws",
         "category": "Математика и статистика",
+        "level": "base",
         "title": "Плоский треугольник",
         "formulas": [
             {
@@ -3156,6 +4229,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "circle-overlap",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Площадь пересечения двух одинаковых кругов",
         "formulas": [
             {
@@ -3167,6 +4241,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sphere-geometry",
         "category": "Математика и статистика",
+        "level": "selection",
         "title": "Сфера и сферическая шапка",
         "formulas": [
             {
@@ -3190,6 +4265,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rotating-effective-g",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Эффективная тяжесть на вращающемся теле",
         "formulas": [
             {
@@ -3199,6 +4275,10 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "На широте φ",
                 "tex": "g_{\\rm eff,rad}\\simeq g-\\omega^2R\\cos^2\\varphi"
+            },
+            {
+                "label": "Линейная скорость на широте φ",
+                "tex": "v=\\frac{2\\pi R\\cos\\varphi}{T_{\\rm sid}}"
             }
         ],
         "note": "Сферическая модель, без учёта сплюснутости."
@@ -3206,6 +4286,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "vertical-launch",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Вертикальный подъём до заданной высоты",
         "formulas": [
             {
@@ -3216,6 +4297,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "kozai-integral",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Интеграл Лидова–Козаи",
         "formulas": [
             {
@@ -3227,6 +4309,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "basic-kinematics",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Равноускоренное движение",
         "formulas": [
             {
@@ -3246,6 +4329,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "momentum-conservation",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Импульс и его сохранение",
         "formulas": [
             {
@@ -3267,8 +4351,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "center-of-mass",
+        "category": "Небесная механика",
+        "level": "base",
+        "title": "Центр масс",
+        "formulas": [
+            {
+                "label": "Положение",
+                "tex": "\\vec r_c=\\frac{\\sum_i m_i\\vec r_i}{\\sum_i m_i}"
+            },
+            {
+                "label": "Скорость",
+                "tex": "\\vec v_c=\\frac{\\sum_i m_i\\vec v_i}{\\sum_i m_i}"
+            }
+        ],
+        "note": "Без внешних сил центр масс движется равномерно; в однородном поле g — как одна точка (распад снаряда в полёте)."
+    },
+    {
         "id": "kinetic-work-energy",
         "category": "Небесная механика",
+        "level": "base",
         "title": "Кинетическая энергия и работа",
         "formulas": [
             {
@@ -3292,16 +4394,22 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "archimedes-force",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Сила Архимеда",
         "formulas": [
             {
                 "tex": "F_A=\\rho_{\\rm fluid}\\,g\\,V_{\\rm displaced}"
+            },
+            {
+                "label": "Давление столба жидкости",
+                "tex": "p=p_0+\\rho gh"
             }
         ]
     },
     {
         "id": "polar-acceleration",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Ускорение в полярных координатах",
         "formulas": [
             {
@@ -3311,12 +4419,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Трансверсальная компонента",
                 "tex": "a_\\varphi=r\\ddot\\varphi+2\\dot r\\dot\\varphi"
+            },
+            {
+                "label": "Связь с декартовыми",
+                "tex": "x=r\\cos\\varphi,\\qquad y=r\\sin\\varphi"
             }
         ]
     },
     {
         "id": "spherical-jacobian",
         "category": "Математика и статистика",
+        "level": "rare",
         "title": "Якобиан сферических координат",
         "formulas": [
             {
@@ -3333,6 +4446,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "convection-gradient",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Критерий конвекции в атмосфере",
         "formulas": [
             {
@@ -3342,12 +4456,17 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Конвективная неустойчивость",
                 "tex": "\\left|\\frac{dT}{dz}\\right|>\\left|\\frac{dT}{dz}\\right|_{\\rm ad}"
+            },
+            {
+                "label": "Адиабатический градиент в звезде",
+                "tex": "\\frac{dT}{dr}=\\frac{\\gamma-1}{\\gamma}\\,\\frac{T}{P}\\,\\frac{dP}{dr}"
             }
         ]
     },
     {
         "id": "stellar-eos-gas-radiation",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Уравнение состояния в недрах звезды",
         "formulas": [
             {
@@ -3362,6 +4481,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "planck-units",
         "category": "Атомная, квантовая и ядерная физика",
+        "level": "rare",
         "title": "Планковские единицы",
         "formulas": [
             {
@@ -3379,12 +4499,21 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             {
                 "label": "Давление",
                 "tex": "P_{\\rm P}=\\frac{c^7}{\\hbar G^2}"
+            },
+            {
+                "label": "Длина",
+                "tex": "l_{\\rm P}=\\sqrt{\\frac{\\hbar G}{c^3}}\\approx1.6\\times10^{-35}\\ {\\rm m}"
+            },
+            {
+                "label": "Время",
+                "tex": "t_{\\rm P}=\\frac{l_{\\rm P}}{c}\\approx5.4\\times10^{-44}\\ {\\rm s}"
             }
         ]
     },
     {
         "id": "blackbody-photon-number",
         "category": "Газ, излучение и плазма",
+        "level": "selection",
         "title": "Число фотонов чёрного излучения",
         "formulas": [
             {
@@ -3400,6 +4529,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "rayleigh-scattering",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Рэлеевское рассеяние",
         "formulas": [
             {
@@ -3411,6 +4541,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "brewster-critical-angle",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Угол Брюстера и полное внутреннее отражение",
         "formulas": [
             {
@@ -3430,6 +4561,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "accretion-luminosity",
         "category": "Фотометрия и звёзды",
+        "level": "selection",
         "title": "Светимость аккреции",
         "formulas": [
             {
@@ -3449,6 +4581,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "tisserand-parameter",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Параметр Тиссерана",
         "formulas": [
             {
@@ -3464,6 +4597,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "titius-bode",
         "category": "Небесная механика",
+        "level": "rare",
         "title": "Правило Тициуса–Боде",
         "formulas": [
             {
@@ -3478,6 +4612,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "laplace-runge-lenz",
         "category": "Небесная механика",
+        "level": "selection",
         "title": "Вектор Лапласа–Рунге–Ленца",
         "formulas": [
             {
@@ -3493,6 +4628,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "pulsar-braking-index",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Индекс торможения пульсара",
         "formulas": [
             {
@@ -3504,6 +4640,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "fundamental-plane",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Фундаментальная плоскость эллиптических галактик",
         "formulas": [
             {
@@ -3515,6 +4652,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "stellar-imf",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Начальная функция масс звёзд",
         "formulas": [
             {
@@ -3531,6 +4669,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "mass-luminosity-function-transform",
         "category": "Фотометрия и звёзды",
+        "level": "rare",
         "title": "Из функции масс в функцию светимости",
         "formulas": [
             {
@@ -3544,6 +4683,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "disk-mass-surface-density",
         "category": "Галактики и космология",
+        "level": "selection",
         "title": "Масса осесимметричного диска",
         "formulas": [
             {
@@ -3558,6 +4698,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "isothermal-sheet",
         "category": "Галактики и космология",
+        "level": "rare",
         "title": "Самогравитирующий изотермический слой",
         "formulas": [
             {
@@ -3568,6 +4709,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "sphere-moving-triad",
         "category": "Небесная сфера и время",
+        "level": "rare",
         "title": "Подвижный базис на небесной сфере",
         "formulas": [
             {
@@ -3583,6 +4725,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "first-law-thermodynamics",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "Первое начало термодинамики",
         "formulas": [
             {
@@ -3602,6 +4745,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "heat-engine-efficiency",
         "category": "Газ, излучение и плазма",
+        "level": "base",
         "title": "КПД теплового цикла",
         "formulas": [
             {
@@ -3612,6 +4756,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "particle-current-density",
         "category": "Электричество и магнетизм",
+        "level": "rare",
         "title": "Плотность тока потока частиц",
         "formulas": [
             {
@@ -3627,6 +4772,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "radar-equation-scaling",
         "category": "Оптика и наблюдения",
+        "level": "rare",
         "title": "Радиолокация: закон четвёртой степени расстояния",
         "formulas": [
             {
@@ -3638,6 +4784,92 @@ export const blitzFormulas: readonly BlitzFormula[] = [
                 "tex": "P_r\\propto\\frac{P_t}{R^4}"
             }
         ]
+    },
+    {
+        "id": "const-spectral-atomic",
+        "category": "Константы",
+        "level": "selection",
+        "title": "Спектральные линии и атомные данные",
+        "formulas": [
+            {
+                "label": "Лайман-альфа",
+                "tex": "\\lambda_{{\\rm Ly}\\alpha}=121.6\\ {\\rm nm}"
+            },
+            {
+                "label": "Линии Бальмера Hα, Hβ, Hγ",
+                "tex": "{\\rm H}\\alpha\\ 656.3,\\quad {\\rm H}\\beta\\ 486.1,\\quad {\\rm H}\\gamma\\ 434.0\\ {\\rm nm}"
+            },
+            {
+                "label": "Предел серии Бальмера",
+                "tex": "\\lambda_\\infty=364.6\\ {\\rm nm}"
+            },
+            {
+                "label": "Линия 21 см",
+                "tex": "\\nu_{21}=1420.4\\ {\\rm MHz}"
+            },
+            {
+                "label": "hc в удобных единицах",
+                "tex": "hc=1240\\ {\\rm eV\\,nm}"
+            },
+            {
+                "label": "Электронвольт в кельвинах",
+                "tex": "\\frac{1\\ {\\rm eV}}{k_B}=11\\,604\\ {\\rm K}"
+            },
+            {
+                "label": "Молярные массы H₂, He, H₂O",
+                "tex": "{\\rm H_2}\\ 2,\\quad {\\rm He}\\ 4,\\quad {\\rm H_2O}\\ 18\\ {\\rm g/mol}"
+            },
+            {
+                "label": "Молярные массы N₂, O₂, CO₂, воздуха",
+                "tex": "{\\rm N_2}\\ 28,\\quad {\\rm O_2}\\ 32,\\quad {\\rm CO_2}\\ 44,\\quad {\\rm air}\\ 29\\ {\\rm g/mol}"
+            }
+        ],
+        "note": "Этих значений нет в справочных данных отбора."
+    },
+    {
+        "id": "const-astro-extra",
+        "category": "Константы",
+        "level": "selection",
+        "title": "Астрономические данные вне справочника",
+        "formulas": [
+            {
+                "label": "Скорость 1 а.е./год",
+                "tex": "1\\ {\\rm AU/yr}=4.74\\ {\\rm km/s}"
+            },
+            {
+                "label": "Площадь всего неба",
+                "tex": "4\\pi\\ {\\rm sr}=41\\,253\\ {\\rm deg^2}"
+            },
+            {
+                "label": "Температуры классов O / B / A",
+                "tex": "T_{\\rm O}>30\\,000\\ {\\rm K},\\quad T_{\\rm B}=10\\,000\\text{–}30\\,000\\ {\\rm K},\\quad T_{\\rm A}=7500\\text{–}10\\,000\\ {\\rm K}"
+            },
+            {
+                "label": "Температуры классов F / G / K / M",
+                "tex": "T_{\\rm F}=6000\\text{–}7500,\\quad T_{\\rm G}=5200\\text{–}6000,\\quad T_{\\rm K}=3700\\text{–}5200,\\quad T_{\\rm M}<3700\\ {\\rm K}"
+            },
+            {
+                "label": "Масса Sgr A*",
+                "tex": "M_{\\rm Sgr\\,A^*}\\approx4.3\\times10^6\\,M_\\odot"
+            },
+            {
+                "label": "Расстояние до Большого Магелланова Облака",
+                "tex": "d_{\\rm LMC}\\approx50\\ {\\rm kpc}"
+            },
+            {
+                "label": "Температура реликтового излучения сегодня",
+                "tex": "T_0=2.725\\ {\\rm K}"
+            },
+            {
+                "label": "Возраст Вселенной",
+                "tex": "t_0\\approx13.8\\ {\\rm Gyr}"
+            },
+            {
+                "label": "Красное смещение рекомбинации",
+                "tex": "z_{\\rm rec}\\approx1100"
+            }
+        ],
+        "note": "Этих значений нет в справочных данных отбора."
     }
 ]
 
@@ -3655,4 +4887,43 @@ export const blitzFormulaCategories:
         'СТО и ОТО',
         'Галактики и космология',
         'Математика и статистика',
+        'Константы',
+    ]
+
+
+export type BlitzLevelOption = {
+    value: BlitzLevel
+    label: string
+    hint: string
+}
+
+
+export const blitzLevels:
+    readonly BlitzLevelOption[] = [
+        {
+            value: 'base',
+            label: 'База',
+            hint: 'ВсОШ 9–10, обычно уже знаешь',
+        },
+        {
+            value: 'selection',
+            label: 'Отбор',
+            hint: 'нужно для отборочных тестов',
+        },
+        {
+            value: 'rare',
+            label: 'Редкое',
+            hint: 'встречалось 1–2 раза',
+        },
+    ]
+
+
+/*
+ * «База» по умолчанию выключена:
+ * эти формулы обычно уже известны.
+ */
+export const defaultBlitzLevels:
+    readonly BlitzLevel[] = [
+        'selection',
+        'rare',
     ]

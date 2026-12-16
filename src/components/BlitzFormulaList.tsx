@@ -1,7 +1,20 @@
 import {
+    useMemo,
+    useState,
+} from 'react'
+
+import {
     blitzFormulaCategories,
     blitzFormulas,
+    blitzLevels,
 } from '../data/blitzFormulas'
+import type {
+    BlitzLevel,
+} from '../data/blitzFormulas'
+import {
+    loadBlitzListLevels,
+    saveBlitzListLevels,
+} from '../progress/blitzProgress'
 import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
 
@@ -35,45 +48,205 @@ function formatFormulaCount(
 }
 
 
-function BlitzFormulaList() {
-    return (
-        <section className="blitz-catalog">
-            <nav
-                aria-label="Разделы списка формул"
-                className="blitz-catalog-navigation"
-            >
-                {blitzFormulaCategories.map(
-                    (category, index) => (
-                        <a
-                            href={
-                                '#blitz-formula-section-'
-                                + (index + 1)
-                            }
-                            key={category}
-                        >
-                            {category}
-                        </a>
-                    ),
-                )}
-            </nav>
+const levelLabels =
+    new Map(
+        blitzLevels.map(
+            (level) => [
+                level.value,
+                level.label,
+            ],
+        ),
+    )
 
-            <div className="blitz-catalog-sections">
-                {blitzFormulaCategories.map(
-                    (category, categoryIndex) => {
-                        const formulas =
+
+function BlitzFormulaList() {
+    const [
+        selectedLevels,
+        setSelectedLevels,
+    ] = useState<BlitzLevel[]>(
+        loadBlitzListLevels,
+    )
+
+    /*
+     * Разделы с формулами выбранных уровней.
+     * Номер раздела берётся из общего списка,
+     * чтобы якоря не менялись от фильтра.
+     */
+    const sections =
+        useMemo(
+            () => blitzFormulaCategories
+                .map(
+                    (category, index) => ({
+                        category,
+                        anchor:
+                            'blitz-formula-section-'
+                            + (index + 1),
+                        formulas:
                             blitzFormulas.filter(
                                 (formula) =>
                                     formula.category
-                                    === category,
-                            )
+                                    === category
+                                    && selectedLevels.includes(
+                                        formula.level,
+                                    ),
+                            ),
+                    }),
+                )
+                .filter(
+                    (section) =>
+                        section.formulas.length > 0,
+                ),
+            [selectedLevels],
+        )
 
+    const levelCounts =
+        useMemo(
+            () => new Map(
+                blitzLevels.map(
+                    (level) => [
+                        level.value,
+                        blitzFormulas
+                            .filter(
+                                (formula) =>
+                                    formula.level
+                                    === level.value,
+                            )
+                            .reduce(
+                                (sum, formula) =>
+                                    sum
+                                    + formula.formulas.length,
+                                0,
+                            ),
+                    ]),
+            ),
+            [],
+        )
+
+
+    function toggleLevel(
+        level: BlitzLevel,
+    ) {
+        const nextLevels =
+            blitzLevels
+                .map(
+                    (option) => option.value,
+                )
+                .filter(
+                    (option) =>
+                        option === level
+                            ? !selectedLevels.includes(
+                                level,
+                            )
+                            : selectedLevels.includes(
+                                option,
+                            ),
+                )
+
+        setSelectedLevels(nextLevels)
+
+        /*
+         * Пустой выбор не сохраняем: после
+         * перезагрузки вернутся уровни
+         * по умолчанию, как у разделов.
+         */
+        if (nextLevels.length > 0) {
+            saveBlitzListLevels(nextLevels)
+        }
+    }
+
+
+    return (
+        <section className="blitz-catalog">
+            <div className="blitz-catalog-filter">
+                <p
+                    className="blitz-deck-picker-label"
+                    id="blitz-catalog-levels-label"
+                >
+                    Уровень
+                </p>
+
+                <div
+                    aria-labelledby="blitz-catalog-levels-label"
+                    className="blitz-category-options blitz-level-options"
+                    role="group"
+                >
+                    {blitzLevels.map(
+                        (level) => {
+                            const selected =
+                                selectedLevels.includes(
+                                    level.value,
+                                )
+
+                            return (
+                                <button
+                                    aria-pressed={selected}
+                                    className={
+                                        selected
+                                            ? (
+                                                'blitz-category-option '
+                                                + 'blitz-category-option--active'
+                                            )
+                                            : 'blitz-category-option'
+                                    }
+                                    key={level.value}
+                                    onClick={() => {
+                                        toggleLevel(
+                                            level.value,
+                                        )
+                                    }}
+                                    type="button"
+                                >
+                                    <span className="blitz-level-option-text">
+                                        {level.label}
+
+                                        <small>
+                                            {level.hint}
+                                        </small>
+                                    </span>
+
+                                    <strong>
+                                        {
+                                            levelCounts.get(
+                                                level.value,
+                                            ) ?? 0
+                                        }
+                                    </strong>
+                                </button>
+                            )
+                        },
+                    )}
+                </div>
+            </div>
+
+            {sections.length === 0 ? (
+                <p className="blitz-catalog-empty">
+                    Выбери хотя бы один уровень.
+                </p>
+            ) : (
+                <nav
+                    aria-label="Разделы списка формул"
+                    className="blitz-catalog-navigation"
+                >
+                    {sections.map(
+                        ({ category, anchor }) => (
+                            <a
+                                href={'#' + anchor}
+                                key={category}
+                            >
+                                {category}
+                            </a>
+                        ),
+                    )}
+                </nav>
+            )}
+
+            <div className="blitz-catalog-sections">
+                {sections.map(
+                    ({ category, anchor, formulas }) => {
                         return (
                             <section
                                 className="blitz-catalog-section"
-                                id={
-                                    'blitz-formula-section-'
-                                    + (categoryIndex + 1)
-                                }
+                                id={anchor}
                                 key={category}
                             >
                                 <header className="blitz-catalog-section-header">
@@ -100,9 +273,17 @@ function BlitzFormulaList() {
                                                 className="blitz-catalog-item"
                                                 key={formula.id}
                                             >
-                                                <h4>
-                                                    {formula.title}
-                                                </h4>
+                                                <header className="blitz-catalog-item-header">
+                                                    <h4>
+                                                        {formula.title}
+                                                    </h4>
+
+                                                    <p className="blitz-catalog-level">
+                                                        {levelLabels.get(
+                                                            formula.level,
+                                                        )}
+                                                    </p>
+                                                </header>
 
                                                 <div className="blitz-formula-list blitz-formula-list--catalog">
                                                     {formula.formulas.map(

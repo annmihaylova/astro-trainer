@@ -4,6 +4,11 @@ import type {
 import {
     blitzFormulaCategories,
     blitzFormulas,
+    blitzLevels,
+    defaultBlitzLevels,
+} from '../data/blitzFormulas'
+import type {
+    BlitzLevel,
 } from '../data/blitzFormulas'
 
 
@@ -11,6 +16,7 @@ export type BlitzStudyCard = {
     id: string
     sourceId: string
     category: string
+    level: BlitzLevel
     title: string
     label?: string
     tex: string
@@ -120,6 +126,8 @@ export const blitzStudyCards:
                             formula.id,
                         category:
                             formula.category,
+                        level:
+                            formula.level,
                         title:
                             formula.title,
                         label:
@@ -147,17 +155,28 @@ export const blitzCardIdSet:
         )
 
 
-export function getBlitzCardIdsForCategories(
+/*
+ * Карточки колоды: выбранные разделы
+ * и выбранные уровни одновременно.
+ */
+export function getBlitzCardIds(
     categories: readonly string[],
+    levels: readonly BlitzLevel[],
 ): string[] {
     const categorySet =
         new Set(categories)
+
+    const levelSet =
+        new Set(levels)
 
     return blitzStudyCards
         .filter(
             (card) =>
                 categorySet.has(
                     card.category,
+                )
+                && levelSet.has(
+                    card.level,
                 ),
         )
         .map(
@@ -173,6 +192,18 @@ export function getBlitzCardIdsForCategories(
  */
 const CATEGORIES_STORAGE_KEY =
     'astro-trainer:blitz-categories:v1'
+
+
+/*
+ * Уровни тренажёра и списка «Все формулы»
+ * хранятся отдельно: фильтр в списке не
+ * должен незаметно менять колоду.
+ */
+const LEVELS_STORAGE_KEY =
+    'astro-trainer:blitz-levels:v1'
+
+const LIST_LEVELS_STORAGE_KEY =
+    'astro-trainer:blitz-list-levels:v1'
 
 
 /*
@@ -340,11 +371,47 @@ export function loadBlitzCategories():
             )
 
         if (raw) {
-            return normalizeCategories(
-                toStringArray(
-                    JSON.parse(raw),
-                ),
+            const parsed: unknown = JSON.parse(raw)
+
+            /*
+             * Формат: { selected, known }. known —
+             * разделы, которые существовали, когда
+             * выбор сохраняли. Разделы, появившиеся
+             * позже (например «Константы»), включаем
+             * автоматически, иначе их никто не увидит.
+             * Старый формат — просто массив; тогда
+             * считаем новым только раздел «Константы».
+             */
+            const isObject =
+                parsed !== null
+                && typeof parsed === 'object'
+                && !Array.isArray(parsed)
+
+            const selected = toStringArray(
+                isObject
+                    ? (parsed as { selected?: unknown }).selected
+                    : parsed,
             )
+
+            const known = isObject
+                ? toStringArray(
+                    (parsed as { known?: unknown }).known,
+                )
+                : blitzFormulaCategories.filter(
+                    (category) =>
+                        category !== 'Константы',
+                )
+
+            const appeared =
+                blitzFormulaCategories.filter(
+                    (category) =>
+                        !known.includes(category),
+                )
+
+            return normalizeCategories([
+                ...selected,
+                ...appeared,
+            ])
         }
     } catch {
         // Ниже возьмём разделы из старой версии.
@@ -386,11 +453,119 @@ export function saveBlitzCategories(
     try {
         window.localStorage.setItem(
             CATEGORIES_STORAGE_KEY,
-            JSON.stringify(categories),
+            JSON.stringify({
+                selected: categories,
+                known: blitzFormulaCategories,
+            }),
         )
     } catch {
         // Разделы просто не запомнятся.
     }
+}
+
+
+const allBlitzLevels: readonly BlitzLevel[] =
+    blitzLevels.map(
+        (level) => level.value,
+    )
+
+
+function readLevels(
+    key: string,
+): BlitzLevel[] {
+    try {
+        const raw =
+            window.localStorage.getItem(key)
+
+        if (!raw) {
+            return [...defaultBlitzLevels]
+        }
+
+        const parsed: unknown = JSON.parse(raw)
+
+        /*
+         * Формат как у разделов: { selected, known }.
+         * Уровни, появившиеся после сохранения,
+         * включаются автоматически; неизвестные
+         * значения отбрасываются.
+         */
+        const isObject =
+            parsed !== null
+            && typeof parsed === 'object'
+            && !Array.isArray(parsed)
+
+        if (!isObject) {
+            return [...defaultBlitzLevels]
+        }
+
+        const selected = toStringArray(
+            (parsed as { selected?: unknown }).selected,
+        )
+
+        const known = toStringArray(
+            (parsed as { known?: unknown }).known,
+        )
+
+        const levels =
+            allBlitzLevels.filter(
+                (level) =>
+                    selected.includes(level)
+                    || !known.includes(level),
+            )
+
+        return levels.length > 0
+            ? levels
+            : [...defaultBlitzLevels]
+    } catch {
+        return [...defaultBlitzLevels]
+    }
+}
+
+
+function writeLevels(
+    key: string,
+    levels: readonly BlitzLevel[],
+): void {
+    try {
+        window.localStorage.setItem(
+            key,
+            JSON.stringify({
+                selected: allBlitzLevels.filter(
+                    (level) =>
+                        levels.includes(level),
+                ),
+                known: allBlitzLevels,
+            }),
+        )
+    } catch {
+        // Уровни просто не запомнятся.
+    }
+}
+
+
+export function loadBlitzLevels():
+    BlitzLevel[] {
+    return readLevels(LEVELS_STORAGE_KEY)
+}
+
+
+export function saveBlitzLevels(
+    levels: readonly BlitzLevel[],
+): void {
+    writeLevels(LEVELS_STORAGE_KEY, levels)
+}
+
+
+export function loadBlitzListLevels():
+    BlitzLevel[] {
+    return readLevels(LIST_LEVELS_STORAGE_KEY)
+}
+
+
+export function saveBlitzListLevels(
+    levels: readonly BlitzLevel[],
+): void {
+    writeLevels(LIST_LEVELS_STORAGE_KEY, levels)
 }
 
 

@@ -11,7 +11,13 @@ import {
 } from '../api/blitzProgress'
 import { getAccessToken } from '../auth/tokenStorage'
 import { useAuth } from '../auth/useAuth'
-import { blitzFormulaCategories } from '../data/blitzFormulas'
+import {
+    blitzFormulaCategories,
+    blitzLevels,
+} from '../data/blitzFormulas'
+import type {
+    BlitzLevel,
+} from '../data/blitzFormulas'
 import { useFlashcardControls } from '../hooks/useFlashcardControls'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import {
@@ -19,10 +25,12 @@ import {
     blitzProgressToServerItems,
     blitzStudyCards,
     clearLegacyBlitzStorage,
-    getBlitzCardIdsForCategories,
+    getBlitzCardIds,
     loadBlitzCategories,
+    loadBlitzLevels,
     readLegacyLearnedCardIds,
     saveBlitzCategories,
+    saveBlitzLevels,
     serverItemsToBlitzProgress,
 } from '../progress/blitzProgress'
 import type {
@@ -66,15 +74,18 @@ function isCardLearned(
 
 /*
  * Новая очередь: все невыученные карточки
- * выбранных разделов в случайном порядке.
+ * выбранных разделов и уровней
+ * в случайном порядке.
  */
 function buildQueue(
     progress: BlitzProgressMap,
     categories: readonly string[],
+    levels: readonly BlitzLevel[],
 ): string[] {
     return shuffle(
-        getBlitzCardIdsForCategories(
+        getBlitzCardIds(
             categories,
+            levels,
         ).filter(
             (id) =>
                 !isCardLearned(progress, id),
@@ -85,17 +96,20 @@ function buildQueue(
 
 /*
  * Очередь с сервера приводится к текущим
- * разделам: лишние и выученные карточки
- * убираются, недостающие добавляются в конец.
+ * разделам и уровням: лишние и выученные
+ * карточки убираются, недостающие
+ * добавляются в конец.
  */
 function normalizeQueue(
     savedQueue: readonly string[],
     progress: BlitzProgressMap,
     categories: readonly string[],
+    levels: readonly BlitzLevel[],
 ): string[] {
     const activeIds =
-        getBlitzCardIdsForCategories(
+        getBlitzCardIds(
             categories,
+            levels,
         )
 
     const activeIdSet =
@@ -195,6 +209,20 @@ function BlitzFormulaTrainer() {
         () => [...categories],
     )
 
+    const [
+        levels,
+        setLevels,
+    ] = useState<BlitzLevel[]>(
+        loadBlitzLevels,
+    )
+
+    const [
+        selectedLevels,
+        setSelectedLevels,
+    ] = useState<BlitzLevel[]>(
+        () => [...levels],
+    )
+
     const [deck, setDeck] =
         useState<DeckState>({
             progress: {},
@@ -244,6 +272,12 @@ function BlitzFormulaTrainer() {
             [],
         )
 
+    /*
+     * Счётчики разделов учитывают выбранные
+     * уровни, счётчики уровней — выбранные
+     * разделы: числа на кнопках совпадают
+     * с тем, что попадёт в колоду.
+     */
     const categoryCounts =
         useMemo(
             () => new Map(
@@ -253,13 +287,34 @@ function BlitzFormulaTrainer() {
                         blitzStudyCards.filter(
                             (card) =>
                                 card.category
-                                === category,
+                                === category
+                                && selectedLevels.includes(
+                                    card.level,
+                                ),
                         ).length,
                     ]),
             ),
-            [],
+            [selectedLevels],
         )
 
+    const levelCounts =
+        useMemo(
+            () => new Map(
+                blitzLevels.map(
+                    (level) => [
+                        level.value,
+                        blitzStudyCards.filter(
+                            (card) =>
+                                card.level
+                                === level.value
+                                && selectedCategories.includes(
+                                    card.category,
+                                ),
+                        ).length,
+                    ]),
+            ),
+            [selectedCategories],
+        )
 
 
     /*
@@ -341,6 +396,7 @@ function BlitzFormulaTrainer() {
                         serverProgress.queue,
                         merged.progress,
                         loadBlitzCategories(),
+                        loadBlitzLevels(),
                     ),
                 }
 
@@ -406,8 +462,9 @@ function BlitzFormulaTrainer() {
             : null
 
     const activeCardIds =
-        getBlitzCardIdsForCategories(
+        getBlitzCardIds(
             categories,
+            levels,
         )
 
     const activeCardCount =
@@ -423,9 +480,17 @@ function BlitzFormulaTrainer() {
         ).length
 
     const selectedCardCount =
-        getBlitzCardIdsForCategories(
+        getBlitzCardIds(
             selectedCategories,
+            selectedLevels,
         ).length
+
+    /*
+     * Пустой выбор (нет разделов, нет уровней
+     * или пустое пересечение) не запускается.
+     */
+    const isSelectionEmpty =
+        selectedCardCount === 0
 
     const allCategoriesSelected =
         selectedCategories.length
@@ -499,7 +564,7 @@ function BlitzFormulaTrainer() {
         const shouldRestart =
             window.confirm(
                 'Снять отметки «знаю» со всех '
-                + 'карточек выбранных разделов? '
+                + 'карточек выбранной колоды? '
                 + 'В профиле они станут невыученными.',
             )
 
@@ -528,15 +593,14 @@ function BlitzFormulaTrainer() {
             queue: buildQueue(
                 nextProgress,
                 categories,
+                levels,
             ),
         })
     }
 
 
     function startSelectedDeck() {
-        if (
-            selectedCategories.length === 0
-        ) {
+        if (isSelectionEmpty) {
             return
         }
 
@@ -548,16 +612,50 @@ function BlitzFormulaTrainer() {
                     ),
             )
 
+        const nextLevels =
+            blitzLevels
+                .map(
+                    (level) => level.value,
+                )
+                .filter(
+                    (level) =>
+                        selectedLevels.includes(
+                            level,
+                        ),
+                )
+
         setCategories(nextCategories)
         saveBlitzCategories(nextCategories)
+
+        setLevels(nextLevels)
+        saveBlitzLevels(nextLevels)
 
         commitDeck({
             ...deck,
             queue: buildQueue(
                 deck.progress,
                 nextCategories,
+                nextLevels,
             ),
         })
+    }
+
+
+    function toggleSelectedLevel(
+        level: BlitzLevel,
+    ) {
+        setSelectedLevels(
+            (current) =>
+                current.includes(level)
+                    ? current.filter(
+                        (item) =>
+                            item !== level,
+                    )
+                    : [
+                        ...current,
+                        level,
+                    ],
+        )
     }
 
 
@@ -610,7 +708,7 @@ function BlitzFormulaTrainer() {
                     </p>
 
                     <h3>
-                        Какие разделы учить?
+                        Что учить?
                     </h3>
                 </div>
 
@@ -621,6 +719,72 @@ function BlitzFormulaTrainer() {
                     <span>карточек выбрано</span>
                 </div>
             </div>
+
+            <p
+                className="blitz-deck-picker-label"
+                id="blitz-level-options-label"
+            >
+                Уровень
+            </p>
+
+            <div
+                aria-labelledby="blitz-level-options-label"
+                className="blitz-category-options blitz-level-options"
+                role="group"
+            >
+                {blitzLevels.map(
+                    (level) => {
+                        const selected =
+                            selectedLevels.includes(
+                                level.value,
+                            )
+
+                        return (
+                            <button
+                                aria-pressed={selected}
+                                className={
+                                    selected
+                                        ? (
+                                            'blitz-category-option '
+                                            + 'blitz-category-option--active'
+                                        )
+                                        : 'blitz-category-option'
+                                }
+                                key={level.value}
+                                onClick={() => {
+                                    toggleSelectedLevel(
+                                        level.value,
+                                    )
+                                }}
+                                type="button"
+                            >
+                                <span className="blitz-level-option-text">
+                                    {level.label}
+
+                                    <small>
+                                        {level.hint}
+                                    </small>
+                                </span>
+
+                                <strong>
+                                    {
+                                        levelCounts.get(
+                                            level.value,
+                                        ) ?? 0
+                                    }
+                                </strong>
+                            </button>
+                        )
+                    },
+                )}
+            </div>
+
+            <p
+                className="blitz-deck-picker-label"
+                id="blitz-category-options-label"
+            >
+                Разделы
+            </p>
 
             <div className="blitz-deck-picker-actions">
                 <button
@@ -654,7 +818,7 @@ function BlitzFormulaTrainer() {
             </div>
 
             <div
-                aria-label="Разделы формул"
+                aria-labelledby="blitz-category-options-label"
                 className="blitz-category-options"
                 role="group"
             >
@@ -703,9 +867,7 @@ function BlitzFormulaTrainer() {
 
             <button
                 className="btn btn--primary blitz-button blitz-button--primary blitz-start-selection"
-                disabled={
-                    selectedCategories.length === 0
-                }
+                disabled={isSelectionEmpty}
                 onClick={startSelectedDeck}
                 type="button"
             >
@@ -801,7 +963,7 @@ function BlitzFormulaTrainer() {
                         {' '}
                         {activeCardCount}
                         {' '}
-                        карточки выбранных разделов
+                        карточки выбранной колоды
                         отмечены как известные.
                     </p>
 

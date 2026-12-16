@@ -54,7 +54,19 @@ function BlitzFormulasPage() {
     return (
         <section className="blitz-content-page">
             <div className="blitz-intro blitz-formulas-heading">
-                <h2>Формулы</h2>
+                <div>
+                    <h2>Формулы</h2>
+
+                    <p className="blitz-reference-link">
+                        <a
+                            href="https://astroedu.ru/assets/problems/hq/constants.pdf"
+                            rel="noreferrer"
+                            target="_blank"
+                        >
+                            Справочные данные отбора
+                        </a>
+                    </p>
+                </div>
 
                 <div
                     aria-label="Режим просмотра формул"

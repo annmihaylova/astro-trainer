@@ -22,6 +22,22 @@
     gap: var(--space-4);
 }
 
+.blitz-reference-link {
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.blitz-reference-link a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.blitz-reference-link a:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
 
 /*
  * Переключатель вида: сегменты.
