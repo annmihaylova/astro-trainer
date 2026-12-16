@@ -8,7 +8,7 @@ import {
     useNavigate,
 } from 'react-router'
 import { ApiError } from '../../api/client'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import './AuthPage.css'
 
 type LoginLocationState = {

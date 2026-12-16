@@ -1,7 +1,5 @@
 import {
-    createContext,
     useCallback,
-    useContext,
     useEffect,
     useState,
 } from 'react'
@@ -25,26 +23,7 @@ import {
     getAccessToken,
     setAccessToken,
 } from './tokenStorage'
-
-
-type AuthContextValue = {
-    user: AuthUser | null
-    isLoading: boolean
-    login: (
-        credentials: LoginUserRequest,
-    ) => Promise<void>
-    register: (
-        registration: RegisterUserRequest,
-    ) => Promise<void>
-    refreshUser: () => Promise<void>
-    requestVerificationEmail: () => Promise<string>
-    logout: () => void
-}
-
-
-const AuthContext = createContext<AuthContextValue | null>(
-    null,
-)
+import { AuthContext } from './useAuth'
 
 
 type AuthProviderProps = {
@@ -203,17 +182,4 @@ export function AuthProvider({
             {children}
         </AuthContext.Provider>
     )
-}
-
-
-export function useAuth(): AuthContextValue {
-    const context = useContext(AuthContext)
-
-    if (!context) {
-        throw new Error(
-            'useAuth должен использоваться внутри AuthProvider',
-        )
-    }
-
-    return context
 }

@@ -15,7 +15,7 @@ import type {
     StarsProgressRead,
     StarsStudyMode,
 } from '../api/starsProgress'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { getAccessToken } from '../auth/tokenStorage'
 import {
     mainStars,
@@ -674,15 +674,39 @@ function StarsTrainer() {
         setIsAnswerVisible,
     ] = useState(false)
 
+    /*
+     * Результат загрузки привязан к паре
+     * «аккаунт + режим»: пока для текущей
+     * пары результата нет, прогресс
+     * считается загружающимся.
+     */
     const [
-        isProgressLoading,
-        setIsProgressLoading,
-    ] = useState(true)
+        loadResult,
+        setLoadResult,
+    ] = useState<{
+        key: string
+        error: string
+    } | null>(null)
 
+    /*
+     * Ожидание смены режима или сброса.
+     */
     const [
-        loadError,
-        setLoadError,
-    ] = useState('')
+        isBusy,
+        setIsBusy,
+    ] = useState(false)
+
+    const loadKey =
+        `${userId}:${studyMode}`
+
+    const isProgressLoading =
+        isBusy
+        || loadResult?.key !== loadKey
+
+    const loadError =
+        loadResult?.key === loadKey
+            ? loadResult.error
+            : ''
 
     const [
         saveError,
@@ -699,6 +723,13 @@ function StarsTrainer() {
 
 
     useEffect(() => {
+        /*
+         * StrictMode в dev монтирует эффект
+         * дважды, поэтому флаг нужно
+         * возвращать в true при каждом запуске.
+         */
+        isMountedRef.current = true
+
         return () => {
             isMountedRef.current = false
         }
@@ -721,20 +752,29 @@ function StarsTrainer() {
     useEffect(() => {
         let isActive = true
 
-        setIsProgressLoading(true)
-        setLoadError('')
-        setSaveError('')
-        setIsAnswerVisible(false)
+        const key =
+            `${userId}:${studyMode}`
+
+        function finishLoading(
+            error: string,
+        ) {
+            if (!isActive) {
+                return
+            }
+
+            setLoadResult({
+                key,
+                error,
+            })
+
+            setSaveError('')
+        }
 
         async function loadAccountProgress() {
             if (userId === null) {
-                if (isActive) {
-                    setLoadError(
-                        'Не удалось определить аккаунт.',
-                    )
-
-                    setIsProgressLoading(false)
-                }
+                finishLoading(
+                    'Не удалось определить аккаунт.',
+                )
 
                 return
             }
@@ -743,13 +783,9 @@ function StarsTrainer() {
                 getAccessToken()
 
             if (!token) {
-                if (isActive) {
-                    setLoadError(
-                        'Необходимо войти в аккаунт.',
-                    )
-
-                    setIsProgressLoading(false)
-                }
+                finishLoading(
+                    'Необходимо войти в аккаунт.',
+                )
 
                 return
             }
@@ -779,25 +815,20 @@ function StarsTrainer() {
 
                 setProgress(restoredProgress)
                 setQueue(restoredQueue)
+                setIsAnswerVisible(false)
 
                 cacheProgress(
                     userId,
                     restoredProgress,
                 )
-            } catch (error) {
-                if (!isActive) {
-                    return
-                }
 
-                setLoadError(
+                finishLoading('')
+            } catch (error) {
+                finishLoading(
                     getProgressErrorMessage(
                         error,
                     ),
                 )
-            } finally {
-                if (isActive) {
-                    setIsProgressLoading(false)
-                }
             }
         }
 
@@ -925,7 +956,7 @@ function StarsTrainer() {
             return
         }
 
-        setIsProgressLoading(true)
+        setIsBusy(true)
         setIsAnswerVisible(false)
 
         await saveChainRef.current
@@ -933,6 +964,7 @@ function StarsTrainer() {
 
         if (isMountedRef.current) {
             setStudyMode(nextMode)
+            setIsBusy(false)
         }
     }
 
@@ -1097,7 +1129,7 @@ function StarsTrainer() {
                 nextProgress,
             )
 
-        setIsProgressLoading(true)
+        setIsBusy(true)
         setIsAnswerVisible(false)
 
         try {
@@ -1149,7 +1181,7 @@ function StarsTrainer() {
             }
         } finally {
             if (isMountedRef.current) {
-                setIsProgressLoading(false)
+                setIsBusy(false)
             }
         }
     }
@@ -1446,19 +1478,6 @@ function StarsTrainer() {
                     </strong>
                 </div>
 
-                <div className="stars-stat">
-                    <span>
-                        Правильных всего
-                    </span>
-
-                    <strong>
-                        {
-                            currentProgress
-                                .correctAnswers
-                        }
-                    </strong>
-                </div>
-
                 <div className="stars-toolbar-actions">
                     <button
                         onClick={
@@ -1623,31 +1642,6 @@ function StarsTrainer() {
                                     </dd>
                                 </div>
 
-                                <div>
-                                    <dt>
-                                        Вопросов в выборке
-                                    </dt>
-
-                                    <dd>
-                                        {
-                                            currentStar
-                                                .questionCount
-                                        }
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt>
-                                        Разных тестов
-                                    </dt>
-
-                                    <dd>
-                                        {
-                                            currentStar
-                                                .testCount
-                                        }
-                                    </dd>
-                                </div>
                             </dl>
                         </div>
 

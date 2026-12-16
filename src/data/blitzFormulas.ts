@@ -16,7 +16,7 @@ export type BlitzFormula = {
 export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "gravitation",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Закон всемирного тяготения",
         "formulas": [
             {
@@ -26,23 +26,18 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
-        "id": "sphere-mass",
-        "category": "Орбитальная механика",
-        "title": "Масса однородного шара",
+        "id": "sphere-volume",
+        "category": "Базовая геометрия",
+        "title": "Объём шара",
         "formulas": [
             {
-                "label": "Масса",
-                "tex": "M=\\frac{4\\pi}{3}\\rho R^3"
-            },
-            {
-                "label": "Средняя плотность",
-                "tex": "\\bar\\rho=\\frac{3M}{4\\pi R^3}"
+                "tex": "V=\\frac{4\\pi R^3}{3}"
             }
         ]
     },
     {
         "id": "surface-gravity",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Ускорение свободного падения",
         "formulas": [
             {
@@ -57,7 +52,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "gravity-potential",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Гравитационный потенциал и энергия",
         "formulas": [
             {
@@ -72,7 +67,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "circular-orbit",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Круговая орбита",
         "formulas": [
             {
@@ -91,64 +86,48 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "kepler-third",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Третий закон Кеплера",
         "formulas": [
             {
-                "label": "Общий вид",
-                "tex": "T^2=\\frac{4\\pi^2a^3}{G(M_1+M_2)}"
-            },
-            {
-                "label": "Для малой массы спутника",
-                "tex": "T=2\\pi\\sqrt{\\frac{a^3}{GM}}"
+                "tex": "\\frac{T^2}{a^3}=\\frac{4\\pi^2}{G(M_1+M_2)}"
             }
-        ],
-        "note": "Для Солнечной системы при a в а.е. и T в годах: T² ≈ a³."
+        ]
     },
     {
         "id": "vis-viva",
-        "category": "Орбитальная механика",
-        "title": "Формула vis-viva",
+        "category": "Небесная механика",
+        "title": "Интеграл энергии (vis-viva)",
         "formulas": [
             {
                 "tex": "v^2=GM\\left(\\frac{2}{r}-\\frac{1}{a}\\right)"
             }
-        ],
-        "note": "Для гиперболы удобно считать a<0 или писать |a| отдельно."
+        ]
     },
     {
         "id": "orbital-energy",
-        "category": "Орбитальная механика",
-        "title": "Энергия кеплеровой орбиты",
+        "category": "Небесная механика",
+        "title": "Полная энергия кеплеровой орбиты",
         "formulas": [
             {
-                "label": "Удельная энергия",
-                "tex": "\\varepsilon=\\frac{v^2}{2}-\\frac{GM}{r}=-\\frac{GM}{2a}"
-            },
-            {
-                "label": "Полная энергия",
                 "tex": "E=-\\frac{GMm}{2a}"
             }
         ]
     },
     {
         "id": "periapo",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Перицентр и апоцентр эллипса",
         "formulas": [
             {
                 "label": "Расстояния",
                 "tex": "r_{\\rm p}=a(1-e),\\qquad r_{\\rm a}=a(1+e)"
-            },
-            {
-                "label": "Обратные формулы",
-                "tex": "a=\\frac{r_{\\rm p}+r_{\\rm a}}{2},\\qquad e=\\frac{r_{\\rm a}-r_{\\rm p}}{r_{\\rm a}+r_{\\rm p}}"
             }
         ]
     },
     {
         "id": "conic-polar",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Орбита в полярных координатах",
         "formulas": [
             {
@@ -167,7 +146,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "angular-momentum",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Удельный орбитальный момент",
         "formulas": [
             {
@@ -182,7 +161,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "areal-velocity",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Секториальная скорость",
         "formulas": [
             {
@@ -192,7 +171,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "orbital-components",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Радиальная и трансверсальная скорости на эллипсе",
         "formulas": [
             {
@@ -207,7 +186,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "escape-speed",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Вторая космическая скорость",
         "formulas": [
             {
@@ -217,7 +196,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "radial-fall",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Падение из покоя на точечную массу",
         "formulas": [
             {
@@ -229,7 +208,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "freefall-time",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Время свободного падения однородного облака",
         "formulas": [
             {
@@ -239,7 +218,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "uniform-sphere-field",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Поле внутри однородного шара",
         "formulas": [
             {
@@ -258,7 +237,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "uniform-sphere-potential",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Потенциал однородного шара",
         "formulas": [
             {
@@ -269,7 +248,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "gravity-tunnel",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Падение в шахте через однородный шар",
         "formulas": [
             {
@@ -288,7 +267,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "binding-sphere",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Гравитационная энергия однородного шара",
         "formulas": [
             {
@@ -298,7 +277,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "moment-inertia",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Моменты инерции шара и оболочки",
         "formulas": [
             {
@@ -313,7 +292,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "rotation-energy",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Вращение твёрдого тела",
         "formulas": [
             {
@@ -332,7 +311,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "centripetal",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Центростремительное ускорение",
         "formulas": [
             {
@@ -342,7 +321,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "breakup-period",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Критическое вращение сферического тела",
         "formulas": [
             {
@@ -357,7 +336,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "pendulum",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Математический маятник",
         "formulas": [
             {
@@ -367,7 +346,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "rocket-tsiolkovsky",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Формула Циолковского",
         "formulas": [
             {
@@ -377,7 +356,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "meshchersky",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Уравнение Мещерского",
         "formulas": [
             {
@@ -387,7 +366,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "hohmann",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Гомановский переход",
         "formulas": [
             {
@@ -410,7 +389,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "plane-change",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Импульс для поворота плоскости орбиты",
         "formulas": [
             {
@@ -421,7 +400,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "synodic-period",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Синодический период",
         "formulas": [
             {
@@ -431,7 +410,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "hill-sphere",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Сфера Хилла",
         "formulas": [
             {
@@ -442,7 +421,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "roche-limit",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Предел Роша",
         "formulas": [
             {
@@ -458,7 +437,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "lagrange-l1l2",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Расстояние до L₁ и L₂ при m≪M",
         "formulas": [
             {
@@ -468,7 +447,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "tidal-acceleration",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Приливное ускорение",
         "formulas": [
             {
@@ -478,7 +457,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "kepler-ellipse-anomalies",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Аномалии эллиптической орбиты",
         "formulas": [
             {
@@ -497,7 +476,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "kepler-hyperbola",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Аномалии гиперболической орбиты",
         "formulas": [
             {
@@ -516,7 +495,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "barker",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Параболическая орбита: уравнение Баркера",
         "formulas": [
             {
@@ -531,7 +510,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "hyperbola-geometry",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Геометрия гиперболической орбиты",
         "formulas": [
             {
@@ -554,7 +533,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "hyperbola-deflection",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Гравитационное рассеяние по гиперболе",
         "formulas": [
             {
@@ -569,7 +548,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "relative-speed",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Относительная скорость двух тел",
         "formulas": [
             {
@@ -579,7 +558,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "conservative-mass-transfer",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Консервативный перенос массы в круговой двойной",
         "formulas": [
             {
@@ -2925,7 +2904,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "orbital-resonance",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Орбитальный резонанс и полуоси",
         "formulas": [
             {
@@ -3210,7 +3189,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "rotating-effective-g",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Эффективная тяжесть на вращающемся теле",
         "formulas": [
             {
@@ -3226,7 +3205,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "vertical-launch",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Вертикальный подъём до заданной высоты",
         "formulas": [
             {
@@ -3236,7 +3215,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "kozai-integral",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Интеграл Лидова–Козаи",
         "formulas": [
             {
@@ -3247,7 +3226,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "basic-kinematics",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Равноускоренное движение",
         "formulas": [
             {
@@ -3266,7 +3245,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "momentum-conservation",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Импульс и его сохранение",
         "formulas": [
             {
@@ -3289,7 +3268,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "kinetic-work-energy",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Кинетическая энергия и работа",
         "formulas": [
             {
@@ -3469,7 +3448,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "tisserand-parameter",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Параметр Тиссерана",
         "formulas": [
             {
@@ -3484,7 +3463,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "titius-bode",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Правило Тициуса–Боде",
         "formulas": [
             {
@@ -3498,7 +3477,7 @@ export const blitzFormulas: readonly BlitzFormula[] = [
     },
     {
         "id": "laplace-runge-lenz",
-        "category": "Орбитальная механика",
+        "category": "Небесная механика",
         "title": "Вектор Лапласа–Рунге–Ленца",
         "formulas": [
             {
@@ -3665,10 +3644,15 @@ export const blitzFormulas: readonly BlitzFormula[] = [
 
 export const blitzFormulaCategories:
     readonly string[] = [
-        ...new Set(
-            blitzFormulas.map(
-                (formula) =>
-                    formula.category,
-            ),
-        ),
+        'Базовая геометрия',
+        'Небесная механика',
+        'Небесная сфера и время',
+        'Фотометрия и звёзды',
+        'Оптика и наблюдения',
+        'Газ, излучение и плазма',
+        'Атомная, квантовая и ядерная физика',
+        'Электричество и магнетизм',
+        'СТО и ОТО',
+        'Галактики и космология',
+        'Математика и статистика',
     ]

@@ -1,4 +1,5 @@
 import {
+    useEffect,
     useMemo,
     useRef,
     useState,
@@ -11,17 +12,34 @@ import type {
 } from 'react'
 
 import {
-    blitzFormulaCategories,
-    blitzFormulas,
-} from '../data/blitzFormulas'
+    getBlitzProgress,
+    saveBlitzProgress,
+} from '../api/blitzProgress'
+import { ApiError } from '../api/client'
+import { getAccessToken } from '../auth/tokenStorage'
+import { useAuth } from '../auth/useAuth'
+import { blitzFormulaCategories } from '../data/blitzFormulas'
+import {
+    blitzCardIdSet,
+    blitzProgressToServerItems,
+    blitzStudyCards,
+    clearLegacyBlitzStorage,
+    getBlitzCardIdsForCategories,
+    loadBlitzCategories,
+    readLegacyLearnedCardIds,
+    saveBlitzCategories,
+    serverItemsToBlitzProgress,
+} from '../progress/blitzProgress'
+import type {
+    BlitzProgressMap,
+} from '../progress/blitzProgress'
 import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
 
 
-type StoredDeckState = {
+type DeckState = {
+    progress: BlitzProgressMap
     queue: string[]
-    mastered: string[]
-    categories: string[]
 }
 
 
@@ -39,9 +57,6 @@ type ActiveGesture = {
     axis: GestureAxis
 }
 
-
-const STORAGE_KEY =
-    'astro-trainer:blitz-formulas:v2'
 
 const SWIPE_THRESHOLD = 72
 const GESTURE_LOCK_THRESHOLD = 10
@@ -73,181 +88,136 @@ function shuffle<T>(items: readonly T[]): T[] {
 }
 
 
-function getFormulaIdsForCategories(
+function isCardLearned(
+    progress: BlitzProgressMap,
+    cardId: string,
+): boolean {
+    return progress[cardId]?.learned ?? false
+}
+
+
+/*
+ * Новая очередь: все невыученные карточки
+ * выбранных разделов в случайном порядке.
+ */
+function buildQueue(
+    progress: BlitzProgressMap,
     categories: readonly string[],
 ): string[] {
-    const categorySet =
-        new Set(categories)
-
-    return blitzFormulas
-        .filter(
-            (formula) =>
-                categorySet.has(
-                    formula.category,
-                ),
-        )
-        .map(
-            (formula) => formula.id,
-        )
+    return shuffle(
+        getBlitzCardIdsForCategories(
+            categories,
+        ).filter(
+            (id) =>
+                !isCardLearned(progress, id),
+        ),
+    )
 }
 
 
-function createInitialState(
-    categories:
-        readonly string[] =
-            blitzFormulaCategories,
-): StoredDeckState {
-    const normalizedCategories =
-        blitzFormulaCategories.filter(
-            (category) =>
-                categories.includes(
-                    category,
-                ),
+/*
+ * Очередь с сервера приводится к текущим
+ * разделам: лишние и выученные карточки
+ * убираются, недостающие добавляются в конец.
+ */
+function normalizeQueue(
+    savedQueue: readonly string[],
+    progress: BlitzProgressMap,
+    categories: readonly string[],
+): string[] {
+    const activeIds =
+        getBlitzCardIdsForCategories(
+            categories,
         )
 
-    const activeCategories =
-        normalizedCategories.length > 0
-            ? normalizedCategories
-            : [...blitzFormulaCategories]
+    const activeIdSet =
+        new Set(activeIds)
 
-    return {
-        queue: shuffle(
-            getFormulaIdsForCategories(
-                activeCategories,
+    const queue = [
+        ...new Set(
+            savedQueue.filter(
+                (id) =>
+                    blitzCardIdSet.has(id)
+                    && activeIdSet.has(id)
+                    && !isCardLearned(
+                        progress,
+                        id,
+                    ),
             ),
         ),
-        mastered: [],
-        categories: activeCategories,
-    }
+    ]
+
+    const queued =
+        new Set(queue)
+
+    return [
+        ...queue,
+        ...shuffle(
+            activeIds.filter(
+                (id) =>
+                    !queued.has(id)
+                    && !isCardLearned(
+                        progress,
+                        id,
+                    ),
+            ),
+        ),
+    ]
 }
 
 
-function loadState(): StoredDeckState {
-    if (typeof window === 'undefined') {
-        return createInitialState()
-    }
-
-    const validCategorySet =
-        new Set(blitzFormulaCategories)
-
-    const validIdSet =
-        new Set(
-            blitzFormulas.map(
-                (formula) => formula.id,
-            ),
-        )
-
-    try {
-        const raw =
-            window.localStorage.getItem(
-                STORAGE_KEY,
+/*
+ * Карточки, отмеченные в старых локальных
+ * версиях, добавляются в прогресс аккаунта,
+ * если сервер о них ещё не знает.
+ */
+function mergeLegacyProgress(
+    progress: BlitzProgressMap,
+): {
+    progress: BlitzProgressMap
+    changed: boolean
+} {
+    const legacyIds =
+        readLegacyLearnedCardIds()
+            .filter(
+                (id) => !(id in progress),
             )
 
-        if (!raw) {
-            return createInitialState()
-        }
-
-        const parsed =
-            JSON.parse(raw) as Partial<StoredDeckState>
-
-        const parsedCategories = [
-            ...new Set(
-                (parsed.categories ?? [])
-                    .filter(
-                        (category): category is string =>
-                            typeof category === 'string'
-                            && validCategorySet.has(
-                                category,
-                            ),
-                    ),
-            ),
-        ]
-
-        const categories =
-            parsedCategories.length > 0
-                ? blitzFormulaCategories.filter(
-                    (category) =>
-                        parsedCategories.includes(
-                            category,
-                        ),
-                )
-                : [...blitzFormulaCategories]
-
-        const activeIdSet =
-            new Set(
-                getFormulaIdsForCategories(
-                    categories,
-                ),
-            )
-
-        const mastered = [
-            ...new Set(
-                (parsed.mastered ?? [])
-                    .filter(
-                        (id): id is string =>
-                            typeof id === 'string'
-                            && validIdSet.has(id)
-                            && activeIdSet.has(id),
-                    ),
-            ),
-        ]
-
-        const masteredSet =
-            new Set(mastered)
-
-        const queue = [
-            ...new Set(
-                (parsed.queue ?? [])
-                    .filter(
-                        (id): id is string =>
-                            typeof id === 'string'
-                            && validIdSet.has(id)
-                            && activeIdSet.has(id)
-                            && !masteredSet.has(id),
-                    ),
-            ),
-        ]
-
-        const alreadyPresent =
-            new Set([
-                ...mastered,
-                ...queue,
-            ])
-
-        const newlyAdded =
-            getFormulaIdsForCategories(
-                categories,
-            )
-                .filter(
-                    (id) =>
-                        !alreadyPresent.has(id),
-                )
-
+    if (legacyIds.length === 0) {
         return {
-            categories,
-            mastered,
-            queue: [
-                ...queue,
-                ...shuffle(newlyAdded),
-            ],
+            progress,
+            changed: false,
         }
-    } catch {
-        return createInitialState()
+    }
+
+    const merged = { ...progress }
+
+    for (const id of legacyIds) {
+        merged[id] = {
+            correctAnswers: 1,
+            wrongAnswers: 0,
+            learned: true,
+        }
+    }
+
+    return {
+        progress: merged,
+        changed: true,
     }
 }
 
 
-function persistState(
-    state: StoredDeckState,
-) {
-    try {
-        window.localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(state),
-        )
-    } catch {
-        // Карточки продолжают работать и без localStorage.
+function getProgressErrorMessage(
+    error: unknown,
+): string {
+    if (error instanceof ApiError) {
+        return error.message
     }
+
+    return (
+        'Не удалось связаться с сервером. '
+        + 'Проверь, запущен ли backend.'
+    )
 }
 
 
@@ -266,17 +236,65 @@ function isInteractiveTarget(
 
 
 function BlitzFormulaTrainer() {
-    const [state, setState] =
-        useState<StoredDeckState>(
-            loadState,
-        )
+    const { user } = useAuth()
+
+    const userId =
+        user?.id ?? null
+
+    const [
+        categories,
+        setCategories,
+    ] = useState<string[]>(
+        loadBlitzCategories,
+    )
 
     const [
         selectedCategories,
         setSelectedCategories,
     ] = useState<string[]>(
-        () => [...loadState().categories],
+        () => [...categories],
     )
+
+    const [deck, setDeck] =
+        useState<DeckState>({
+            progress: {},
+            queue: [],
+        })
+
+    /*
+     * Результат загрузки привязан к userId:
+     * пока для текущего аккаунта результата
+     * нет, прогресс считается загружающимся.
+     */
+    const [
+        loadResult,
+        setLoadResult,
+    ] = useState<{
+        userId: number | null
+        error: string
+    } | null>(null)
+
+    const [
+        saveError,
+        setSaveError,
+    ] = useState('')
+
+    const isProgressLoading =
+        loadResult === null
+        || loadResult.userId !== userId
+
+    const loadError =
+        isProgressLoading
+            ? ''
+            : loadResult?.error ?? ''
+
+    const saveChainRef =
+        useRef<Promise<void>>(
+            Promise.resolve(),
+        )
+
+    const isMountedRef =
+        useRef(true)
 
     const [isAnswerVisible, setIsAnswerVisible] =
         useState(false)
@@ -290,13 +308,13 @@ function BlitzFormulaTrainer() {
     const activeGesture =
         useRef<ActiveGesture | null>(null)
 
-    const formulasById =
+    const cardsById =
         useMemo(
             () => new Map(
-                blitzFormulas.map(
-                    (formula) => [
-                        formula.id,
-                        formula,
+                blitzStudyCards.map(
+                    (card) => [
+                        card.id,
+                        card,
                     ]),
             ),
             [],
@@ -308,9 +326,9 @@ function BlitzFormulaTrainer() {
                 blitzFormulaCategories.map(
                     (category) => [
                         category,
-                        blitzFormulas.filter(
-                            (formula) =>
-                                formula.category
+                        blitzStudyCards.filter(
+                            (card) =>
+                                card.category
                                 === category,
                         ).length,
                     ]),
@@ -318,20 +336,206 @@ function BlitzFormulaTrainer() {
             [],
         )
 
-    const currentFormula =
-        state.queue.length > 0
-            ? formulasById.get(
-                  state.queue[0],
+
+
+    useEffect(() => {
+        /*
+         * StrictMode в dev монтирует эффект
+         * дважды, поэтому флаг нужно
+         * возвращать в true при каждом запуске.
+         */
+        isMountedRef.current = true
+
+        return () => {
+            isMountedRef.current = false
+        }
+    }, [])
+
+
+    /*
+     * Сохраняет прогресс на сервер. Запросы
+     * выстраиваются в цепочку, поэтому
+     * порядок PUT сохраняется.
+     */
+    function persistDeck(
+        nextDeck: DeckState,
+        onSaved?: () => void,
+    ): void {
+        const token =
+            getAccessToken()
+
+        if (!token) {
+            setSaveError(
+                'Не удалось сохранить: '
+                + 'сессия завершена.',
+            )
+
+            return
+        }
+
+        const payload = {
+            items:
+                blitzProgressToServerItems(
+                    nextDeck.progress,
+                ),
+            queue: [...nextDeck.queue],
+        }
+
+        saveChainRef.current =
+            saveChainRef.current
+                .catch(() => undefined)
+                .then(async () => {
+                    await saveBlitzProgress(
+                        token,
+                        payload,
+                    )
+
+                    onSaved?.()
+
+                    if (isMountedRef.current) {
+                        setSaveError('')
+                    }
+                })
+                .catch((error) => {
+                    if (isMountedRef.current) {
+                        setSaveError(
+                            getProgressErrorMessage(
+                                error,
+                            ),
+                        )
+                    }
+                })
+    }
+
+
+    useEffect(() => {
+        let isActive = true
+
+        function finishLoading(
+            error: string,
+        ) {
+            if (!isActive) {
+                return
+            }
+
+            setLoadResult({
+                userId,
+                error,
+            })
+
+            setSaveError('')
+        }
+
+        async function loadAccountProgress() {
+            if (userId === null) {
+                finishLoading(
+                    'Не удалось определить аккаунт.',
+                )
+
+                return
+            }
+
+            const token =
+                getAccessToken()
+
+            if (!token) {
+                finishLoading(
+                    'Необходимо войти в аккаунт.',
+                )
+
+                return
+            }
+
+            try {
+                const serverProgress =
+                    await getBlitzProgress(
+                        token,
+                    )
+
+                const merged =
+                    mergeLegacyProgress(
+                        serverItemsToBlitzProgress(
+                            serverProgress.items,
+                        ),
+                    )
+
+                const nextDeck: DeckState = {
+                    progress:
+                        merged.progress,
+                    queue: normalizeQueue(
+                        serverProgress.queue,
+                        merged.progress,
+                        loadBlitzCategories(),
+                    ),
+                }
+
+                if (!isActive) {
+                    return
+                }
+
+                setDeck(nextDeck)
+                setIsAnswerVisible(false)
+                finishLoading('')
+
+                if (
+                    merged.changed
+                    || !serverProgress
+                        .has_saved_progress
+                ) {
+                    /*
+                     * Старые локальные ключи удаляем
+                     * только после успешного сохранения,
+                     * чтобы не потерять прогресс.
+                     */
+                    persistDeck(
+                        nextDeck,
+                        clearLegacyBlitzStorage,
+                    )
+                }
+            } catch (error) {
+                finishLoading(
+                    getProgressErrorMessage(
+                        error,
+                    ),
+                )
+            }
+        }
+
+        void loadAccountProgress()
+
+        return () => {
+            isActive = false
+        }
+    }, [userId])
+
+
+    const currentCard =
+        !isProgressLoading
+        && deck.queue.length > 0
+            ? cardsById.get(
+                  deck.queue[0],
               ) ?? null
             : null
 
-    const activeFormulaCount =
-        getFormulaIdsForCategories(
-            state.categories,
+    const activeCardIds =
+        getBlitzCardIdsForCategories(
+            categories,
+        )
+
+    const activeCardCount =
+        activeCardIds.length
+
+    const learnedActiveCount =
+        activeCardIds.filter(
+            (id) =>
+                isCardLearned(
+                    deck.progress,
+                    id,
+                ),
         ).length
 
-    const selectedFormulaCount =
-        getFormulaIdsForCategories(
+    const selectedCardCount =
+        getBlitzCardIdsForCategories(
             selectedCategories,
         ).length
 
@@ -340,11 +544,11 @@ function BlitzFormulaTrainer() {
         === blitzFormulaCategories.length
 
 
-    function commitState(
-        nextState: StoredDeckState,
+    function commitDeck(
+        nextDeck: DeckState,
     ) {
-        setState(nextState)
-        persistState(nextState)
+        setDeck(nextDeck)
+        persistDeck(nextDeck)
         setIsAnswerVisible(false)
         setSwipeX(0)
         setIsDragging(false)
@@ -354,59 +558,92 @@ function BlitzFormulaTrainer() {
     function answerCurrent(
         knowsFormula: boolean,
     ) {
-        if (!currentFormula) {
+        if (!currentCard) {
             return
+        }
+
+        const previous =
+            deck.progress[currentCard.id]
+
+        const nextProgress: BlitzProgressMap = {
+            ...deck.progress,
+            [currentCard.id]: {
+                correctAnswers:
+                    (previous?.correctAnswers ?? 0)
+                    + (knowsFormula ? 1 : 0),
+                wrongAnswers:
+                    (previous?.wrongAnswers ?? 0)
+                    + (knowsFormula ? 0 : 1),
+                learned:
+                    knowsFormula
+                    || (previous?.learned ?? false),
+            },
         }
 
         const remaining =
-            state.queue.slice(1)
+            deck.queue.slice(1)
 
-        if (knowsFormula) {
-            commitState({
-                ...state,
-                queue: remaining,
-                mastered: [
-                    ...state.mastered,
-                    currentFormula.id,
-                ],
-            })
-
-            return
+        if (!knowsFormula) {
+            remaining.splice(
+                Math.min(
+                    WRONG_CARD_GAP,
+                    remaining.length,
+                ),
+                0,
+                currentCard.id,
+            )
         }
 
-        const insertionIndex =
-            Math.min(
-                WRONG_CARD_GAP,
-                remaining.length,
-            )
-
-        remaining.splice(
-            insertionIndex,
-            0,
-            currentFormula.id,
-        )
-
-        commitState({
-            ...state,
+        commitDeck({
+            progress: nextProgress,
             queue: remaining,
         })
     }
 
 
     function reshuffleRemaining() {
-        commitState({
-            ...state,
-            queue: shuffle(state.queue),
+        commitDeck({
+            ...deck,
+            queue: shuffle(deck.queue),
         })
     }
 
 
     function restartDeck() {
-        commitState(
-            createInitialState(
-                state.categories,
+        const shouldRestart =
+            window.confirm(
+                'Снять отметки «знаю» со всех '
+                + 'карточек выбранных разделов? '
+                + 'В профиле они станут невыученными.',
+            )
+
+        if (!shouldRestart) {
+            return
+        }
+
+        const nextProgress: BlitzProgressMap = {
+            ...deck.progress,
+        }
+
+        for (const id of activeCardIds) {
+            const previous =
+                nextProgress[id]
+
+            if (previous?.learned) {
+                nextProgress[id] = {
+                    ...previous,
+                    learned: false,
+                }
+            }
+        }
+
+        commitDeck({
+            progress: nextProgress,
+            queue: buildQueue(
+                nextProgress,
+                categories,
             ),
-        )
+        })
     }
 
 
@@ -417,11 +654,24 @@ function BlitzFormulaTrainer() {
             return
         }
 
-        commitState(
-            createInitialState(
-                selectedCategories,
+        const nextCategories =
+            blitzFormulaCategories.filter(
+                (category) =>
+                    selectedCategories.includes(
+                        category,
+                    ),
+            )
+
+        setCategories(nextCategories)
+        saveBlitzCategories(nextCategories)
+
+        commitDeck({
+            ...deck,
+            queue: buildQueue(
+                deck.progress,
+                nextCategories,
             ),
-        )
+        })
     }
 
 
@@ -687,7 +937,7 @@ function BlitzFormulaTrainer() {
 
                 <div className="blitz-deck-picker-meta">
                     <strong>
-                        {selectedFormulaCount}
+                        {selectedCardCount}
                     </strong>
                     <span>карточек выбрано</span>
                 </div>
@@ -786,10 +1036,77 @@ function BlitzFormulaTrainer() {
     )
 
 
-    if (!currentFormula) {
+    if (isProgressLoading) {
+        return (
+            <section className="blitz-trainer">
+                <div className="blitz-complete">
+                    <p className="blitz-card-kicker">
+                        Синхронизация
+                    </p>
+
+                    <h2>
+                        Загружаем прогресс
+                    </h2>
+
+                    <p>
+                        Получаем отметки карточек
+                        из твоего аккаунта.
+                    </p>
+                </div>
+            </section>
+        )
+    }
+
+
+    if (loadError) {
+        return (
+            <section className="blitz-trainer">
+                <div className="blitz-complete">
+                    <p className="blitz-card-kicker">
+                        Ошибка синхронизации
+                    </p>
+
+                    <h2>
+                        Не удалось загрузить прогресс
+                    </h2>
+
+                    <p>
+                        {loadError}
+                    </p>
+
+                    <button
+                        className="blitz-button blitz-button--primary"
+                        onClick={() => {
+                            window.location.reload()
+                        }}
+                        type="button"
+                    >
+                        Попробовать снова
+                    </button>
+                </div>
+            </section>
+        )
+    }
+
+
+    const saveErrorNotice = saveError
+        ? (
+            <p
+                className="blitz-save-error"
+                role="alert"
+            >
+                {saveError}
+            </p>
+        )
+        : null
+
+
+    if (!currentCard) {
         return (
             <section className="blitz-trainer">
                 {categoryPicker}
+
+                {saveErrorNotice}
 
                 <div className="blitz-complete">
                     <p className="blitz-card-kicker">
@@ -803,7 +1120,7 @@ function BlitzFormulaTrainer() {
                     <p>
                         Все
                         {' '}
-                        {activeFormulaCount}
+                        {activeCardCount}
                         {' '}
                         карточки выбранных разделов
                         отмечены как известные.
@@ -838,21 +1155,21 @@ function BlitzFormulaTrainer() {
                 <div className="blitz-stat">
                     <span>Осталось</span>
                     <strong>
-                        {state.queue.length}
+                        {deck.queue.length}
                     </strong>
                 </div>
 
                 <div className="blitz-stat">
                     <span>Знаю</span>
                     <strong>
-                        {state.mastered.length}
+                        {learnedActiveCount}
                     </strong>
                 </div>
 
                 <div className="blitz-stat">
                     <span>В колоде</span>
                     <strong>
-                        {activeFormulaCount}
+                        {activeCardCount}
                     </strong>
                 </div>
 
@@ -874,6 +1191,8 @@ function BlitzFormulaTrainer() {
                     </button>
                 </div>
             </div>
+
+            {saveErrorNotice}
 
             <p className="blitz-instructions">
                 Клик или пробел — показать формулу.
@@ -923,17 +1242,18 @@ function BlitzFormulaTrainer() {
                 {!isAnswerVisible ? (
                     <div className="blitz-question">
                         <p className="blitz-card-kicker">
-                            {currentFormula.category}
+                            {currentCard.category}
                         </p>
 
                         <h2>
-                            {currentFormula.title}
+                            {currentCard.title}
                         </h2>
 
-                        <p className="blitz-question-hint">
-                            Вспомни формулу и условия,
-                            при которых её можно применять.
-                        </p>
+                        {currentCard.label ? (
+                            <p className="blitz-card-target">
+                                {currentCard.label}
+                            </p>
+                        ) : null}
 
                         <button
                             className="blitz-button blitz-button--primary"
@@ -949,48 +1269,37 @@ function BlitzFormulaTrainer() {
                     <div className="blitz-answer">
                         <header className="blitz-answer-header">
                             <p className="blitz-card-kicker">
-                                {currentFormula.category}
+                                {currentCard.category}
                             </p>
 
                             <h2>
-                                {currentFormula.title}
+                                {currentCard.title}
                             </h2>
+
+                            {currentCard.label ? (
+                                <p className="blitz-card-target blitz-card-target--answer">
+                                    {currentCard.label}
+                                </p>
+                            ) : null}
                         </header>
 
                         <div className="blitz-formula-list">
-                            {currentFormula.formulas.map(
-                                (formula, index) => (
-                                    <div
-                                        className="blitz-formula-panel"
-                                        key={
-                                            currentFormula.id
-                                            + '-'
-                                            + index
-                                        }
-                                    >
-                                        {formula.label ? (
-                                            <p className="blitz-formula-label">
-                                                {formula.label}
-                                            </p>
-                                        ) : null}
-
-                                        <MathFormula
-                                            tex={formula.tex}
-                                        />
-                                    </div>
-                                ),
-                            )}
+                            <div className="blitz-formula-panel">
+                                <MathFormula
+                                    tex={currentCard.tex}
+                                />
+                            </div>
                         </div>
 
-                        {currentFormula.note ? (
+                        {currentCard.note ? (
                             <p className="blitz-formula-note">
-                                {currentFormula.note}
+                                {currentCard.note}
                             </p>
                         ) : null}
 
-                        {currentFormula.details ? (
+                        {currentCard.details ? (
                             <ul className="blitz-formula-details">
-                                {currentFormula.details.map(
+                                {currentCard.details.map(
                                     (detail) => (
                                         <li key={detail}>
                                             {detail}

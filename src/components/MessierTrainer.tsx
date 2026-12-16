@@ -14,7 +14,7 @@ import type {
     MessierProgressItem,
     MessierProgressRead,
 } from '../api/messierProgress'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import {
     getAccessToken,
 } from '../auth/tokenStorage'
@@ -693,25 +693,36 @@ function MessierTrainer() {
         setIsAnswerVisible,
     ] = useState(false)
 
+    /*
+     * Результат загрузки привязан к userId:
+     * пока для текущего аккаунта результата
+     * нет, прогресс считается загружающимся.
+     */
     const [
-        isProgressLoading,
-        setIsProgressLoading,
-    ] = useState(true)
-
-    const [
-        hasLoadedServerProgress,
-        setHasLoadedServerProgress,
-    ] = useState(false)
-
-    const [
-        loadError,
-        setLoadError,
-    ] = useState('')
+        loadResult,
+        setLoadResult,
+    ] = useState<{
+        userId: number | null
+        error: string
+    } | null>(null)
 
     const [
         saveError,
         setSaveError,
     ] = useState('')
+
+    const isProgressLoading =
+        loadResult === null
+        || loadResult.userId !== userId
+
+    const loadError =
+        isProgressLoading
+            ? ''
+            : loadResult?.error ?? ''
+
+    const hasLoadedServerProgress =
+        !isProgressLoading
+        && !loadError
 
 
     const saveChainRef =
@@ -724,6 +735,13 @@ function MessierTrainer() {
 
 
     useEffect(() => {
+        /*
+         * StrictMode в dev монтирует эффект
+         * дважды, поэтому флаг нужно
+         * возвращать в true при каждом запуске.
+         */
+        isMountedRef.current = true
+
         return () => {
             isMountedRef.current = false
         }
@@ -733,23 +751,28 @@ function MessierTrainer() {
     useEffect(() => {
         let isActive = true
 
-        setIsProgressLoading(true)
-        setHasLoadedServerProgress(false)
-        setLoadError('')
-        setSaveError('')
+
+        function finishLoading(
+            error: string,
+        ) {
+            if (!isActive) {
+                return
+            }
+
+            setLoadResult({
+                userId,
+                error,
+            })
+
+            setSaveError('')
+        }
 
 
         async function loadAccountProgress() {
             if (userId === null) {
-                if (isActive) {
-                    setLoadError(
-                        'Не удалось определить аккаунт.',
-                    )
-
-                    setIsProgressLoading(
-                        false,
-                    )
-                }
+                finishLoading(
+                    'Не удалось определить аккаунт.',
+                )
 
                 return
             }
@@ -758,15 +781,9 @@ function MessierTrainer() {
                 getAccessToken()
 
             if (!token) {
-                if (isActive) {
-                    setLoadError(
-                        'Необходимо войти в аккаунт.',
-                    )
-
-                    setIsProgressLoading(
-                        false,
-                    )
-                }
+                finishLoading(
+                    'Необходимо войти в аккаунт.',
+                )
 
                 return
             }
@@ -800,34 +817,17 @@ function MessierTrainer() {
                     restoredQueue,
                 )
 
-                localStorage.setItem(
-                    getMessierProgressStorageKey(
-                        userId,
-                    ),
-                    JSON.stringify(
-                        restoredProgress,
-                    ),
+                setIsAnswerVisible(
+                    false,
                 )
 
-                setHasLoadedServerProgress(
-                    true,
-                )
+                finishLoading('')
             } catch (error) {
-                if (!isActive) {
-                    return
-                }
-
-                setLoadError(
+                finishLoading(
                     getProgressErrorMessage(
                         error,
                     ),
                 )
-            } finally {
-                if (isActive) {
-                    setIsProgressLoading(
-                        false,
-                    )
-                }
             }
         }
 
@@ -850,85 +850,72 @@ function MessierTrainer() {
         }
 
         /*
-         * Локальный кэш нужен пока для
-         * полоски в профиле.
+         * Сохраняем сразу, без отложенного
+         * таймера: иначе ответ, данный прямо
+         * перед уходом со страницы, терялся.
          *
-         * Главная версия всё равно
-         * сохраняется на backend.
+         * Запросы выстраиваются в цепочку,
+         * поэтому порядок PUT сохраняется.
          */
-        localStorage.setItem(
-            getMessierProgressStorageKey(
-                userId,
-            ),
-            JSON.stringify(progress),
-        )
+        const token =
+            getAccessToken()
 
-
-        const saveTimeout =
-            window.setTimeout(() => {
-                const token =
-                    getAccessToken()
-
-                if (!token) {
+        if (!token) {
+            window.queueMicrotask(() => {
+                if (isMountedRef.current) {
                     setSaveError(
                         'Не удалось сохранить: '
                         + 'сессия завершена.',
                     )
-
-                    return
                 }
+            })
 
-                const items =
-                    progressMapToServerItems(
-                        progress,
-                    )
-
-                const savedQueue =
-                    queue.map(
-                        getProgressKey,
-                    )
-
-
-                saveChainRef.current =
-                    saveChainRef.current
-                        .catch(
-                            () => undefined,
-                        )
-                        .then(async () => {
-                            await saveMessierProgress(
-                                token,
-                                {
-                                    items,
-                                    queue:
-                                        savedQueue,
-                                },
-                            )
-
-                            if (
-                                isMountedRef.current
-                            ) {
-                                setSaveError('')
-                            }
-                        })
-                        .catch((error) => {
-                            if (
-                                isMountedRef.current
-                            ) {
-                                setSaveError(
-                                    getProgressErrorMessage(
-                                        error,
-                                    ),
-                                )
-                            }
-                        })
-            }, 350)
-
-
-        return () => {
-            window.clearTimeout(
-                saveTimeout,
-            )
+            return
         }
+
+        const items =
+            progressMapToServerItems(
+                progress,
+            )
+
+        const savedQueue =
+            queue.map(
+                getProgressKey,
+            )
+
+
+        saveChainRef.current =
+            saveChainRef.current
+                .catch(
+                    () => undefined,
+                )
+                .then(async () => {
+                    await saveMessierProgress(
+                        token,
+                        {
+                            items,
+                            queue:
+                                savedQueue,
+                        },
+                    )
+
+                    if (
+                        isMountedRef.current
+                    ) {
+                        setSaveError('')
+                    }
+                })
+                .catch((error) => {
+                    if (
+                        isMountedRef.current
+                    ) {
+                        setSaveError(
+                            getProgressErrorMessage(
+                                error,
+                            ),
+                        )
+                    }
+                })
     }, [
         progress,
         queue,
@@ -982,58 +969,6 @@ function MessierTrainer() {
     function answerCurrentObject(
         knowsAnswer: boolean,
     ) {
-        
-        if (isProgressLoading) {
-            return (
-                <section className="messier-complete">
-                    <p className="messier-card-kicker">
-                        Синхронизация
-                    </p>
-
-                    <h3>
-                        Загружаем прогресс
-                    </h3>
-
-                    <p>
-                        Получаем карточки и очередь
-                        из твоего аккаунта.
-                    </p>
-                </section>
-            )
-        }
-
-
-        if (loadError) {
-            return (
-                <section className="messier-complete">
-                    <p className="messier-card-kicker">
-                        Ошибка синхронизации
-                    </p>
-
-                    <h3>
-                        Не удалось загрузить прогресс
-                    </h3>
-
-                    <p>
-                        {loadError}
-                    </p>
-
-                    <button
-                        className="
-                            messier-button
-                            messier-button--secondary
-                        "
-                        onClick={() => {
-                            window.location.reload()
-                        }}
-                        type="button"
-                    >
-                        Попробовать снова
-                    </button>
-                </section>
-            )
-        }
-        
         if (
             !currentObject
             || !currentProgress
@@ -1208,6 +1143,58 @@ function MessierTrainer() {
 
         setIsAnswerVisible(
             false,
+        )
+    }
+
+
+    if (isProgressLoading) {
+        return (
+            <section className="messier-complete">
+                <p className="messier-card-kicker">
+                    Синхронизация
+                </p>
+
+                <h3>
+                    Загружаем прогресс
+                </h3>
+
+                <p>
+                    Получаем карточки и очередь
+                    из твоего аккаунта.
+                </p>
+            </section>
+        )
+    }
+
+
+    if (loadError) {
+        return (
+            <section className="messier-complete">
+                <p className="messier-card-kicker">
+                    Ошибка синхронизации
+                </p>
+
+                <h3>
+                    Не удалось загрузить прогресс
+                </h3>
+
+                <p>
+                    {loadError}
+                </p>
+
+                <button
+                    className="
+                        messier-button
+                        messier-button--secondary
+                    "
+                    onClick={() => {
+                        window.location.reload()
+                    }}
+                    type="button"
+                >
+                    Попробовать снова
+                </button>
+            </section>
         )
     }
 

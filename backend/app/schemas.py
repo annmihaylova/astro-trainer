@@ -1,4 +1,5 @@
 from datetime import datetime
+from re import fullmatch
 from string import ascii_letters, digits, punctuation
 from typing import Any, Literal, Self
 from unicodedata import category, normalize
@@ -572,3 +573,126 @@ class StarsProgressResetRequest(BaseModel):
             )
 
         return values
+
+
+BLITZ_MAX_CARDS = 1000
+BLITZ_MAX_ANSWERS = 1_000_000
+
+# Id карточки блица: "<id группы>--<хэш формулы>",
+# например "kepler-third--1x9k2ab" или "...--1x9k2ab-2".
+BLITZ_ITEM_ID_PATTERN = (
+    r"[A-Za-z0-9][A-Za-z0-9-]{0,79}"
+    r"--[0-9a-z]{1,8}(?:-[0-9]{1,2})?"
+)
+
+
+def validate_blitz_item_id(
+    value: str,
+) -> str:
+    if fullmatch(
+        BLITZ_ITEM_ID_PATTERN,
+        value,
+    ) is None:
+        raise ValueError(
+            "Некорректный идентификатор "
+            "карточки блица",
+        )
+
+    return value
+
+
+class BlitzProgressItem(BaseModel):
+    item_id: str = Field(
+        min_length=4,
+        max_length=100,
+    )
+
+    correct_answers: int = Field(
+        ge=0,
+        le=BLITZ_MAX_ANSWERS,
+    )
+
+    wrong_answers: int = Field(
+        ge=0,
+        le=BLITZ_MAX_ANSWERS,
+    )
+
+    learned: bool
+
+    @field_validator("item_id")
+    @classmethod
+    def validate_item_id(
+        cls,
+        value: str,
+    ) -> str:
+        return validate_blitz_item_id(
+            value,
+        )
+
+
+class BlitzProgressWrite(BaseModel):
+    items: list[
+        BlitzProgressItem
+    ] = Field(
+        default_factory=list,
+        max_length=BLITZ_MAX_CARDS,
+    )
+
+    queue: list[str] = Field(
+        default_factory=list,
+        max_length=BLITZ_MAX_CARDS,
+    )
+
+    @model_validator(mode="after")
+    def validate_progress(
+        self,
+    ) -> Self:
+        progress_item_ids = [
+            item.item_id
+            for item in self.items
+        ]
+
+        if (
+            len(progress_item_ids)
+            != len(set(progress_item_ids))
+        ):
+            raise ValueError(
+                "Одна карточка не может дважды "
+                "присутствовать в прогрессе",
+            )
+
+        for item_id in self.queue:
+            validate_blitz_item_id(
+                item_id,
+            )
+
+        if (
+            len(self.queue)
+            != len(set(self.queue))
+        ):
+            raise ValueError(
+                "Одна карточка не может дважды "
+                "присутствовать в очереди",
+            )
+
+        learned_item_ids = {
+            item.item_id
+            for item in self.items
+            if item.learned
+        }
+
+        if learned_item_ids.intersection(
+            self.queue,
+        ):
+            raise ValueError(
+                "Выученные карточки не должны "
+                "находиться в очереди",
+            )
+
+        return self
+
+
+class BlitzProgressRead(BaseModel):
+    items: list[BlitzProgressItem]
+    queue: list[str]
+    has_saved_progress: bool

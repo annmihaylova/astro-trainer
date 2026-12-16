@@ -14,7 +14,7 @@ import type {
     EmailVerificationResponse,
 } from '../../api/auth'
 import { ApiError } from '../../api/client'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import './AuthPage.css'
 
 
@@ -70,13 +70,13 @@ function VerifyEmailPage() {
     } = useAuth()
 
     const [
-        verificationState,
+        checkedState,
         setVerificationState,
     ] = useState<VerificationState>(
         'checking',
     )
 
-    const [message, setMessage] =
+    const [checkedMessage, setMessage] =
         useState(
             'Проверяем ссылку подтверждения...',
         )
@@ -85,16 +85,25 @@ function VerifyEmailPage() {
     const token =
         searchParams.get('token')
 
+    /*
+     * Ссылку без токена проверять не нужно:
+     * ошибка известна сразу при рендере.
+     */
+    const verificationState: VerificationState =
+        token
+            ? checkedState
+            : 'error'
+
+    const message =
+        token
+            ? checkedMessage
+            : 'В ссылке отсутствует токен подтверждения.'
+
 
     useEffect(() => {
         let isActive = true
 
         if (!token) {
-            setVerificationState('error')
-            setMessage(
-                'В ссылке отсутствует токен подтверждения.',
-            )
-
             return
         }
 

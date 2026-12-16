@@ -4,7 +4,7 @@ import {
     useLocation,
 } from 'react-router'
 
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 
 import AccountMenu from '../components/AccountMenu'
 

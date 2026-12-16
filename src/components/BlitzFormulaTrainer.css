@@ -318,11 +318,31 @@
 }
 
 .math-formula--ready,
+
+.math-formula mjx-container[jax="SVG"] > svg {
+    display: block;
+    overflow: visible;
+    color: currentColor;
+}
+
+.blitz-card-target {
+    margin: 14px 0 0;
+    color: #9dccff;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.blitz-card-target--answer {
+    margin-top: 8px;
+    font-size: 12px;
+}
+
 .math-formula--error {
     opacity: 1;
 }
 
-.math-formula mjx-container {
+.math-formula mjx-container[jax="SVG"] {
     min-width: max-content;
     margin: 0 !important;
     padding: 6px 2px 8px;
@@ -502,7 +522,7 @@
         min-height: 42px;
     }
 
-    .math-formula mjx-container {
+    .math-formula mjx-container[jax="SVG"] {
         padding-block: 4px 6px;
         font-size: 102% !important;
     }
@@ -713,7 +733,7 @@
     }
 }
 
-.math-formula mjx-container {
+.math-formula mjx-container[jax="SVG"] {
     min-width: max-content;
     margin: 0 auto !important;
     padding: 6px 2px 8px;
@@ -900,7 +920,7 @@
         width: 100%;
     }
 
-    .math-formula mjx-container {
+    .math-formula mjx-container[jax="SVG"] {
         font-size: 102% !important;
     }
 
@@ -941,4 +961,17 @@
     .blitz-catalog-item .blitz-formula-details {
         grid-column: 1;
     }
+}
+
+
+/* Ошибка сохранения прогресса на сервер */
+.blitz-save-error {
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid rgba(255, 140, 140, 0.28);
+    border-radius: 14px;
+    background: rgba(255, 110, 110, 0.08);
+    color: #ffc9c9;
+    font-size: 13px;
+    line-height: 1.5;
 }

@@ -1,30 +1,11 @@
-import {
-    StrictMode,
-    useEffect,
-} from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-    BrowserRouter,
-    useLocation,
-} from 'react-router'
+import { BrowserRouter } from 'react-router'
 
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
+import ScrollToTop from './components/ScrollToTop'
 import './index.css'
-
-
-function ScrollToTop() {
-    const { pathname } = useLocation()
-
-    useEffect(() => {
-        window.scrollTo({
-            top: 0,
-            behavior: 'instant',
-        })
-    }, [pathname])
-
-    return null
-}
 
 
 const rootElement =

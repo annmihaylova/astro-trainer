@@ -45,6 +45,9 @@ from app.security import (
 
 from app.schemas import (
     AuthResponse,
+    BlitzProgressItem,
+    BlitzProgressRead,
+    BlitzProgressWrite,
     EmailVerificationConfirm,
     EmailVerificationResponse,
     MessierProgressItem,
@@ -161,6 +164,7 @@ CurrentUser = Annotated[
 ]
 
 MESSIER_DECK = "messier"
+BLITZ_DECK = "blitz"
 STARS_PROGRESS_DECK = "stars"
 STARS_QUEUE_DECKS = {
     "main": "stars-main",
@@ -1067,4 +1071,190 @@ def reset_stars_progress(
         message=(
             f"Прогресс по {mode_label} сброшен"
         ),
+    )
+
+
+def delete_blitz_progress(
+    user_id: int,
+    database: Session,
+) -> None:
+    database.execute(
+        delete(
+            LearningProgress,
+        ).where(
+            LearningProgress.user_id
+            == user_id,
+
+            LearningProgress.deck
+            == BLITZ_DECK,
+        ),
+    )
+
+    database.execute(
+        delete(
+            TrainingState,
+        ).where(
+            TrainingState.user_id
+            == user_id,
+
+            TrainingState.deck
+            == BLITZ_DECK,
+        ),
+    )
+
+
+@app.get(
+    "/progress/blitz",
+    response_model=BlitzProgressRead,
+)
+def get_blitz_progress(
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> BlitzProgressRead:
+    progress_rows = list(
+        database.scalars(
+            select(
+                LearningProgress,
+            ).where(
+                LearningProgress.user_id
+                == current_user.id,
+
+                LearningProgress.deck
+                == BLITZ_DECK,
+            ).order_by(
+                LearningProgress.item_id,
+            ),
+        ).all(),
+    )
+
+    training_state = database.scalar(
+        select(
+            TrainingState,
+        ).where(
+            TrainingState.user_id
+            == current_user.id,
+
+            TrainingState.deck
+            == BLITZ_DECK,
+        ),
+    )
+
+    return BlitzProgressRead(
+        items=[
+            BlitzProgressItem(
+                item_id=progress.item_id,
+                correct_answers=(
+                    progress.correct_answers
+                ),
+                wrong_answers=(
+                    progress.wrong_answers
+                ),
+                learned=progress.learned,
+            )
+            for progress in progress_rows
+        ],
+        queue=(
+            list(training_state.queue)
+            if training_state is not None
+            else []
+        ),
+        has_saved_progress=(
+            bool(progress_rows)
+            or training_state is not None
+        ),
+    )
+
+
+@app.put(
+    "/progress/blitz",
+    response_model=BlitzProgressRead,
+)
+def save_blitz_progress(
+    saved_progress: BlitzProgressWrite,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> BlitzProgressRead:
+    """
+    Полностью заменяет прогресс блица.
+
+    Старые строки удаляются, поэтому число
+    строк пользователя не может превысить
+    BLITZ_MAX_CARDS.
+    """
+    delete_blitz_progress(
+        current_user.id,
+        database,
+    )
+
+    for item in saved_progress.items:
+        database.add(
+            LearningProgress(
+                user_id=current_user.id,
+                deck=BLITZ_DECK,
+                item_id=item.item_id,
+                # В блице нет серий: карточка
+                # выучена после ответа «знаю».
+                streak=(
+                    1 if item.learned else 0
+                ),
+                correct_answers=(
+                    item.correct_answers
+                ),
+                wrong_answers=(
+                    item.wrong_answers
+                ),
+                learned=item.learned,
+                next_prompt_kind=None,
+            ),
+        )
+
+    database.add(
+        TrainingState(
+            user_id=current_user.id,
+            deck=BLITZ_DECK,
+            queue=list(
+                saved_progress.queue,
+            ),
+        ),
+    )
+
+    try:
+        database.commit()
+    except IntegrityError as error:
+        database.rollback()
+
+        raise HTTPException(
+            status_code=(
+                status.HTTP_409_CONFLICT
+            ),
+            detail=(
+                "Не удалось сохранить прогресс "
+                "из-за конфликта данных"
+            ),
+        ) from error
+
+    return BlitzProgressRead(
+        items=saved_progress.items,
+        queue=saved_progress.queue,
+        has_saved_progress=True,
+    )
+
+
+@app.delete(
+    "/progress/blitz",
+    response_model=ProgressResetResponse,
+)
+def reset_blitz_progress(
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> ProgressResetResponse:
+    delete_blitz_progress(
+        current_user.id,
+        database,
+    )
+
+    database.commit()
+
+    return ProgressResetResponse(
+        message="Прогресс по блицу сброшен",
     )

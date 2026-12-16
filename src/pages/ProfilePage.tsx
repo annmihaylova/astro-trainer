@@ -5,6 +5,12 @@ import {
 } from 'react'
 import { Link } from 'react-router'
 
+import {
+    getBlitzProgress,
+} from '../api/blitzProgress'
+import type {
+    BlitzProgressItem,
+} from '../api/blitzProgress'
 import { ApiError } from '../api/client'
 import {
     getMessierProgress,
@@ -18,11 +24,14 @@ import {
 import type {
     StarsProgressItem,
 } from '../api/starsProgress'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import {
     getAccessToken,
 } from '../auth/tokenStorage'
 import DeckProgressStrip from '../components/DeckProgressStrip'
+import {
+    getBlitzProgressOverview,
+} from '../progress/blitzProgress'
 import {
     getMessierProgressOverview,
 } from '../progress/messierProgress'
@@ -67,6 +76,13 @@ function ProfilePage() {
     >([])
 
     const [
+        blitzItems,
+        setBlitzItems,
+    ] = useState<
+        BlitzProgressItem[]
+    >([])
+
+    const [
         isProgressLoading,
         setIsProgressLoading,
     ] = useState(true)
@@ -95,6 +111,14 @@ function ProfilePage() {
                 starsItems,
             ),
         [starsItems],
+    )
+
+    const blitzProgress = useMemo(
+        () =>
+            getBlitzProgressOverview(
+                blitzItems,
+            ),
+        [blitzItems],
     )
 
     const [
@@ -146,6 +170,7 @@ function ProfilePage() {
                 const [
                     messierResponse,
                     starsResponse,
+                    blitzResponse,
                 ] = await Promise.all([
                     getMessierProgress(
                         token,
@@ -154,6 +179,10 @@ function ProfilePage() {
                     getStarsProgress(
                         token,
                         'all',
+                    ),
+
+                    getBlitzProgress(
+                        token,
                     ),
                 ])
 
@@ -167,6 +196,10 @@ function ProfilePage() {
 
                 setStarsItems(
                     starsResponse.items,
+                )
+
+                setBlitzItems(
+                    blitzResponse.items,
                 )
             } catch (error) {
                 if (!isActive) {
@@ -487,6 +520,35 @@ function ProfilePage() {
                                     totalLabel="Всего звёзд"
                                 />
                             </div>
+
+                            <DeckProgressStrip
+                                inProgress={
+                                    blitzProgress
+                                        .inProgress
+                                }
+                                inProgressStreakCounts={
+                                    blitzProgress
+                                        .inProgressStreakCounts
+                                }
+                                learned={
+                                    blitzProgress
+                                        .learned
+                                }
+                                notStarted={
+                                    blitzProgress
+                                        .notStarted
+                                }
+                                requiredStreak={
+                                    blitzProgress
+                                        .requiredStreak
+                                }
+                                title="Формулы блица"
+                                total={
+                                    blitzProgress
+                                        .total
+                                }
+                                totalLabel="Всего карточек"
+                            />
                         </div>
                     )}
                 </section>

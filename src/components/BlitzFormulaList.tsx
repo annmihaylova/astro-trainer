@@ -66,9 +66,16 @@ function BlitzFormulaList() {
                                     </div>
 
                                     <p>
-                                        {formulas.length}
+                                        {
+                                            formulas.reduce(
+                                                (sum, formula) =>
+                                                    sum
+                                                    + formula.formulas.length,
+                                                0,
+                                            )
+                                        }
                                         {' '}
-                                        карточек
+                                        формул
                                     </p>
                                 </header>
 

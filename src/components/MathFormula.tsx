@@ -11,7 +11,7 @@ type MathJaxConversionOptions = {
 
 
 type MathJaxRuntime = {
-    tex2chtmlPromise?: (
+    tex2svgPromise?: (
         math: string,
         options?: MathJaxConversionOptions,
     ) => Promise<HTMLElement>
@@ -22,6 +22,10 @@ type MathJaxRuntime = {
 
     options?: {
         enableMenu?: boolean
+    }
+
+    svg?: {
+        fontCache?: 'local' | 'global' | 'none'
     }
 }
 
@@ -43,7 +47,7 @@ const MATHJAX_SCRIPT_ID =
     'astro-trainer-mathjax'
 
 const MATHJAX_FALLBACK_URL =
-    'https://unpkg.com/mathjax@4/tex-chtml.js'
+    'https://unpkg.com/mathjax@4/tex-svg.js'
 
 let mathJaxPromise:
     Promise<MathJaxRuntime> | null = null
@@ -52,7 +56,7 @@ let mathJaxPromise:
 function isMathJaxReady(): boolean {
     return (
         typeof window.MathJax
-            ?.tex2chtmlPromise
+            ?.tex2svgPromise
         === 'function'
     )
 }
@@ -66,6 +70,9 @@ function createMathJaxConfig(): MathJaxRuntime {
         options: {
             enableMenu: false,
         },
+        svg: {
+            fontCache: 'local',
+        },
     }
 }
 
@@ -78,7 +85,9 @@ function waitForMathJax(
 
         const check = () => {
             if (isMathJaxReady()) {
-                resolve(window.MathJax as MathJaxRuntime)
+                resolve(
+                    window.MathJax!,
+                )
                 return
             }
 
@@ -165,7 +174,7 @@ function ensureMathJax():
 
     if (isMathJaxReady()) {
         return Promise.resolve(
-            window.MathJax as MathJaxRuntime,
+            window.MathJax!,
         )
     }
 
@@ -175,19 +184,11 @@ function ensureMathJax():
 
     mathJaxPromise = (
         async () => {
-            /*
-             * index.html заранее загружает MathJax через jsDelivr.
-             * Сначала даём этому скрипту время завершить startup.
-             */
             try {
                 return await waitForMathJax(
                     8_000,
                 )
             } catch {
-                /*
-                 * Если jsDelivr недоступен в конкретной сети,
-                 * автоматически пробуем второй CDN.
-                 */
                 return loadFallbackMathJax()
             }
         }
@@ -206,7 +207,8 @@ function MathFormula({
 
 
     useEffect(() => {
-        const currentElement = rootRef.current
+        const currentElement =
+            rootRef.current
 
         if (currentElement === null) {
             return
@@ -245,11 +247,11 @@ function MathFormula({
                 }
 
                 const convert =
-                    mathJax.tex2chtmlPromise
+                    mathJax.tex2svgPromise
 
                 if (!convert) {
                     throw new Error(
-                        'MathJax TeX converter is unavailable.',
+                        'MathJax SVG converter is unavailable.',
                     )
                 }
 
@@ -282,10 +284,6 @@ function MathFormula({
                     return
                 }
 
-                /*
-                 * TeX показываем только как аварийный fallback.
-                 * В нормальном состоянии пользователь видит CHTML.
-                 */
                 element.textContent = tex
 
                 element.classList.add(
