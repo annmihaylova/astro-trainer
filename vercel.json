@@ -1,6 +1,18 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
+    "regions": [
+        "cle1"
+    ],
+    "functions": {
+        "api/index.py": {
+            "excludeFiles": "{node_modules/**,public/**,src/**,dist/**,scripts/**,backend/.venv/**,backend/data/**,backend/*.db,**/__pycache__/**}"
+        }
+    },
     "rewrites": [
+        {
+            "source": "/api/:path*",
+            "destination": "/api/index?__path=:path*"
+        },
         {
             "source": "/(.*)",
             "destination": "/index.html"

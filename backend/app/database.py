@@ -23,9 +23,50 @@ load_dotenv(
 )
 
 
-DATABASE_URL = getenv(
-    "DATABASE_URL",
-    "sqlite:///./astro_trainer.db",
+def normalize_database_url(
+    url: str,
+) -> str:
+    """
+    Neon и другие хостинги выдают адрес вида
+    postgres:// или postgresql://. SQLAlchemy
+    нужно явно указать драйвер psycopg (v3).
+    """
+    for prefix in (
+        "postgres://",
+        "postgresql://",
+    ):
+        if url.startswith(prefix):
+            return (
+                "postgresql+psycopg://"
+                + url[len(prefix):]
+            )
+
+    return url
+
+
+raw_database_url = getenv("DATABASE_URL")
+
+if (
+    raw_database_url is None
+    and getenv("VERCEL")
+):
+    # На Vercel файловая система только для чтения,
+    # SQLite там работать не будет.
+    raise RuntimeError(
+        "На Vercel нужна переменная DATABASE_URL "
+        "с адресом PostgreSQL",
+    )
+
+
+DATABASE_URL = normalize_database_url(
+    raw_database_url
+    or (
+        "sqlite:///"
+        + (
+            BACKEND_DIRECTORY
+            / "astro_trainer.db"
+        ).as_posix()
+    ),
 )
 
 
@@ -37,6 +78,15 @@ is_sqlite_database = (
 engine_options: dict = {
     "pool_pre_ping": True,
 }
+
+
+if not is_sqlite_database:
+    # Serverless-функция может «заснуть» между
+    # запросами, поэтому держим мало соединений
+    # и не используем слишком старые.
+    engine_options["pool_size"] = 2
+    engine_options["max_overflow"] = 3
+    engine_options["pool_recycle"] = 300
 
 
 if is_sqlite_database:
