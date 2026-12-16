@@ -454,7 +454,7 @@ export const messierObjects: readonly MessierObject[] = [
     {
         "number": 50,
         "title": "M50",
-        "constellation": "Monoceroz",
+        "constellation": "Monoceros",
         "rightAscension": "07h 02m 48.00s",
         "declination": "-08° 22′ 36.00″",  
         "objectImage": "messier/m050-object.webp",
@@ -481,7 +481,7 @@ export const messierObjects: readonly MessierObject[] = [
     {
         "number": 53,
         "title": "M53",
-        "constellation": "Coma Berenecis",
+        "constellation": "Coma Berenices",
         "rightAscension": "13h 12m 55.30s",
         "declination": "+18° 10′ 09.00″",  
         "objectImage": "messier/m053-object.webp",

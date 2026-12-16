@@ -1930,7 +1930,7 @@ export const stars: readonly Star[] = [
     },
     {
         id: "star-1737992103249",
-        name: "Шератан",
+        name: "Шертан",
         designation: "θ Leo",
         image: "stars/star-214.webp",
         group: "other",
