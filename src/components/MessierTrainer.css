@@ -112,9 +112,16 @@
     line-height: 1.7;
 }
 
+/*
+ * Карты положения почти квадратные
+ * (около 1080×1200). Фиксированная пропорция
+ * резервирует место до загрузки картинки,
+ * object-fit: contain вписывает любую карту.
+ */
 .messier-position-prompt {
     width: min(100%, 760px);
     max-height: 590px;
+    aspect-ratio: 9 / 10;
     margin: 20px 0 32px;
     border: 1px solid var(--border);
     border-radius: 18px;
@@ -206,6 +213,7 @@
     width: 100%;
     min-height: 320px;
     max-height: 620px;
+    aspect-ratio: 1;
     border: 1px solid var(--border);
     border-radius: 18px;
     background: #050811;

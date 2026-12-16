@@ -6,7 +6,6 @@ import {
 
 import { nablaSections } from '../../data/nablaSections'
 import './nabla-page.css'
-import './nabla-cleanup.css'
 
 
 function NablaLayout() {

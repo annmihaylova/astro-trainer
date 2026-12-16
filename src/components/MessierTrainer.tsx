@@ -4,14 +4,12 @@ import {
     useState,
 } from 'react'
 
-import { ApiError } from '../api/client'
 import {
     clearMessierProgress,
     getMessierProgress,
     saveMessierProgress,
 } from '../api/messierProgress'
 import type {
-    MessierProgressItem,
     MessierProgressRead,
 } from '../api/messierProgress'
 import { useAuth } from '../auth/useAuth'
@@ -19,28 +17,34 @@ import {
     getAccessToken,
 } from '../auth/tokenStorage'
 import { messierObjects } from '../data/messierObjects'
+import type { MessierObject } from '../data/messierObjects'
+import { useFlashcardControls } from '../hooks/useFlashcardControls'
+import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
+import { useTouchLayout } from '../hooks/useTouchLayout'
+import { getMessierProgressKey } from '../progress/messierProgress'
 import {
-    getMessierProgressStorageKey,
-} from '../progress/messierProgress'
+    createRequestDeduper,
+    getAssetUrl,
+    getProgressErrorMessage,
+    preloadImages,
+} from '../progress/progressSync'
+import {
+    applyAnswer,
+    createDefaultProgress,
+    getNextStreak,
+    migrateLegacyDirections,
+    progressMapToServerItems,
+    REQUIRED_STREAK,
+    restoreQueue,
+    serverItemsToProgressMap,
+    shuffle,
+} from '../progress/spacedRepetition'
+import type {
+    ItemProgress,
+    ProgressMap,
+    PromptKind,
+} from '../progress/spacedRepetition'
 import './MessierTrainer.css'
-
-
-type PromptKind = 'name' | 'position'
-
-
-type ObjectProgress = {
-    streak: number
-    correctAnswers: number
-    wrongAnswers: number
-    learned: boolean
-    nextPromptKind: PromptKind
-}
-
-
-type ProgressMap = Record<
-    string,
-    ObjectProgress
->
 
 
 type LegacyCardProgress = {
@@ -67,23 +71,6 @@ const LEGACY_STORAGE_KEY =
     'astro-trainer:messier-progress:v3'
 
 
-const REQUIRED_STREAK = 16
-
-
-const REVIEW_GAPS = [
-    5,
-    7,
-    10,
-    15,
-    20,
-    30,
-    40,
-    50,
-    80,
-    120,
-] as const
-
-
 const objectsByNumber = new Map(
     messierObjects.map((object) => [
         object.number,
@@ -92,11 +79,8 @@ const objectsByNumber = new Map(
 )
 
 
-function getProgressKey(
-    objectNumber: number,
-): string {
-    return `m${objectNumber}`
-}
+const getProgressKey =
+    getMessierProgressKey
 
 
 function getDefaultPromptKind(
@@ -110,53 +94,30 @@ function getDefaultPromptKind(
 
 function getDefaultProgress(
     objectNumber: number,
-): ObjectProgress {
-    return {
-        streak: 0,
-        correctAnswers: 0,
-        wrongAnswers: 0,
-        learned: false,
-        nextPromptKind:
-            getDefaultPromptKind(
-                objectNumber,
-            ),
-    }
+): ItemProgress {
+    return createDefaultProgress(
+        getDefaultPromptKind(
+            objectNumber,
+        ),
+    )
 }
 
 
-function getOppositePromptKind(
-    promptKind: PromptKind,
-): PromptKind {
-    return promptKind === 'name'
-        ? 'position'
-        : 'name'
-}
-
-
-function shuffle<T>(
-    items: readonly T[],
-): T[] {
-    const result = [...items]
-
-    for (
-        let index = result.length - 1;
-        index > 0;
-        index -= 1
-    ) {
-        const randomIndex = Math.floor(
-            Math.random() * (index + 1),
+function getUnlearnedObjectNumbers(
+    progress: ProgressMap,
+): number[] {
+    return messierObjects
+        .filter((object) => {
+            return !progress[
+                getProgressKey(
+                    object.number,
+                )
+            ]?.learned
+        })
+        .map(
+            (object) =>
+                object.number,
         )
-
-        const temporary = result[index]
-
-        result[index] =
-            result[randomIndex]
-
-        result[randomIndex] =
-            temporary
-    }
-
-    return result
 }
 
 
@@ -166,101 +127,25 @@ function migrateLegacyProgress(
     const migratedProgress: ProgressMap = {}
 
     for (const object of messierObjects) {
-        const nameProgress =
-            legacyProgress[
-                `m${object.number}-name`
-            ]
-
-        const positionProgress =
-            legacyProgress[
-                `m${object.number}-position`
-            ]
-
-        if (
-            !nameProgress
-            && !positionProgress
-        ) {
-            continue
-        }
-
-        const nameStreak =
-            nameProgress?.streak ?? 0
-
-        const positionStreak =
-            positionProgress?.streak ?? 0
-
-        /*
-         * Считаем максимально возможную
-         * чередующуюся серию из старых
-         * независимых серий.
-         *
-         * Например:
-         * name = 8, position = 8 → 16
-         * name = 10, position = 0 → 1
-         * name = 7, position = 6 → 13
-         */
-        const completedPairs = Math.min(
-            nameStreak,
-            positionStreak,
-        )
-
-        const hasExtraAnswer =
-            nameStreak === positionStreak
-                ? 0
-                : 1
-
-        const streak = Math.min(
-            REQUIRED_STREAK,
-            completedPairs * 2
-                + hasExtraAnswer,
-        )
-
-        let nextPromptKind: PromptKind
-
-        if (nameStreak < positionStreak) {
-            nextPromptKind = 'name'
-        } else if (
-            positionStreak < nameStreak
-        ) {
-            nextPromptKind = 'position'
-        } else {
-            nextPromptKind =
+        const objectProgress =
+            migrateLegacyDirections(
+                legacyProgress[
+                    `m${object.number}-name`
+                ],
+                legacyProgress[
+                    `m${object.number}-position`
+                ],
                 getDefaultPromptKind(
                     object.number,
-                )
-        }
-
-        migratedProgress[
-            getProgressKey(
-                object.number,
+                ),
             )
-        ] = {
-            streak,
-            correctAnswers:
-                (
-                    nameProgress
-                        ?.correctAnswers
-                    ?? 0
+
+        if (objectProgress) {
+            migratedProgress[
+                getProgressKey(
+                    object.number,
                 )
-                + (
-                    positionProgress
-                        ?.correctAnswers
-                    ?? 0
-                ),
-            wrongAnswers:
-                (
-                    nameProgress
-                        ?.wrongAnswers
-                    ?? 0
-                )
-                + (
-                    positionProgress
-                        ?.wrongAnswers
-                    ?? 0
-                ),
-            learned:
-                streak >= REQUIRED_STREAK,
-            nextPromptKind,
+            ] = objectProgress
         }
     }
 
@@ -268,6 +153,11 @@ function migrateLegacyProgress(
 }
 
 
+/*
+ * Прогресс из старых версий, которые
+ * хранили его в localStorage. Переносится
+ * на сервер при первом входе.
+ */
 function loadProgress(): ProgressMap {
     try {
         const savedProgress =
@@ -314,51 +204,20 @@ function loadProgress(): ProgressMap {
 function buildQueue(
     progress: ProgressMap,
 ): number[] {
-    const unlearnedObjectNumbers =
-        messierObjects
-            .filter((object) => {
-                const objectProgress =
-                    progress[
-                        getProgressKey(
-                            object.number,
-                        )
-                    ]
-
-                return !objectProgress?.learned
-            })
-            .map(
-                (object) =>
-                    object.number,
-            )
-
     return shuffle(
-        unlearnedObjectNumbers,
+        getUnlearnedObjectNumbers(
+            progress,
+        ),
     )
 }
+
 
 function loadQueue(
     progress: ProgressMap,
 ): number[] {
     const unlearnedObjectNumbers =
-        messierObjects
-            .filter((object) => {
-                const objectProgress =
-                    progress[
-                        getProgressKey(
-                            object.number,
-                        )
-                    ]
-
-                return !objectProgress?.learned
-            })
-            .map(
-                (object) =>
-                    object.number,
-            )
-
-    const unlearnedObjectNumbersSet =
-        new Set(
-            unlearnedObjectNumbers,
+        getUnlearnedObjectNumbers(
+            progress,
         )
 
     try {
@@ -382,39 +241,14 @@ function loadQueue(
             )
         }
 
-        const restoredQueue: number[] = []
-        const restoredNumbers =
-            new Set<number>()
-
-        for (const value of parsedQueue) {
-            if (
-                typeof value !== 'number'
-                || !Number.isInteger(value)
-                || !unlearnedObjectNumbersSet
-                    .has(value)
-                || restoredNumbers.has(value)
-            ) {
-                continue
-            }
-
-            restoredQueue.push(value)
-            restoredNumbers.add(value)
-        }
-
-        const missingObjectNumbers =
-            unlearnedObjectNumbers.filter(
-                (objectNumber) =>
-                    !restoredNumbers.has(
-                        objectNumber,
-                    ),
-            )
-
-        return [
-            ...restoredQueue,
-            ...shuffle(
-                missingObjectNumbers,
+        return restoreQueue(
+            unlearnedObjectNumbers,
+            parsedQueue.filter(
+                (value): value is number =>
+                    typeof value === 'number'
+                    && Number.isInteger(value),
             ),
-        ]
+        )
     } catch {
         return shuffle(
             unlearnedObjectNumbers,
@@ -422,60 +256,11 @@ function loadQueue(
     }
 }
 
-function serverItemsToProgressMap(
-    items: readonly MessierProgressItem[],
-): ProgressMap {
-    const result: ProgressMap = {}
 
-    for (const item of items) {
-        result[item.item_id] = {
-            streak: item.streak,
-            correctAnswers:
-                item.correct_answers,
-            wrongAnswers:
-                item.wrong_answers,
-            learned: item.learned,
-            nextPromptKind:
-                item.next_prompt_kind,
-        }
-    }
-
-    return result
-}
-
-
-function progressMapToServerItems(
-    progress: ProgressMap,
-): MessierProgressItem[] {
-    return Object.entries(progress)
-        .map((
-            [itemId, itemProgress],
-        ) => ({
-            item_id: itemId,
-            streak:
-                itemProgress.streak,
-            correct_answers:
-                itemProgress
-                    .correctAnswers,
-            wrong_answers:
-                itemProgress
-                    .wrongAnswers,
-            learned:
-                itemProgress.learned,
-            next_prompt_kind:
-                itemProgress
-                    .nextPromptKind,
-        }))
-        .sort((firstItem, secondItem) => {
-            return (
-                Number(
-                    firstItem.item_id.slice(1),
-                )
-                - Number(
-                    secondItem.item_id.slice(1),
-                )
-            )
-        })
+function getObjectOrder(
+    itemId: string,
+): number {
+    return Number(itemId.slice(1))
 }
 
 
@@ -483,64 +268,12 @@ function restoreServerQueue(
     progress: ProgressMap,
     savedQueue: readonly string[],
 ): number[] {
-    const unlearnedNumbers =
-        messierObjects
-            .filter((object) => {
-                return !progress[
-                    getProgressKey(
-                        object.number,
-                    )
-                ]?.learned
-            })
-            .map(
-                (object) =>
-                    object.number,
-            )
-
-    const allowedNumbers =
-        new Set(unlearnedNumbers)
-
-    const restoredQueue: number[] = []
-    const restoredNumbers =
-        new Set<number>()
-
-    for (const itemId of savedQueue) {
-        const objectNumber =
-            Number(itemId.slice(1))
-
-        if (
-            !Number.isInteger(objectNumber)
-            || !allowedNumbers.has(
-                objectNumber,
-            )
-            || restoredNumbers.has(
-                objectNumber,
-            )
-        ) {
-            continue
-        }
-
-        restoredQueue.push(
-            objectNumber,
-        )
-
-        restoredNumbers.add(
-            objectNumber,
-        )
-    }
-
-    const missingNumbers =
-        unlearnedNumbers.filter(
-            (objectNumber) =>
-                !restoredNumbers.has(
-                    objectNumber,
-                ),
-        )
-
-    return [
-        ...restoredQueue,
-        ...shuffle(missingNumbers),
-    ]
+    return restoreQueue(
+        getUnlearnedObjectNumbers(
+            progress,
+        ),
+        savedQueue.map(getObjectOrder),
+    )
 }
 
 
@@ -559,46 +292,15 @@ function removeLegacyLocalProgress(): void {
 }
 
 
-function getProgressErrorMessage(
-    error: unknown,
-): string {
-    if (error instanceof ApiError) {
-        return error.message
-    }
-
-    return (
-        'Не удалось связаться с сервером. '
-        + 'Проверь, запущен ли backend.'
-    )
-}
-
-
-/*
- * В React StrictMode компонент может
- * инициализироваться дважды.
- *
- * Map не позволяет двум одинаковым запросам
- * одновременно перенести localStorage
- * и перезаписать друг друга.
- */
-const initializationRequests =
-    new Map<
-        string,
-        Promise<MessierProgressRead>
-    >()
+const dedupeInitialization =
+    createRequestDeduper<MessierProgressRead>()
 
 
 function initializeMessierProgress(
     token: string,
 ): Promise<MessierProgressRead> {
-    const existingRequest =
-        initializationRequests.get(token)
-
-    if (existingRequest) {
-        return existingRequest
-    }
-
-    const request = (
+    return dedupeInitialization(
+        token,
         async () => {
             const serverProgress =
                 await getMessierProgress(
@@ -627,6 +329,7 @@ function initializeMessierProgress(
                         items:
                             progressMapToServerItems(
                                 localProgress,
+                                getObjectOrder,
                             ),
 
                         queue:
@@ -639,39 +342,27 @@ function initializeMessierProgress(
             removeLegacyLocalProgress()
 
             return migratedProgress
-        }
-    )()
-
-    initializationRequests.set(
-        token,
-        request,
+        },
     )
-
-    void request
-        .finally(() => {
-            if (
-                initializationRequests
-                    .get(token)
-                === request
-            ) {
-                initializationRequests.delete(
-                    token,
-                )
-            }
-        })
-        .catch(() => undefined)
-
-    return request
 }
 
-function getAssetUrl(
-    path: string | null,
-): string | null {
-    if (!path) {
-        return null
+
+function getObjectImageUrls(
+    object: MessierObject | undefined,
+): string[] {
+    if (!object) {
+        return []
     }
 
-    return `${import.meta.env.BASE_URL}${path}`
+    return [
+        object.positionImage,
+        object.objectImage,
+    ]
+        .filter(
+            (path): path is string =>
+                Boolean(path),
+        )
+        .map(getAssetUrl)
 }
 
 
@@ -680,6 +371,9 @@ function MessierTrainer() {
 
     const userId =
         user?.id ?? null
+
+    const isTouchLayout =
+        useTouchLayout()
 
 
     const [progress, setProgress] =
@@ -706,10 +400,12 @@ function MessierTrainer() {
         error: string
     } | null>(null)
 
-    const [
+    const {
         saveError,
         setSaveError,
-    ] = useState('')
+        enqueueSave,
+        waitForPendingSaves,
+    } = useProgressSaveQueue()
 
     const isProgressLoading =
         loadResult === null
@@ -723,29 +419,6 @@ function MessierTrainer() {
     const hasLoadedServerProgress =
         !isProgressLoading
         && !loadError
-
-
-    const saveChainRef =
-        useRef<Promise<void>>(
-            Promise.resolve(),
-        )
-
-    const isMountedRef =
-        useRef(true)
-
-
-    useEffect(() => {
-        /*
-         * StrictMode в dev монтирует эффект
-         * дважды, поэтому флаг нужно
-         * возвращать в true при каждом запуске.
-         */
-        isMountedRef.current = true
-
-        return () => {
-            isMountedRef.current = false
-        }
-    }, [])
 
 
     useEffect(() => {
@@ -838,7 +511,7 @@ function MessierTrainer() {
         return () => {
             isActive = false
         }
-    }, [userId])
+    }, [userId, setSaveError])
 
 
     useEffect(() => {
@@ -853,74 +526,33 @@ function MessierTrainer() {
          * Сохраняем сразу, без отложенного
          * таймера: иначе ответ, данный прямо
          * перед уходом со страницы, терялся.
-         *
-         * Запросы выстраиваются в цепочку,
-         * поэтому порядок PUT сохраняется.
          */
-        const token =
-            getAccessToken()
+        const payload = {
+            items:
+                progressMapToServerItems(
+                    progress,
+                    getObjectOrder,
+                ),
 
-        if (!token) {
-            window.queueMicrotask(() => {
-                if (isMountedRef.current) {
-                    setSaveError(
-                        'Не удалось сохранить: '
-                        + 'сессия завершена.',
-                    )
-                }
-            })
-
-            return
+            queue:
+                queue.map(
+                    getProgressKey,
+                ),
         }
 
-        const items =
-            progressMapToServerItems(
-                progress,
-            )
-
-        const savedQueue =
-            queue.map(
-                getProgressKey,
-            )
-
-
-        saveChainRef.current =
-            saveChainRef.current
-                .catch(
-                    () => undefined,
-                )
-                .then(async () => {
-                    await saveMessierProgress(
-                        token,
-                        {
-                            items,
-                            queue:
-                                savedQueue,
-                        },
-                    )
-
-                    if (
-                        isMountedRef.current
-                    ) {
-                        setSaveError('')
-                    }
-                })
-                .catch((error) => {
-                    if (
-                        isMountedRef.current
-                    ) {
-                        setSaveError(
-                            getProgressErrorMessage(
-                                error,
-                            ),
-                        )
-                    }
-                })
+        enqueueSave(
+            (token) =>
+                saveMessierProgress(
+                    token,
+                    payload,
+                ),
+        )
     }, [
         progress,
         queue,
         hasLoadedServerProgress,
         userId,
+        enqueueSave,
     ])
 
 
@@ -966,108 +598,95 @@ function MessierTrainer() {
         ).length
 
 
+    const hasCurrentCard =
+        !isProgressLoading
+        && !loadError
+        && currentObject !== undefined
+
+
+    /*
+     * Картинки текущей карточки и следующей
+     * в очереди загружаются заранее.
+     */
+    const nextObjectNumber =
+        queue[1]
+
+    const preloadKey = [
+        ...getObjectImageUrls(
+            currentObject,
+        ),
+        ...getObjectImageUrls(
+            nextObjectNumber === undefined
+                ? undefined
+                : objectsByNumber.get(
+                      nextObjectNumber,
+                  ),
+        ),
+    ].join('\n')
+
+
+    useEffect(() => {
+        if (preloadKey) {
+            preloadImages(
+                preloadKey.split('\n'),
+            )
+        }
+    }, [preloadKey])
+
+
     function answerCurrentObject(
         knowsAnswer: boolean,
     ) {
         if (
             !currentObject
             || !currentProgress
-            || !currentPromptKind
         ) {
             return
         }
 
-        const nextStreak =
-            knowsAnswer
-                ? Math.min(
-                      currentProgress.streak + 1,
-                      REQUIRED_STREAK,
-                  )
-                : 0
+        const next = applyAnswer({
+            progress,
+            queue,
+            progressKey:
+                getProgressKey(
+                    currentObject.number,
+                ),
+            current: currentProgress,
+            knowsAnswer,
+        })
 
-        const learned =
-            knowsAnswer
-            && nextStreak
-                >= REQUIRED_STREAK
-
-        const nextObjectProgress:
-            ObjectProgress = {
-            streak: nextStreak,
-
-            correctAnswers:
-                currentProgress
-                    .correctAnswers
-                + (knowsAnswer ? 1 : 0),
-
-            wrongAnswers:
-                currentProgress
-                    .wrongAnswers
-                + (knowsAnswer ? 0 : 1),
-
-            learned,
-
-            /*
-             * После правильного ответа
-             * направление меняется.
-             *
-             * После ошибки остаётся прежним,
-             * чтобы пользователь повторил
-             * именно невыученное направление.
-             */
-            nextPromptKind:
-                knowsAnswer
-                    ? getOppositePromptKind(
-                          currentPromptKind,
-                      )
-                    : currentPromptKind,
-        }
-
-        setProgress(
-            (previousProgress) => ({
-                ...previousProgress,
-
-                [
-                    getProgressKey(
-                        currentObject.number,
-                    )
-                ]: nextObjectProgress,
-            }),
-        )
-
-        const remainingQueue =
-            queue.slice(1)
-
-        if (!learned) {
-            const gap = knowsAnswer
-                ? REVIEW_GAPS[
-                      Math.min(
-                          nextStreak - 1,
-                          REVIEW_GAPS.length - 1,
-                      )
-                  ]
-                : 1
-
-            const insertionIndex =
-                Math.min(
-                    gap,
-                    remainingQueue.length,
-                )
-
-            remainingQueue.splice(
-                insertionIndex,
-                0,
-                currentObject.number,
-            )
-        }
-
-        setQueue(
-            remainingQueue,
-        )
+        setProgress(next.progress)
+        setQueue(next.queue)
 
         setIsAnswerVisible(
             false,
         )
     }
+
+
+    const cardRef =
+        useRef<HTMLElement | null>(null)
+
+    const controls = useFlashcardControls({
+        cardRef,
+        cardClassName:
+            'messier-study-card',
+        classPrefix: 'flashcard',
+        canReveal:
+            hasCurrentCard
+            && !isAnswerVisible,
+        canAnswer:
+            hasCurrentCard
+            && isAnswerVisible,
+        onReveal: () => {
+            setIsAnswerVisible(true)
+        },
+        onAnswer: answerCurrentObject,
+        swipeEnabled: isTouchLayout,
+        keyboardScope: 'window',
+        animateSwipeCommit: true,
+        keepCardPosition: true,
+    })
 
 
     async function resetProgress() {
@@ -1093,24 +712,15 @@ function MessierTrainer() {
 
         try {
             /*
-            * Ждём завершения предыдущего
-            * сохранения, чтобы старый PUT
-            * не восстановил данные после DELETE.
-            */
-            await saveChainRef.current
-                .catch(() => undefined)
+             * Ждём завершения предыдущего
+             * сохранения, чтобы старый PUT
+             * не восстановил данные после DELETE.
+             */
+            await waitForPendingSaves()
 
             await clearMessierProgress(
                 token,
             )
-
-            if (userId !== null) {
-                localStorage.removeItem(
-                    getMessierProgressStorageKey(
-                        userId,
-                    ),
-                )
-            }
 
             setProgress({})
 
@@ -1240,14 +850,18 @@ function MessierTrainer() {
 
 
     const objectImageUrl =
-        getAssetUrl(
-            currentObject.objectImage,
-        )
+        currentObject.objectImage
+            ? getAssetUrl(
+                  currentObject.objectImage,
+              )
+            : null
 
     const positionImageUrl =
-        getAssetUrl(
-            currentObject.positionImage,
-        )
+        currentObject.positionImage
+            ? getAssetUrl(
+                  currentObject.positionImage,
+              )
+            : null
 
 
     return (
@@ -1325,7 +939,11 @@ function MessierTrainer() {
             ) : null}
 
 
-            <article className="messier-study-card">
+            <article
+                aria-live="polite"
+                ref={cardRef}
+                {...controls.cardProps}
+            >
                 {!isAnswerVisible ? (
                     <div className="messier-question">
                         <p className="messier-card-kicker">
@@ -1369,6 +987,7 @@ function MessierTrainer() {
                                         className="
                                             messier-position-prompt
                                         "
+                                        decoding="async"
                                         src={
                                             positionImageUrl
                                         }
@@ -1388,11 +1007,7 @@ function MessierTrainer() {
                                 messier-button
                                 messier-button--primary
                             "
-                            onClick={() =>
-                                setIsAnswerVisible(
-                                    true,
-                                )
-                            }
+                            onClick={controls.reveal}
                             type="button"
                         >
                             Показать ответ
@@ -1425,15 +1040,15 @@ function MessierTrainer() {
                                             alt={
                                                 `Объект ${currentObject.title}`
                                             }
+                                            decoding="async"
                                             src={
                                                 objectImageUrl
                                             }
                                         />
                                     ) : (
                                         <div className="messier-missing-image">
-                                            В исходной колоде
-                                            нет фотографии
-                                            объекта M40
+                                            Фотография
+                                            отсутствует
                                         </div>
                                     )}
                                 </figure>
@@ -1450,6 +1065,7 @@ function MessierTrainer() {
                                             alt={
                                                 `Положение ${currentObject.title} на карте неба`
                                             }
+                                            decoding="async"
                                             src={
                                                 positionImageUrl
                                             }
@@ -1514,7 +1130,7 @@ function MessierTrainer() {
                                     messier-button--wrong
                                 "
                                 onClick={() =>
-                                    answerCurrentObject(
+                                    controls.answer(
                                         false,
                                     )
                                 }
@@ -1534,7 +1150,7 @@ function MessierTrainer() {
                                     messier-button--correct
                                 "
                                 onClick={() =>
-                                    answerCurrentObject(
+                                    controls.answer(
                                         true,
                                     )
                                 }
@@ -1544,10 +1160,9 @@ function MessierTrainer() {
 
                                 <span>
                                     Серия станет{' '}
-                                    {Math.min(
+                                    {getNextStreak(
                                         currentProgress
-                                            .streak + 1,
-                                        REQUIRED_STREAK,
+                                            .streak,
                                     )}
                                     /{REQUIRED_STREAK}
                                 </span>

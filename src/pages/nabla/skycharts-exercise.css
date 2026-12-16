@@ -97,7 +97,6 @@
 
 .skychart-target-button,
 .skychart-absent-button,
-.skychart-marker-chip,
 .skychart-delete-marker-button {
     border: 1px solid var(--border);
     background: rgba(255, 255, 255, 0.025);
@@ -163,51 +162,6 @@
 
 .skychart-simple-target-grid .skychart-target-button {
     grid-template-columns: 1fr auto;
-}
-
-.skychart-star-task-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px 10px;
-    max-height: 240px;
-    overflow-y: auto;
-}
-
-.skychart-star-list-item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 6px;
-    align-items: center;
-    color: var(--muted);
-    font-size: 10px;
-}
-
-.skychart-star-list-item span:last-child {
-    color: #727b8e;
-    font-size: 9px;
-}
-
-.skychart-marker-selector {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.skychart-marker-chip {
-    padding: 7px 9px;
-    color: var(--muted);
-    border-radius: 999px;
-    font-size: 10px;
-}
-
-.skychart-marker-chip:hover,
-.skychart-marker-chip--active {
-    color: var(--text);
-    border-color: rgba(197, 184, 255, 0.5);
-}
-
-.skychart-marker-chip--active {
-    background: rgba(197, 184, 255, 0.1);
 }
 
 .skychart-star-editor {
@@ -282,7 +236,6 @@
 }
 
 @media (max-width: 680px) {
-    .skychart-star-task-list,
     .skychart-simple-target-grid {
         grid-template-columns: 1fr;
     }

@@ -1,3 +1,4 @@
+import { clamp } from './math'
 import type {
     BoundStellariumConstellation,
 } from './stellariumReference'
@@ -96,10 +97,6 @@ const OPTIONAL_LINE_HIP_PAIRS: Readonly<
  * цепочка лишних отрезков без развилок и циклов.
  */
 const MAX_EXTRA_BRANCH_SEGMENTS = 3
-
-function clamp(value: number, minimum: number, maximum: number) {
-    return Math.min(maximum, Math.max(minimum, value))
-}
 
 export function buildSkyChartLineId(
     firstStarId: string,

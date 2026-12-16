@@ -4,14 +4,12 @@ import {
     useState,
 } from 'react'
 
-import { ApiError } from '../api/client'
 import {
     clearStarsProgress,
     getStarsProgress,
     saveStarsProgress,
 } from '../api/starsProgress'
 import type {
-    StarsProgressItem,
     StarsProgressRead,
     StarsStudyMode,
 } from '../api/starsProgress'
@@ -22,25 +20,32 @@ import {
     stars,
     type Star,
 } from '../data/stars'
+import { useFlashcardControls } from '../hooks/useFlashcardControls'
+import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
+import { useTouchLayout } from '../hooks/useTouchLayout'
+import {
+    createRequestDeduper,
+    getAssetUrl,
+    getProgressErrorMessage,
+    preloadImages,
+} from '../progress/progressSync'
+import {
+    applyAnswer,
+    createDefaultProgress,
+    getNextStreak,
+    migrateLegacyDirections,
+    progressMapToServerItems,
+    REQUIRED_STREAK,
+    restoreQueue,
+    serverItemsToProgressMap,
+    shuffle,
+} from '../progress/spacedRepetition'
+import type {
+    ItemProgress,
+    ProgressMap,
+    PromptKind,
+} from '../progress/spacedRepetition'
 import './StarsTrainer.css'
-
-
-type PromptKind = 'name' | 'position'
-
-
-type StarProgress = {
-    streak: number
-    correctAnswers: number
-    wrongAnswers: number
-    learned: boolean
-    nextPromptKind: PromptKind
-}
-
-
-type ProgressMap = Record<
-    string,
-    StarProgress
->
 
 
 type LegacyCardProgress = {
@@ -62,21 +67,6 @@ const LEGACY_PROGRESS_STORAGE_KEY =
 
 const MODE_STORAGE_KEY =
     'astro-trainer:stars-mode:v1'
-
-const REQUIRED_STREAK = 16
-
-const REVIEW_GAPS = [
-    5,
-    7,
-    10,
-    15,
-    20,
-    30,
-    40,
-    50,
-    80,
-    120,
-] as const
 
 
 const starsById = new Map(
@@ -105,16 +95,6 @@ const starsByMode:
     }
 
 
-function getStarsProgressStorageKey(
-    userId: number,
-): string {
-    return (
-        'astro-trainer:stars-progress:'
-        + `user-${userId}:v1`
-    )
-}
-
-
 function getDefaultPromptKind(
     starId: string,
 ): PromptKind {
@@ -129,51 +109,20 @@ function getDefaultPromptKind(
 
 function getDefaultProgress(
     starId: string,
-): StarProgress {
-    return {
-        streak: 0,
-        correctAnswers: 0,
-        wrongAnswers: 0,
-        learned: false,
-        nextPromptKind:
-            getDefaultPromptKind(starId),
-    }
+): ItemProgress {
+    return createDefaultProgress(
+        getDefaultPromptKind(starId),
+    )
 }
 
 
-function getOppositePromptKind(
-    promptKind: PromptKind,
-): PromptKind {
-    return promptKind === 'name'
-        ? 'position'
-        : 'name'
-}
-
-
-function shuffle<T>(
-    items: readonly T[],
-): T[] {
-    const result = [...items]
-
-    for (
-        let index = result.length - 1;
-        index > 0;
-        index -= 1
-    ) {
-        const randomIndex = Math.floor(
-            Math.random() * (index + 1),
-        )
-
-        const temporary = result[index]
-
-        result[index] =
-            result[randomIndex]
-
-        result[randomIndex] =
-            temporary
-    }
-
-    return result
+function getStarOrder(
+    starId: string,
+): number {
+    return (
+        starOrderById.get(starId)
+        ?? Number.MAX_SAFE_INTEGER
+    )
 }
 
 
@@ -222,91 +171,22 @@ function migrateLegacyProgress(
         ProgressMap = {}
 
     for (const star of stars) {
-        const nameProgress =
-            legacyProgress[
-                `${star.id}-name`
-            ]
-
-        const positionProgress =
-            legacyProgress[
-                `${star.id}-position`
-            ]
-
-        if (
-            !nameProgress
-            && !positionProgress
-        ) {
-            continue
-        }
-
-        const nameStreak =
-            nameProgress?.streak ?? 0
-
-        const positionStreak =
-            positionProgress?.streak ?? 0
-
-        const completedPairs = Math.min(
-            nameStreak,
-            positionStreak,
-        )
-
-        const hasExtraAnswer =
-            nameStreak === positionStreak
-                ? 0
-                : 1
-
-        const streak = Math.min(
-            REQUIRED_STREAK,
-            completedPairs * 2
-                + hasExtraAnswer,
-        )
-
-        let nextPromptKind: PromptKind
-
-        if (nameStreak < positionStreak) {
-            nextPromptKind = 'name'
-        } else if (
-            positionStreak < nameStreak
-        ) {
-            nextPromptKind = 'position'
-        } else {
-            nextPromptKind =
+        const starProgress =
+            migrateLegacyDirections(
+                legacyProgress[
+                    `${star.id}-name`
+                ],
+                legacyProgress[
+                    `${star.id}-position`
+                ],
                 getDefaultPromptKind(
                     star.id,
-                )
-        }
-
-        migratedProgress[star.id] = {
-            streak,
-
-            correctAnswers:
-                (
-                    nameProgress
-                        ?.correctAnswers
-                    ?? 0
-                )
-                + (
-                    positionProgress
-                        ?.correctAnswers
-                    ?? 0
                 ),
+            )
 
-            wrongAnswers:
-                (
-                    nameProgress
-                        ?.wrongAnswers
-                    ?? 0
-                )
-                + (
-                    positionProgress
-                        ?.wrongAnswers
-                    ?? 0
-                ),
-
-            learned:
-                streak >= REQUIRED_STREAK,
-
-            nextPromptKind,
+        if (starProgress) {
+            migratedProgress[star.id] =
+                starProgress
         }
     }
 
@@ -314,20 +194,30 @@ function migrateLegacyProgress(
 }
 
 
+function getUnlearnedStarIds(
+    mode: StarsStudyMode,
+    progress: ProgressMap,
+): string[] {
+    return starsByMode[mode]
+        .filter((star) => {
+            return !progress[
+                star.id
+            ]?.learned
+        })
+        .map((star) => star.id)
+}
+
+
 function buildQueue(
     mode: StarsStudyMode,
     progress: ProgressMap,
 ): string[] {
-    const unlearnedStarIds =
-        starsByMode[mode]
-            .filter((star) => {
-                return !progress[
-                    star.id
-                ]?.learned
-            })
-            .map((star) => star.id)
-
-    return shuffle(unlearnedStarIds)
+    return shuffle(
+        getUnlearnedStarIds(
+            mode,
+            progress,
+        ),
+    )
 }
 
 
@@ -336,123 +226,13 @@ function restoreServerQueue(
     progress: ProgressMap,
     savedQueue: readonly string[],
 ): string[] {
-    const unlearnedStarIds =
-        starsByMode[mode]
-            .filter((star) => {
-                return !progress[
-                    star.id
-                ]?.learned
-            })
-            .map((star) => star.id)
-
-    const allowedStarIds =
-        new Set(unlearnedStarIds)
-
-    const restoredQueue: string[] = []
-    const restoredStarIds =
-        new Set<string>()
-
-    for (const starId of savedQueue) {
-        if (
-            !allowedStarIds.has(starId)
-            || restoredStarIds.has(starId)
-        ) {
-            continue
-        }
-
-        restoredQueue.push(starId)
-        restoredStarIds.add(starId)
-    }
-
-    const missingStarIds =
-        unlearnedStarIds.filter(
-            (starId) =>
-                !restoredStarIds.has(
-                    starId,
-                ),
-        )
-
-    return [
-        ...restoredQueue,
-        ...shuffle(missingStarIds),
-    ]
-}
-
-
-function serverItemsToProgressMap(
-    items:
-        readonly StarsProgressItem[],
-): ProgressMap {
-    const result: ProgressMap = {}
-
-    for (const item of items) {
-        result[item.item_id] = {
-            streak: item.streak,
-
-            correctAnswers:
-                item.correct_answers,
-
-            wrongAnswers:
-                item.wrong_answers,
-
-            learned:
-                item.learned,
-
-            nextPromptKind:
-                item.next_prompt_kind,
-        }
-    }
-
-    return result
-}
-
-
-function progressMapToServerItems(
-    progress: ProgressMap,
-): StarsProgressItem[] {
-    return Object.entries(progress)
-        .map(([
-            itemId,
-            itemProgress,
-        ]) => ({
-            item_id: itemId,
-
-            streak:
-                itemProgress.streak,
-
-            correct_answers:
-                itemProgress
-                    .correctAnswers,
-
-            wrong_answers:
-                itemProgress
-                    .wrongAnswers,
-
-            learned:
-                itemProgress.learned,
-
-            next_prompt_kind:
-                itemProgress
-                    .nextPromptKind,
-        }))
-        .sort((
-            firstItem,
-            secondItem,
-        ) => {
-            const firstOrder =
-                starOrderById.get(
-                    firstItem.item_id,
-                )
-                ?? Number.MAX_SAFE_INTEGER
-
-            const secondOrder =
-                starOrderById.get(
-                    secondItem.item_id,
-                )
-                ?? Number.MAX_SAFE_INTEGER
-
-            return firstOrder - secondOrder
-        })
+    return restoreQueue(
+        getUnlearnedStarIds(
+            mode,
+            progress,
+        ),
+        savedQueue,
+    )
 }
 
 
@@ -478,62 +258,16 @@ function removeLegacyLocalProgress():
 }
 
 
-function cacheProgress(
-    userId: number,
-    progress: ProgressMap,
-): void {
-    try {
-        localStorage.setItem(
-            getStarsProgressStorageKey(
-                userId,
-            ),
-            JSON.stringify(progress),
-        )
-    } catch {
-        // Backend остаётся основной
-        // версией прогресса.
-    }
-}
-
-
-function getProgressErrorMessage(
-    error: unknown,
-): string {
-    if (error instanceof ApiError) {
-        return error.message
-    }
-
-    return (
-        'Не удалось связаться с сервером. '
-        + 'Проверь, запущен ли backend.'
-    )
-}
-
-
-const initializationRequests =
-    new Map<
-        string,
-        Promise<StarsProgressRead>
-    >()
+const dedupeInitialization =
+    createRequestDeduper<StarsProgressRead>()
 
 
 function initializeStarsProgress(
     token: string,
     mode: StarsStudyMode,
 ): Promise<StarsProgressRead> {
-    const requestKey =
-        `${token}:${mode}`
-
-    const existingRequest =
-        initializationRequests.get(
-            requestKey,
-        )
-
-    if (existingRequest) {
-        return existingRequest
-    }
-
-    const request = (
+    return dedupeInitialization(
+        `${token}:${mode}`,
         async () => {
             const serverProgress =
                 await getStarsProgress(
@@ -564,6 +298,7 @@ function initializeStarsProgress(
                             items:
                                 progressMapToServerItems(
                                     localProgress,
+                                    getStarOrder,
                                 ),
 
                             queue:
@@ -610,39 +345,22 @@ function initializeStarsProgress(
                         restoredQueue,
                 },
             )
-        }
-    )()
-
-    initializationRequests.set(
-        requestKey,
-        request,
+        },
     )
-
-    void request
-        .finally(() => {
-            if (
-                initializationRequests.get(
-                    requestKey,
-                )
-                === request
-            ) {
-                initializationRequests.delete(
-                    requestKey,
-                )
-            }
-        })
-        .catch(() => undefined)
-
-    return request
 }
 
 
-function getAssetUrl(
-    path: string,
-): string {
-    return (
-        `${import.meta.env.BASE_URL}${path}`
-    )
+function getStarImageUrls(
+    starId: string | undefined,
+): string[] {
+    const star =
+        starId === undefined
+            ? undefined
+            : starsById.get(starId)
+
+    return star
+        ? [getAssetUrl(star.image)]
+        : []
 }
 
 
@@ -651,6 +369,9 @@ function StarsTrainer() {
 
     const userId =
         user?.id ?? null
+
+    const isTouchLayout =
+        useTouchLayout()
 
     const [
         studyMode,
@@ -708,32 +429,13 @@ function StarsTrainer() {
             ? loadResult.error
             : ''
 
-    const [
+    const {
         saveError,
         setSaveError,
-    ] = useState('')
-
-    const saveChainRef =
-        useRef<Promise<void>>(
-            Promise.resolve(),
-        )
-
-    const isMountedRef =
-        useRef(true)
-
-
-    useEffect(() => {
-        /*
-         * StrictMode в dev монтирует эффект
-         * дважды, поэтому флаг нужно
-         * возвращать в true при каждом запуске.
-         */
-        isMountedRef.current = true
-
-        return () => {
-            isMountedRef.current = false
-        }
-    }, [])
+        enqueueSave,
+        waitForPendingSaves,
+        isMountedRef,
+    } = useProgressSaveQueue()
 
 
     useEffect(() => {
@@ -817,11 +519,6 @@ function StarsTrainer() {
                 setQueue(restoredQueue)
                 setIsAnswerVisible(false)
 
-                cacheProgress(
-                    userId,
-                    restoredProgress,
-                )
-
                 finishLoading('')
             } catch (error) {
                 finishLoading(
@@ -840,6 +537,7 @@ function StarsTrainer() {
     }, [
         userId,
         studyMode,
+        setSaveError,
     ])
 
 
@@ -876,73 +574,56 @@ function StarsTrainer() {
             ]?.learned
         }).length
 
+    const hasCurrentCard =
+        !isProgressLoading
+        && !loadError
+        && currentStar !== undefined
+
+
+    /*
+     * Картинки текущей карточки и следующей
+     * в очереди загружаются заранее.
+     */
+    const preloadKey = [
+        ...getStarImageUrls(currentStarId),
+        ...getStarImageUrls(queue[1]),
+    ].join('\n')
+
+
+    useEffect(() => {
+        if (preloadKey) {
+            preloadImages(
+                preloadKey.split('\n'),
+            )
+        }
+    }, [preloadKey])
+
 
     function persistState(
         mode: StarsStudyMode,
         nextProgress: ProgressMap,
         nextQueue: readonly string[],
     ): void {
-        if (userId !== null) {
-            cacheProgress(
-                userId,
-                nextProgress,
-            )
+        const payload = {
+            items:
+                progressMapToServerItems(
+                    nextProgress,
+                    getStarOrder,
+                ),
+
+            queue: [
+                ...nextQueue,
+            ],
         }
 
-        const token =
-            getAccessToken()
-
-        if (!token) {
-            setSaveError(
-                'Не удалось сохранить: '
-                + 'сессия завершена.',
-            )
-
-            return
-        }
-
-        const items =
-            progressMapToServerItems(
-                nextProgress,
-            )
-
-        const savedQueue = [
-            ...nextQueue,
-        ]
-
-        saveChainRef.current =
-            saveChainRef.current
-                .catch(
-                    () => undefined,
-                )
-                .then(async () => {
-                    await saveStarsProgress(
-                        token,
-                        mode,
-                        {
-                            items,
-                            queue:
-                                savedQueue,
-                        },
-                    )
-
-                    if (
-                        isMountedRef.current
-                    ) {
-                        setSaveError('')
-                    }
-                })
-                .catch((error) => {
-                    if (
-                        isMountedRef.current
-                    ) {
-                        setSaveError(
-                            getProgressErrorMessage(
-                                error,
-                            ),
-                        )
-                    }
-                })
+        enqueueSave(
+            (token) =>
+                saveStarsProgress(
+                    token,
+                    mode,
+                    payload,
+                ),
+        )
     }
 
 
@@ -959,8 +640,7 @@ function StarsTrainer() {
         setIsBusy(true)
         setIsAnswerVisible(false)
 
-        await saveChainRef.current
-            .catch(() => undefined)
+        await waitForPendingSaves()
 
         if (isMountedRef.current) {
             setStudyMode(nextMode)
@@ -975,92 +655,54 @@ function StarsTrainer() {
         if (
             !currentStar
             || !currentProgress
-            || !currentPromptKind
             || isProgressLoading
         ) {
             return
         }
 
-        const nextStreak =
-            knowsAnswer
-                ? Math.min(
-                      currentProgress.streak + 1,
-                      REQUIRED_STREAK,
-                  )
-                : 0
+        const next = applyAnswer({
+            progress,
+            queue,
+            progressKey: currentStar.id,
+            current: currentProgress,
+            knowsAnswer,
+        })
 
-        const learned =
-            knowsAnswer
-            && nextStreak
-                >= REQUIRED_STREAK
-
-        const nextStarProgress:
-            StarProgress = {
-            streak: nextStreak,
-
-            correctAnswers:
-                currentProgress
-                    .correctAnswers
-                + (knowsAnswer ? 1 : 0),
-
-            wrongAnswers:
-                currentProgress
-                    .wrongAnswers
-                + (knowsAnswer ? 0 : 1),
-
-            learned,
-
-            nextPromptKind:
-                knowsAnswer
-                    ? getOppositePromptKind(
-                          currentPromptKind,
-                      )
-                    : currentPromptKind,
-        }
-
-        const nextProgress: ProgressMap = {
-            ...progress,
-
-            [currentStar.id]:
-                nextStarProgress,
-        }
-
-        const nextQueue =
-            queue.slice(1)
-
-        if (!learned) {
-            const gap = knowsAnswer
-                ? REVIEW_GAPS[
-                      Math.min(
-                          nextStreak - 1,
-                          REVIEW_GAPS.length - 1,
-                      )
-                  ]
-                : 1
-
-            const insertionIndex =
-                Math.min(
-                    gap,
-                    nextQueue.length,
-                )
-
-            nextQueue.splice(
-                insertionIndex,
-                0,
-                currentStar.id,
-            )
-        }
-
-        setProgress(nextProgress)
-        setQueue(nextQueue)
+        setProgress(next.progress)
+        setQueue(next.queue)
         setIsAnswerVisible(false)
 
         persistState(
             studyMode,
-            nextProgress,
-            nextQueue,
+            next.progress,
+            next.queue,
         )
     }
+
+
+    const cardRef =
+        useRef<HTMLElement | null>(null)
+
+    const controls = useFlashcardControls({
+        cardRef,
+        cardClassName:
+            'stars-study-card',
+        classPrefix: 'flashcard',
+        canReveal:
+            hasCurrentCard
+            && !isAnswerVisible,
+        canAnswer:
+            hasCurrentCard
+            && isAnswerVisible,
+        onReveal: () => {
+            setIsAnswerVisible(true)
+        },
+        onAnswer: answerCurrentStar,
+        swipeEnabled: isTouchLayout,
+        keyboardScope: 'window',
+        animateSwipeCommit: true,
+        keepCardPosition: true,
+    })
 
 
     async function resetProgress():
@@ -1133,8 +775,7 @@ function StarsTrainer() {
         setIsAnswerVisible(false)
 
         try {
-            await saveChainRef.current
-                .catch(() => undefined)
+            await waitForPendingSaves()
 
             // Сброс и новое состояние сохраняются
             // одним запросом: раньше при ошибке
@@ -1147,6 +788,7 @@ function StarsTrainer() {
                     items:
                         progressMapToServerItems(
                             nextProgress,
+                            getStarOrder,
                         ),
 
                     queue:
@@ -1160,14 +802,6 @@ function StarsTrainer() {
 
             setProgress(nextProgress)
             setQueue(nextQueue)
-
-            if (userId !== null) {
-                cacheProgress(
-                    userId,
-                    nextProgress,
-                )
-            }
-
             setSaveError('')
         } catch (error) {
             if (isMountedRef.current) {
@@ -1497,7 +1131,11 @@ function StarsTrainer() {
                 </div>
             </div>
 
-            <article className="stars-study-card">
+            <article
+                aria-live="polite"
+                ref={cardRef}
+                {...controls.cardProps}
+            >
                 {!isAnswerVisible ? (
                     <div className="stars-question">
                         <p className="stars-card-kicker">
@@ -1544,6 +1182,7 @@ function StarsTrainer() {
                                                       'Положение звезды '
                                                       + 'на карте неба'
                                                   }
+                                                  decoding="async"
                                               />
                                           </div>
                                       </>
@@ -1555,11 +1194,7 @@ function StarsTrainer() {
                                 'stars-button '
                                 + 'stars-button--primary'
                             }
-                            onClick={() => {
-                                setIsAnswerVisible(
-                                    true,
-                                )
-                            }}
+                            onClick={controls.reveal}
                             type="button"
                         >
                             Показать ответ
@@ -1613,6 +1248,7 @@ function StarsTrainer() {
                                         + `${currentStar.name} `
                                         + 'на карте неба'
                                     }
+                                    decoding="async"
                                 />
                             </figure>
 
@@ -1650,7 +1286,7 @@ function StarsTrainer() {
                                     + 'stars-button--wrong'
                                 }
                                 onClick={() => {
-                                    answerCurrentStar(
+                                    controls.answer(
                                         false,
                                     )
                                 }}
@@ -1670,7 +1306,7 @@ function StarsTrainer() {
                                     + 'stars-button--correct'
                                 }
                                 onClick={() => {
-                                    answerCurrentStar(
+                                    controls.answer(
                                         true,
                                     )
                                 }}
@@ -1682,11 +1318,9 @@ function StarsTrainer() {
                                     Серия станет
                                     {' '}
                                     {
-                                        Math.min(
+                                        getNextStreak(
                                             currentProgress
-                                                .streak
-                                            + 1,
-                                            REQUIRED_STREAK,
+                                                .streak,
                                         )
                                     }
                                     /

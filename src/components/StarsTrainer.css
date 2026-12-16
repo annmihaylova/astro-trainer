@@ -197,9 +197,16 @@
     font-weight: 620;
 }
 
+/*
+ * Фрагменты карт звёзд от 0.6 до 2.7
+ * по ширине к высоте, чаще около 1.2.
+ * Фиксированная пропорция резервирует
+ * место до загрузки картинки.
+ */
 .stars-position-prompt img {
     width: 100%;
     max-height: 590px;
+    aspect-ratio: 6 / 5;
     border: 1px solid var(--border);
     border-radius: 18px;
     background: #050811;
@@ -309,6 +316,7 @@
     width: 100%;
     min-height: 320px;
     max-height: 650px;
+    aspect-ratio: 6 / 5;
     border: 1px solid var(--border);
     border-radius: 18px;
     background: #050811;

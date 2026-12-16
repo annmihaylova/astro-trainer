@@ -304,27 +304,6 @@
     text-transform: uppercase;
 }
 
-.math-formula {
-    min-height: 50px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    color: #f8fbff;
-    opacity: 0.18;
-    scrollbar-color:
-        rgba(116, 178, 255, 0.28)
-        transparent;
-    scrollbar-width: thin;
-    transition: opacity 140ms ease;
-}
-
-.math-formula--ready,
-
-.math-formula mjx-container[jax="SVG"] > svg {
-    display: block;
-    overflow: visible;
-    color: currentColor;
-}
-
 .blitz-card-target {
     margin: 14px 0 0;
     color: #9dccff;
@@ -336,28 +315,6 @@
 .blitz-card-target--answer {
     margin-top: 8px;
     font-size: 12px;
-}
-
-.math-formula--error {
-    opacity: 1;
-}
-
-.math-formula mjx-container[jax="SVG"] {
-    min-width: max-content;
-    margin: 0 !important;
-    padding: 6px 2px 8px;
-    font-size: clamp(105%, 2.1vw, 135%) !important;
-    text-align: center;
-}
-
-.math-formula--error {
-    padding: 12px;
-    color: #d9e8ff;
-    border: 1px dashed rgba(116, 178, 255, 0.24);
-    border-radius: 10px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    white-space: pre-wrap;
 }
 
 .blitz-formula-note {
@@ -522,9 +479,9 @@
         min-height: 42px;
     }
 
-    .math-formula mjx-container[jax="SVG"] {
+    .math-formula .katex-display {
         padding-block: 4px 6px;
-        font-size: 102% !important;
+        font-size: 102%;
     }
 
     .blitz-formula-note,
@@ -692,7 +649,7 @@
 
 
 /* ================================================================
-   MathJax
+   Формулы (KaTeX)
    ================================================================ */
 
 .math-formula {
@@ -710,35 +667,16 @@
     scrollbar-width: thin;
 }
 
-.math-formula:not(.math-formula--ready):not(.math-formula--error)::before {
-    width: min(280px, 62%);
-    height: 14px;
-    margin-inline: auto;
-    content: '';
-    border-radius: 999px;
-    background:
-        linear-gradient(
-            90deg,
-            rgba(116, 178, 255, 0.05),
-            rgba(116, 178, 255, 0.18),
-            rgba(116, 178, 255, 0.05)
-        );
-    background-size: 200% 100%;
-    animation: blitz-math-loading 1.25s linear infinite;
-}
-
-@keyframes blitz-math-loading {
-    to {
-        background-position: -200% 0;
-    }
-}
-
-.math-formula mjx-container[jax="SVG"] {
+.math-formula .katex-display {
     min-width: max-content;
-    margin: 0 auto !important;
+    margin: 0 auto;
     padding: 6px 2px 8px;
-    font-size: clamp(105%, 2.1vw, 135%) !important;
+    font-size: clamp(105%, 2.1vw, 135%);
     text-align: center;
+}
+
+.math-formula .katex {
+    color: inherit;
 }
 
 .math-formula--error {
@@ -920,8 +858,8 @@
         width: 100%;
     }
 
-    .math-formula mjx-container[jax="SVG"] {
-        font-size: 102% !important;
+    .math-formula .katex-display {
+        font-size: 102%;
     }
 
     .blitz-catalog {

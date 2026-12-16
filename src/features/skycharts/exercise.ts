@@ -202,12 +202,6 @@ export type SkyChartTaskAnswer =
     | OrientationAnswer
 
 
-export type SkyChartTaskEvaluation = {
-    scorePercent: number
-    checked: boolean
-}
-
-
 export type SkyChartSessionState = {
     exercise: SkyChartExercise
 
@@ -221,8 +215,6 @@ export type SkyChartSessionState = {
     // Все ответы живут одновременно. Переключение вопроса ничего
     // не удаляет, поэтому этот объект можно целиком автосохранять.
     answersByTaskId: Readonly<Record<string, SkyChartTaskAnswer>>
-
-    evaluationsByTaskId: Readonly<Record<string, SkyChartTaskEvaluation>>
 
     // Время общей проверки. После неё правильные ответы видны,
     // поэтому все задания заблокированы до нового упражнения.
@@ -339,7 +331,6 @@ export function createInitialSessionState(
         activeTaskId: firstTask.id,
         activeChartId: firstTask.chartId,
         answersByTaskId,
-        evaluationsByTaskId: {},
         updatedAt: new Date().toISOString(),
     }
 }

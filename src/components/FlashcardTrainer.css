@@ -179,17 +179,36 @@
     display: none;
 }
 
-/* Ответ открывается нажатием на саму карточку. */
+/*
+ * Ответ открывается нажатием на саму карточку.
+ * Кнопка визуально скрыта, но остаётся
+ * для экранных чтецов и появляется при
+ * переходе на неё клавишей Tab.
+ */
 .flashcard-controller
 .messier-question
-> .messier-button--primary,
+> .messier-button--primary:not(:focus-visible),
 .flashcard-controller
 .stars-question
-> .stars-button--primary {
-    display: none;
+> .stars-button--primary:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-/* Более компактные размеры не дают карточке резко менять высоту. */
+/*
+ * Более компактные размеры и фиксированные
+ * пропорции не дают карточке менять высоту,
+ * пока картинка загружается.
+ */
 .flashcard-controller .messier-position-prompt,
 .flashcard-controller .stars-position-prompt img {
     max-height: min(50svh, 470px);
@@ -461,9 +480,23 @@
     }
 }
 
+/*
+ * На телефоне ответ оценивается свайпом.
+ * Кнопки скрыты визуально, но доступны
+ * экранным чтецам (TalkBack, VoiceOver),
+ * для которых свайп недоступен.
+ */
 .flashcard-controller--touch
 .messier-answer-actions,
 .flashcard-controller--touch
 .stars-answer-actions {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

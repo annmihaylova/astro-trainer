@@ -4,21 +4,16 @@ import {
     useRef,
     useState,
 } from 'react'
-import type {
-    PointerEvent as ReactPointerEvent,
-    MouseEvent as ReactMouseEvent,
-    KeyboardEvent as ReactKeyboardEvent,
-    CSSProperties,
-} from 'react'
 
 import {
     getBlitzProgress,
     saveBlitzProgress,
 } from '../api/blitzProgress'
-import { ApiError } from '../api/client'
 import { getAccessToken } from '../auth/tokenStorage'
 import { useAuth } from '../auth/useAuth'
 import { blitzFormulaCategories } from '../data/blitzFormulas'
+import { useFlashcardControls } from '../hooks/useFlashcardControls'
+import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import {
     blitzCardIdSet,
     blitzProgressToServerItems,
@@ -33,6 +28,8 @@ import {
 import type {
     BlitzProgressMap,
 } from '../progress/blitzProgress'
+import { getProgressErrorMessage } from '../progress/progressSync'
+import { shuffle } from '../progress/spacedRepetition'
 import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
 
@@ -43,48 +40,19 @@ type DeckState = {
 }
 
 
-type GestureAxis =
-    | 'pending'
-    | 'horizontal'
-
-
-type ActiveGesture = {
-    pointerId: number
-    startX: number
-    startY: number
-    currentX: number
-    currentY: number
-    axis: GestureAxis
-}
-
-
-const SWIPE_THRESHOLD = 72
-const GESTURE_LOCK_THRESHOLD = 10
 const WRONG_CARD_GAP = 4
 
 
-function shuffle<T>(items: readonly T[]): T[] {
-    const result = [...items]
-
-    for (
-        let i = result.length - 1;
-        i > 0;
-        i -= 1
-    ) {
-        const j = Math.floor(
-            Math.random() * (i + 1),
-        )
-
-        ;[
-            result[i],
-            result[j],
-        ] = [
-            result[j],
-            result[i],
-        ]
+function deckToServerPayload(
+    deck: DeckState,
+) {
+    return {
+        items:
+            blitzProgressToServerItems(
+                deck.progress,
+            ),
+        queue: [...deck.queue],
     }
-
-    return result
 }
 
 
@@ -207,34 +175,6 @@ function mergeLegacyProgress(
 }
 
 
-function getProgressErrorMessage(
-    error: unknown,
-): string {
-    if (error instanceof ApiError) {
-        return error.message
-    }
-
-    return (
-        'Не удалось связаться с сервером. '
-        + 'Проверь, запущен ли backend.'
-    )
-}
-
-
-function isInteractiveTarget(
-    target: EventTarget,
-): boolean {
-    return (
-        target instanceof Element
-        && Boolean(
-            target.closest(
-                'button, a, input, select, textarea',
-            ),
-        )
-    )
-}
-
-
 function BlitzFormulaTrainer() {
     const { user } = useAuth()
 
@@ -274,10 +214,11 @@ function BlitzFormulaTrainer() {
         error: string
     } | null>(null)
 
-    const [
+    const {
         saveError,
         setSaveError,
-    ] = useState('')
+        enqueueSave,
+    } = useProgressSaveQueue()
 
     const isProgressLoading =
         loadResult === null
@@ -288,25 +229,8 @@ function BlitzFormulaTrainer() {
             ? ''
             : loadResult?.error ?? ''
 
-    const saveChainRef =
-        useRef<Promise<void>>(
-            Promise.resolve(),
-        )
-
-    const isMountedRef =
-        useRef(true)
-
     const [isAnswerVisible, setIsAnswerVisible] =
         useState(false)
-
-    const [swipeX, setSwipeX] =
-        useState(0)
-
-    const [isDragging, setIsDragging] =
-        useState(false)
-
-    const activeGesture =
-        useRef<ActiveGesture | null>(null)
 
     const cardsById =
         useMemo(
@@ -338,20 +262,6 @@ function BlitzFormulaTrainer() {
 
 
 
-    useEffect(() => {
-        /*
-         * StrictMode в dev монтирует эффект
-         * дважды, поэтому флаг нужно
-         * возвращать в true при каждом запуске.
-         */
-        isMountedRef.current = true
-
-        return () => {
-            isMountedRef.current = false
-        }
-    }, [])
-
-
     /*
      * Сохраняет прогресс на сервер. Запросы
      * выстраиваются в цепочку, поэтому
@@ -359,52 +269,17 @@ function BlitzFormulaTrainer() {
      */
     function persistDeck(
         nextDeck: DeckState,
-        onSaved?: () => void,
     ): void {
-        const token =
-            getAccessToken()
+        const payload =
+            deckToServerPayload(nextDeck)
 
-        if (!token) {
-            setSaveError(
-                'Не удалось сохранить: '
-                + 'сессия завершена.',
-            )
-
-            return
-        }
-
-        const payload = {
-            items:
-                blitzProgressToServerItems(
-                    nextDeck.progress,
+        enqueueSave(
+            (token) =>
+                saveBlitzProgress(
+                    token,
+                    payload,
                 ),
-            queue: [...nextDeck.queue],
-        }
-
-        saveChainRef.current =
-            saveChainRef.current
-                .catch(() => undefined)
-                .then(async () => {
-                    await saveBlitzProgress(
-                        token,
-                        payload,
-                    )
-
-                    onSaved?.()
-
-                    if (isMountedRef.current) {
-                        setSaveError('')
-                    }
-                })
-                .catch((error) => {
-                    if (isMountedRef.current) {
-                        setSaveError(
-                            getProgressErrorMessage(
-                                error,
-                            ),
-                        )
-                    }
-                })
+        )
     }
 
 
@@ -487,8 +362,17 @@ function BlitzFormulaTrainer() {
                      * только после успешного сохранения,
                      * чтобы не потерять прогресс.
                      */
-                    persistDeck(
-                        nextDeck,
+                    const payload =
+                        deckToServerPayload(
+                            nextDeck,
+                        )
+
+                    enqueueSave(
+                        (savedToken) =>
+                            saveBlitzProgress(
+                                savedToken,
+                                payload,
+                            ),
                         clearLegacyBlitzStorage,
                     )
                 }
@@ -506,7 +390,11 @@ function BlitzFormulaTrainer() {
         return () => {
             isActive = false
         }
-    }, [userId])
+    }, [
+        userId,
+        enqueueSave,
+        setSaveError,
+    ])
 
 
     const currentCard =
@@ -550,8 +438,6 @@ function BlitzFormulaTrainer() {
         setDeck(nextDeck)
         persistDeck(nextDeck)
         setIsAnswerVisible(false)
-        setSwipeX(0)
-        setIsDragging(false)
     }
 
 
@@ -693,233 +579,26 @@ function BlitzFormulaTrainer() {
     }
 
 
-    function handleCardClick(
-        event: ReactMouseEvent<HTMLElement>,
-    ) {
-        if (
-            isAnswerVisible
-            || isInteractiveTarget(
-                event.target,
-            )
-        ) {
-            return
-        }
+    const cardRef =
+        useRef<HTMLElement | null>(null)
 
-        setIsAnswerVisible(true)
-    }
-
-
-    function handleCardKeyDown(
-        event: ReactKeyboardEvent<HTMLElement>,
-    ) {
-        if (
-            event.altKey
-            || event.ctrlKey
-            || event.metaKey
-            || event.repeat
-            || isInteractiveTarget(
-                event.target,
-            )
-        ) {
-            return
-        }
-
-        if (
-            !isAnswerVisible
-            && (
-                event.code === 'Space'
-                || event.code === 'Enter'
-            )
-        ) {
-            event.preventDefault()
+    const controls = useFlashcardControls({
+        cardRef,
+        cardClassName:
+            'blitz-study-card',
+        classPrefix: 'blitz',
+        canReveal:
+            currentCard !== null
+            && !isAnswerVisible,
+        canAnswer:
+            currentCard !== null
+            && isAnswerVisible,
+        onReveal: () => {
             setIsAnswerVisible(true)
-            return
-        }
-
-        if (
-            isAnswerVisible
-            && event.code === 'ArrowLeft'
-        ) {
-            event.preventDefault()
-            answerCurrent(false)
-            return
-        }
-
-        if (
-            isAnswerVisible
-            && event.code === 'ArrowRight'
-        ) {
-            event.preventDefault()
-            answerCurrent(true)
-        }
-    }
-
-
-    function handlePointerDown(
-        event: ReactPointerEvent<HTMLElement>,
-    ) {
-        if (
-            event.pointerType === 'mouse'
-            || isInteractiveTarget(
-                event.target,
-            )
-        ) {
-            return
-        }
-
-        activeGesture.current = {
-            pointerId: event.pointerId,
-            startX: event.clientX,
-            startY: event.clientY,
-            currentX: event.clientX,
-            currentY: event.clientY,
-            axis: 'pending',
-        }
-    }
-
-
-    function handlePointerMove(
-        event: ReactPointerEvent<HTMLElement>,
-    ) {
-        const gesture =
-            activeGesture.current
-
-        if (
-            !gesture
-            || gesture.pointerId
-                !== event.pointerId
-        ) {
-            return
-        }
-
-        gesture.currentX = event.clientX
-        gesture.currentY = event.clientY
-
-        const dx =
-            event.clientX - gesture.startX
-
-        const dy =
-            event.clientY - gesture.startY
-
-        if (gesture.axis === 'pending') {
-            if (
-                Math.max(
-                    Math.abs(dx),
-                    Math.abs(dy),
-                ) < GESTURE_LOCK_THRESHOLD
-            ) {
-                return
-            }
-
-            if (
-                Math.abs(dy)
-                >= Math.abs(dx)
-            ) {
-                activeGesture.current = null
-                return
-            }
-
-            if (!isAnswerVisible) {
-                activeGesture.current = null
-                return
-            }
-
-            gesture.axis = 'horizontal'
-            setIsDragging(true)
-
-            try {
-                event.currentTarget
-                    .setPointerCapture(
-                        event.pointerId,
-                    )
-            } catch {
-                // Pointer capture не обязателен.
-            }
-        }
-
-        if (
-            gesture.axis !== 'horizontal'
-        ) {
-            return
-        }
-
-        event.preventDefault()
-
-        const maxSwipe =
-            Math.min(
-                event.currentTarget
-                    .offsetWidth * 0.42,
-                210,
-            )
-
-        setSwipeX(
-            Math.max(
-                -maxSwipe,
-                Math.min(
-                    maxSwipe,
-                    dx,
-                ),
-            ),
-        )
-    }
-
-
-    function finishPointer(
-        event: ReactPointerEvent<HTMLElement>,
-        cancelled: boolean,
-    ) {
-        const gesture =
-            activeGesture.current
-
-        if (
-            !gesture
-            || gesture.pointerId
-                !== event.pointerId
-        ) {
-            return
-        }
-
-        activeGesture.current = null
-
-        try {
-            if (
-                event.currentTarget
-                    .hasPointerCapture(
-                        event.pointerId,
-                    )
-            ) {
-                event.currentTarget
-                    .releasePointerCapture(
-                        event.pointerId,
-                    )
-            }
-        } catch {
-            // Захват мог завершиться сам.
-        }
-
-        const dx =
-            gesture.currentX
-            - gesture.startX
-
-        const dy =
-            gesture.currentY
-            - gesture.startY
-
-        const shouldCommit =
-            !cancelled
-            && gesture.axis === 'horizontal'
-            && Math.abs(dx)
-                >= SWIPE_THRESHOLD
-            && Math.abs(dx)
-                > Math.abs(dy) * 1.2
-
-        setSwipeX(0)
-        setIsDragging(false)
-
-        if (shouldCommit) {
-            answerCurrent(dx > 0)
-        }
-    }
+        },
+        onAnswer: answerCurrent,
+        keyboardScope: 'card',
+    })
 
 
     const categoryPicker = (
@@ -1139,14 +818,6 @@ function BlitzFormulaTrainer() {
     }
 
 
-    const swipeClass =
-        swipeX < -16
-            ? ' blitz-swipe-left'
-            : swipeX > 16
-                ? ' blitz-swipe-right'
-                : ''
-
-
     return (
         <section className="blitz-trainer">
             {categoryPicker}
@@ -1206,38 +877,8 @@ function BlitzFormulaTrainer() {
                         ? 'Формула и ответ'
                         : 'Показать формулу'
                 }
-                className={
-                    'blitz-study-card'
-                    + swipeClass
-                    + (
-                        isDragging
-                            ? ' blitz-is-dragging'
-                            : ''
-                    )
-                }
-                onClick={handleCardClick}
-                onKeyDown={handleCardKeyDown}
-                onPointerCancel={(event) => {
-                    finishPointer(
-                        event,
-                        true,
-                    )
-                }}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={(event) => {
-                    finishPointer(
-                        event,
-                        false,
-                    )
-                }}
-                style={{
-                    '--blitz-swipe-x':
-                        `${swipeX}px`,
-                    '--blitz-swipe-rotation':
-                        `${swipeX / 30}deg`,
-                } as CSSProperties}
-                tabIndex={0}
+                ref={cardRef}
+                {...controls.cardProps}
             >
                 {!isAnswerVisible ? (
                     <div className="blitz-question">
@@ -1257,9 +898,7 @@ function BlitzFormulaTrainer() {
 
                         <button
                             className="blitz-button blitz-button--primary"
-                            onClick={() => {
-                                setIsAnswerVisible(true)
-                            }}
+                            onClick={controls.reveal}
                             type="button"
                         >
                             Показать формулу
@@ -1313,7 +952,7 @@ function BlitzFormulaTrainer() {
                             <button
                                 className="blitz-button blitz-button--wrong"
                                 onClick={() => {
-                                    answerCurrent(false)
+                                    controls.answer(false)
                                 }}
                                 type="button"
                             >
@@ -1323,7 +962,7 @@ function BlitzFormulaTrainer() {
                             <button
                                 className="blitz-button blitz-button--correct"
                                 onClick={() => {
-                                    answerCurrent(true)
+                                    controls.answer(true)
                                 }}
                                 type="button"
                             >

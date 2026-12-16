@@ -1,0 +1,205 @@
+import type {
+    ChangeEvent,
+    Dispatch,
+    SetStateAction,
+} from 'react'
+import type {
+    SkyChartMode,
+    SkyChartParameters,
+} from '../../../features/skycharts/types'
+
+type GeneratorFormProps = {
+    parameters: SkyChartParameters
+    onParametersChange: Dispatch<SetStateAction<SkyChartParameters>>
+    onModeChange: (mode: SkyChartMode) => void
+    onGenerate: () => void
+    onGenerateRandom: () => void
+    dataReady: boolean
+    dataFailed: boolean
+}
+
+function inputNumber(event: ChangeEvent<HTMLInputElement>) {
+    return Number(event.target.value)
+}
+
+// Параметры генератора карты и кнопки «построить» / «случайная».
+function GeneratorForm({
+    parameters,
+    onParametersChange,
+    onModeChange,
+    onGenerate,
+    onGenerateRandom,
+    dataReady,
+    dataFailed,
+}: GeneratorFormProps) {
+    return (
+        <div className="skychart-generator-settings">
+            <h3>Параметры карты</h3>
+
+            <div className="skychart-mode-switch">
+                <button
+                    type="button"
+                    className={
+                        parameters.mode === 'visible-hemisphere'
+                            ? 'skychart-mode-button skychart-mode-button--active'
+                            : 'skychart-mode-button'
+                    }
+                    onClick={() => onModeChange('visible-hemisphere')}
+                >
+                    Полушарие
+                </button>
+                <button
+                    type="button"
+                    className={
+                        parameters.mode === 'equatorial-field'
+                            ? 'skychart-mode-button skychart-mode-button--active'
+                            : 'skychart-mode-button'
+                    }
+                    onClick={() => onModeChange('equatorial-field')}
+                >
+                    Участок неба
+                </button>
+            </div>
+
+            {parameters.mode === 'visible-hemisphere' ? (
+                <>
+                    <label className="skychart-field">
+                        <span>Широта, °</span>
+                        <input
+                            type="number"
+                            min="-90"
+                            max="90"
+                            step="0.1"
+                            value={parameters.latitudeDeg}
+                            onChange={(event) => onParametersChange({
+                                ...parameters,
+                                latitudeDeg: inputNumber(event),
+                            })}
+                        />
+                    </label>
+                    <label className="skychart-field">
+                        <span>Звёздное время, ч</span>
+                        <input
+                            type="number"
+                            min="0"
+                            max="24"
+                            step="0.1"
+                            value={parameters.siderealTimeHours}
+                            onChange={(event) => onParametersChange({
+                                ...parameters,
+                                siderealTimeHours: inputNumber(event),
+                            })}
+                        />
+                    </label>
+                </>
+            ) : (
+                <>
+                    <label className="skychart-field">
+                        <span>Прямое восхождение центра, ч</span>
+                        <input
+                            type="number"
+                            min="0"
+                            max="24"
+                            step="0.1"
+                            value={parameters.centerRaHours}
+                            onChange={(event) => onParametersChange({
+                                ...parameters,
+                                centerRaHours: inputNumber(event),
+                            })}
+                        />
+                    </label>
+                    <label className="skychart-field">
+                        <span>Склонение центра, °</span>
+                        <input
+                            type="number"
+                            min="-90"
+                            max="90"
+                            step="0.1"
+                            value={parameters.centerDecDeg}
+                            onChange={(event) => onParametersChange({
+                                ...parameters,
+                                centerDecDeg: inputNumber(event),
+                            })}
+                        />
+                    </label>
+                    <label className="skychart-field">
+                        <span>Угловой диаметр карты, °</span>
+                        <input
+                            type="number"
+                            min="2"
+                            max="180"
+                            step="1"
+                            value={parameters.angularDiameterDeg}
+                            onChange={(event) => onParametersChange({
+                                ...parameters,
+                                angularDiameterDeg: inputNumber(event),
+                            })}
+                        />
+                    </label>
+                    <label className="skychart-field">
+                        <span>Поворот карты, °</span>
+                        <input
+                            type="number"
+                            min="-180"
+                            max="180"
+                            step="1"
+                            value={parameters.rotationDeg}
+                            onChange={(event) => onParametersChange({
+                                ...parameters,
+                                rotationDeg: inputNumber(event),
+                            })}
+                        />
+                    </label>
+                </>
+            )}
+
+            <label className="skychart-field">
+                <span>Предельная звёздная величина</span>
+                <input
+                    type="number"
+                    min="-2"
+                    max="8"
+                    step="0.1"
+                    value={parameters.limitingMagnitude}
+                    onChange={(event) => {
+                        const limitingMagnitude = inputNumber(event)
+
+                        onParametersChange((currentParameters) => ({
+                            ...currentParameters,
+                            limitingMagnitude,
+                        }))
+                    }}
+                />
+            </label>
+
+            <div className="skychart-control-actions">
+                <button
+                    className="button button-primary"
+                    type="button"
+                    onClick={onGenerate}
+                    disabled={!dataReady}
+                >
+                    Построить карту и задания
+                </button>
+                <button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={onGenerateRandom}
+                    disabled={!dataReady}
+                >
+                    Случайная карта и задания
+                </button>
+            </div>
+
+            {!dataReady && (
+                <p className="skychart-lock-note">
+                    {dataFailed
+                        ? 'Данные для карты не загрузились.'
+                        : 'Загружаем каталог и эталон…'}
+                </p>
+            )}
+        </div>
+    )
+}
+
+export default GeneratorForm

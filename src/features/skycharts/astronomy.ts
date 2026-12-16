@@ -5,9 +5,16 @@ import type {
     SkyChartParameters,
     VisibleHemisphereParameters,
 } from './types'
-
-const DEG_TO_RAD = Math.PI / 180
-const RAD_TO_DEG = 180 / Math.PI
+import {
+    clamp,
+    DEG_TO_RAD,
+    dotProduct,
+    normalizeHours,
+    normalizeRadians,
+    RAD_TO_DEG,
+    vectorFromRaDec,
+} from './math'
+import type { Point2 } from './math'
 
 const STAR_REFERENCE_MAGNITUDE = 0
 const STAR_REFERENCE_DIAMETER = 5
@@ -41,26 +48,18 @@ function starRadius(magnitude: number) {
     )
 }
 
-function clamp(value: number, minimum: number, maximum: number) {
-    return Math.min(maximum, Math.max(minimum, value))
+type HorizontalComponents = {
+    east: number
+    north: number
+    up: number
 }
 
-function normalizeRadians(value: number) {
-    const fullTurn = 2 * Math.PI
-    return ((value % fullTurn) + fullTurn) % fullTurn
-}
-
-function normalizeHours(value: number) {
-    return ((value % 24) + 24) % 24
-}
-
-function projectVisibleHemispherePosition(
+// Направляющие косинусы точки в горизонтальной системе наблюдателя.
+function horizontalComponents(
     raDeg: number,
     decDeg: number,
     parameters: VisibleHemisphereParameters,
-    viewportSize: number,
-    chartPadding: number,
-): ProjectedSkyPosition | null {
+): HorizontalComponents {
     const latitudeRad = parameters.latitudeDeg * DEG_TO_RAD
     const siderealTimeRad = (
         normalizeHours(parameters.siderealTimeHours)
@@ -81,14 +80,30 @@ function projectVisibleHemispherePosition(
     const sinHourAngle = Math.sin(hourAngle)
     const cosHourAngle = Math.cos(hourAngle)
 
-    const east = -cosDeclination * sinHourAngle
-    const north = (
-        sinDeclination * cosLatitude
-        - cosDeclination * cosHourAngle * sinLatitude
-    )
-    const up = (
-        sinDeclination * sinLatitude
-        + cosDeclination * cosHourAngle * cosLatitude
+    return {
+        east: -cosDeclination * sinHourAngle,
+        north: (
+            sinDeclination * cosLatitude
+            - cosDeclination * cosHourAngle * sinLatitude
+        ),
+        up: (
+            sinDeclination * sinLatitude
+            + cosDeclination * cosHourAngle * cosLatitude
+        ),
+    }
+}
+
+function projectVisibleHemispherePosition(
+    raDeg: number,
+    decDeg: number,
+    parameters: VisibleHemisphereParameters,
+    viewportSize: number,
+    chartPadding: number,
+): ProjectedSkyPosition | null {
+    const { east, north, up } = horizontalComponents(
+        raDeg,
+        decDeg,
+        parameters,
     )
 
     if (up < 0) {
@@ -115,13 +130,53 @@ function projectVisibleHemispherePosition(
     }
 }
 
-function projectEquatorialFieldPosition(
+// Как projectVisibleHemispherePosition, но без отсечения под
+// горизонтом: так проецируются границы созвездий, которые затем
+// обрезаются кругом карты.
+function projectVisibleHemispherePointUnclipped(
+    raDeg: number,
+    decDeg: number,
+    parameters: VisibleHemisphereParameters,
+    viewportSize: number,
+    chartPadding: number,
+): Point2 {
+    const { east, north, up } = horizontalComponents(
+        raDeg,
+        decDeg,
+        parameters,
+    )
+    const zenithDistanceRad = Math.acos(clamp(up, -1, 1))
+    const azimuthRad = normalizeRadians(Math.atan2(east, north))
+    const chartCenter = viewportSize / 2
+    const chartRadius = chartCenter - chartPadding
+    const radialDistance = (
+        zenithDistanceRad
+        / (Math.PI / 2)
+        * chartRadius
+    )
+
+    return {
+        x: chartCenter - radialDistance * Math.sin(azimuthRad),
+        y: chartCenter - radialDistance * Math.cos(azimuthRad),
+    }
+}
+
+type FieldGeometry = {
+    angularRadiusRad: number
+    angularDistanceRad: number
+    sinDistance: number
+    // Скалярные произведения точки на оси «восток» и «север»
+    // в центре карты (ещё не делённые на sinDistance).
+    eastDot: number
+    northDot: number
+    rotationRad: number
+}
+
+function fieldGeometry(
     raDeg: number,
     decDeg: number,
     parameters: EquatorialFieldParameters,
-    viewportSize: number,
-    chartPadding: number,
-): ProjectedSkyPosition | null {
+): FieldGeometry {
     const centerRaRad = (
         normalizeHours(parameters.centerRaHours)
         * 15
@@ -136,7 +191,6 @@ function projectEquatorialFieldPosition(
         / 2
         * DEG_TO_RAD
     )
-    const rotationRad = parameters.rotationDeg * DEG_TO_RAD
 
     const sinCenterRa = Math.sin(centerRaRad)
     const cosCenterRa = Math.cos(centerRaRad)
@@ -158,49 +212,61 @@ function projectEquatorialFieldPosition(
         y: -sinCenterDec * sinCenterRa,
         z: cosCenterDec,
     }
-
-    const raRad = raDeg * DEG_TO_RAD
-    const decRad = decDeg * DEG_TO_RAD
-    const cosDec = Math.cos(decRad)
-    const positionVector = {
-        x: cosDec * Math.cos(raRad),
-        y: cosDec * Math.sin(raRad),
-        z: Math.sin(decRad),
-    }
-
-    const dotCenter = clamp(
-        positionVector.x * centerVector.x
-        + positionVector.y * centerVector.y
-        + positionVector.z * centerVector.z,
-        -1,
-        1,
+    const positionVector = vectorFromRaDec(raDeg, decDeg)
+    const angularDistanceRad = Math.acos(
+        clamp(dotProduct(positionVector, centerVector), -1, 1),
     )
-    const angularDistanceRad = Math.acos(dotCenter)
 
-    if (angularDistanceRad > angularRadiusRad) {
+    return {
+        angularRadiusRad,
+        angularDistanceRad,
+        sinDistance: Math.sin(angularDistanceRad),
+        eastDot: dotProduct(positionVector, eastVector),
+        northDot: dotProduct(positionVector, northVector),
+        rotationRad: parameters.rotationDeg * DEG_TO_RAD,
+    }
+}
+
+function rotatedChartPoint(
+    baseDx: number,
+    baseDy: number,
+    rotationRad: number,
+    viewportSize: number,
+): Point2 {
+    const cosRotation = Math.cos(rotationRad)
+    const sinRotation = Math.sin(rotationRad)
+    const chartCenter = viewportSize / 2
+
+    return {
+        x: chartCenter + (baseDx * cosRotation - baseDy * sinRotation),
+        y: chartCenter + (baseDx * sinRotation + baseDy * cosRotation),
+    }
+}
+
+function projectEquatorialFieldPosition(
+    raDeg: number,
+    decDeg: number,
+    parameters: EquatorialFieldParameters,
+    viewportSize: number,
+    chartPadding: number,
+): ProjectedSkyPosition | null {
+    const geometry = fieldGeometry(raDeg, decDeg, parameters)
+
+    if (geometry.angularDistanceRad > geometry.angularRadiusRad) {
         return null
     }
 
     let baseDx = 0
     let baseDy = 0
-    const sinDistance = Math.sin(angularDistanceRad)
 
-    if (sinDistance > 1e-12) {
-        const eastComponent = (
-            positionVector.x * eastVector.x
-            + positionVector.y * eastVector.y
-            + positionVector.z * eastVector.z
-        ) / sinDistance
-        const northComponent = (
-            positionVector.x * northVector.x
-            + positionVector.y * northVector.y
-            + positionVector.z * northVector.z
-        ) / sinDistance
+    if (geometry.sinDistance > 1e-12) {
+        const eastComponent = geometry.eastDot / geometry.sinDistance
+        const northComponent = geometry.northDot / geometry.sinDistance
         const chartCenter = viewportSize / 2
         const chartRadius = chartCenter - chartPadding
         const radialDistance = (
-            angularDistanceRad
-            / angularRadiusRad
+            geometry.angularDistanceRad
+            / geometry.angularRadiusRad
             * chartRadius
         )
 
@@ -208,25 +274,78 @@ function projectEquatorialFieldPosition(
         baseDy = -radialDistance * northComponent
     }
 
-    const cosRotation = Math.cos(rotationRad)
-    const sinRotation = Math.sin(rotationRad)
-    const rotatedDx = (
-        baseDx * cosRotation
-        - baseDy * sinRotation
-    )
-    const rotatedDy = (
-        baseDx * sinRotation
-        + baseDy * cosRotation
-    )
-    const chartCenter = viewportSize / 2
-
     return {
-        x: chartCenter + rotatedDx,
-        y: chartCenter + rotatedDy,
-        angularDistanceDeg: angularDistanceRad * RAD_TO_DEG,
+        ...rotatedChartPoint(
+            baseDx,
+            baseDy,
+            geometry.rotationRad,
+            viewportSize,
+        ),
+        angularDistanceDeg: geometry.angularDistanceRad * RAD_TO_DEG,
         altitudeDeg: null,
         azimuthDeg: null,
     }
+}
+
+// Вариант без отсечения за краем поля — для границ созвездий.
+function projectEquatorialFieldPointUnclipped(
+    raDeg: number,
+    decDeg: number,
+    parameters: EquatorialFieldParameters,
+    viewportSize: number,
+    chartPadding: number,
+): Point2 {
+    const geometry = fieldGeometry(raDeg, decDeg, parameters)
+    const chartCenter = viewportSize / 2
+    const chartRadius = chartCenter - chartPadding
+    const radialDistance = (
+        geometry.angularDistanceRad
+        / geometry.angularRadiusRad
+        * chartRadius
+    )
+    let baseDx = radialDistance
+    let baseDy = 0
+
+    if (geometry.sinDistance > 1e-9) {
+        const eastComponent = geometry.eastDot / geometry.sinDistance
+        const northComponent = geometry.northDot / geometry.sinDistance
+
+        baseDx = -radialDistance * eastComponent
+        baseDy = -radialDistance * northComponent
+    }
+
+    return rotatedChartPoint(
+        baseDx,
+        baseDy,
+        geometry.rotationRad,
+        viewportSize,
+    )
+}
+
+export function projectEquatorialPointUnclipped(
+    raDeg: number,
+    decDeg: number,
+    parameters: SkyChartParameters,
+    viewportSize = 1000,
+    chartPadding = 28,
+): Point2 {
+    if (parameters.mode === 'visible-hemisphere') {
+        return projectVisibleHemispherePointUnclipped(
+            raDeg,
+            decDeg,
+            parameters,
+            viewportSize,
+            chartPadding,
+        )
+    }
+
+    return projectEquatorialFieldPointUnclipped(
+        raDeg,
+        decDeg,
+        parameters,
+        viewportSize,
+        chartPadding,
+    )
 }
 
 export function projectEquatorialPosition(

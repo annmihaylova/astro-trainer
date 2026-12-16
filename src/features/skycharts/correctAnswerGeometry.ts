@@ -1,8 +1,8 @@
-import { messierObjects } from '../../data/messierObjects'
 import type { Star } from '../../data/stars'
 import {
     projectEquatorialPosition,
 } from './astronomy'
+import { messierCoordinates } from './coordinates'
 import type {
     ChartPoint,
     ReferencePointId,
@@ -13,6 +13,20 @@ import {
     BOUNDARY_CROSSING_GROUPS,
     REFERENCE_POINT_LABELS,
 } from './exerciseLabels'
+import {
+    addVectors,
+    clamp,
+    crossProduct,
+    DEG_TO_RAD,
+    dotProduct,
+    normalizeVector,
+    vectorLength,
+    RAD_TO_DEG,
+    scaleVector,
+    subtractVectors,
+    vectorFromRaDec,
+} from './math'
+import type { Vector3 } from './math'
 import {
     buildDeckStarCatalogIdMap,
 } from './selectableStars'
@@ -25,8 +39,6 @@ import type {
 } from './types'
 
 
-const DEG_TO_RAD = Math.PI / 180
-const RAD_TO_DEG = 180 / Math.PI
 const OBLIQUITY_DEG = 23.4392911
 
 const GALACTIC_NORTH_POLE_RA_DEG = 192.85948
@@ -37,96 +49,6 @@ export const BOUNDARY_TOLERANCE = 25
 export const MESSIER_TOLERANCE = 25
 export const LATITUDE_TOLERANCE_DEG = 5
 export const SIDEREAL_TIME_TOLERANCE_HOURS = 0.5
-
-
-type Vector3 = {
-    x: number
-    y: number
-    z: number
-}
-
-
-function clamp(value: number, minimum: number, maximum: number) {
-    return Math.min(maximum, Math.max(minimum, value))
-}
-
-
-function vectorLength(vector: Vector3) {
-    return Math.hypot(vector.x, vector.y, vector.z)
-}
-
-
-function normalizeVector(vector: Vector3): Vector3 {
-    const length = vectorLength(vector)
-
-    if (length <= 1e-15) {
-        return { x: 0, y: 0, z: 0 }
-    }
-
-    return {
-        x: vector.x / length,
-        y: vector.y / length,
-        z: vector.z / length,
-    }
-}
-
-
-function scaleVector(vector: Vector3, scale: number): Vector3 {
-    return {
-        x: vector.x * scale,
-        y: vector.y * scale,
-        z: vector.z * scale,
-    }
-}
-
-
-function addVectors(first: Vector3, second: Vector3): Vector3 {
-    return {
-        x: first.x + second.x,
-        y: first.y + second.y,
-        z: first.z + second.z,
-    }
-}
-
-
-function subtractVectors(first: Vector3, second: Vector3): Vector3 {
-    return {
-        x: first.x - second.x,
-        y: first.y - second.y,
-        z: first.z - second.z,
-    }
-}
-
-
-function dotProduct(first: Vector3, second: Vector3) {
-    return (
-        first.x * second.x
-        + first.y * second.y
-        + first.z * second.z
-    )
-}
-
-
-function crossProduct(first: Vector3, second: Vector3): Vector3 {
-    return {
-        x: first.y * second.z - first.z * second.y,
-        y: first.z * second.x - first.x * second.z,
-        z: first.x * second.y - first.y * second.x,
-    }
-}
-
-
-function vectorFromRaDec(raDeg: number, decDeg: number): Vector3 {
-    const ra = raDeg * DEG_TO_RAD
-    const dec = decDeg * DEG_TO_RAD
-    const cosDec = Math.cos(dec)
-
-    return {
-        x: cosDec * Math.cos(ra),
-        y: cosDec * Math.sin(ra),
-        z: Math.sin(dec),
-    }
-}
 
 
 function raDecFromVector(vector: Vector3) {
@@ -425,83 +347,6 @@ export function projectBoundaryGroup(
                 point !== null
             ),
         )
-}
-
-
-function parseRightAscensionDeg(value: string) {
-    const match = value.match(
-        /(\d+(?:\.\d+)?)\s*h\s*(\d+(?:\.\d+)?)\s*m\s*(\d+(?:\.\d+)?)\s*s/i,
-    )
-
-    if (!match) {
-        return null
-    }
-
-    const [, hours, minutes, seconds] = match
-
-    return 15 * (
-        Number(hours)
-        + Number(minutes) / 60
-        + Number(seconds) / 3600
-    )
-}
-
-
-function parseDeclinationDeg(value: string) {
-    const match = value.trim().match(
-        /^([+-])\s*(\d+(?:\.\d+)?)\s*[°º]\s*(\d+(?:\.\d+)?)\s*[′']\s*(\d+(?:\.\d+)?)\s*[″"]?$/u,
-    )
-
-    if (!match) {
-        return null
-    }
-
-    const [
-        ,
-        sign,
-        degrees,
-        minutes,
-        seconds,
-    ] = match
-
-    const absolute = (
-        Number(degrees)
-        + Number(minutes) / 60
-        + Number(seconds) / 3600
-    )
-
-    return sign === '-'
-        ? -absolute
-        : absolute
-}
-
-
-export function messierCoordinates(number: number) {
-    const object = messierObjects.find(
-        (currentObject) => (
-            currentObject.number === number
-        ),
-    )
-
-    if (!object) {
-        return null
-    }
-
-    const raDeg = parseRightAscensionDeg(
-        object.rightAscension,
-    )
-    const decDeg = parseDeclinationDeg(
-        object.declination,
-    )
-
-    if (raDeg === null || decDeg === null) {
-        return null
-    }
-
-    return {
-        raDeg,
-        decDeg,
-    }
 }
 
 

@@ -1,22 +1,19 @@
+import { fetchSkyChartJson, isRecord } from './staticData'
+import { clamp, DEG_TO_RAD, dotProduct, vectorFromRaDec } from './math'
+import type { Vector3 } from './math'
 import type { CatalogStar } from './types'
 
-// Фиксируем эталон на конкретном релизе Stellarium, чтобы рисунок
-// созвездий не менялся сам по себе при обновлениях upstream.
-const STELLARIUM_MODERN_URL = (
-    'https://raw.githubusercontent.com/'
-    + 'Stellarium/stellarium/'
-    + 'v26.2/skycultures/modern/index.json'
-)
-
-const HIPPARCOS_STARS_URL = (
-    'https://raw.githubusercontent.com/'
-    + 'ofrohn/d3-celestial/'
-    + '7e720a3de062059d4c5400a379146a601d9010e0/'
-    + 'data/stars.8.json'
-)
+// Эталон зафиксирован на Stellarium v26.2 (культура modern) и звёздах
+// Hipparcos из d3-celestial. Компактный файл готовит скрипт
+// scripts/build_skychart_reference.py, поэтому рисунок созвездий не
+// меняется сам по себе и страница работает без GitHub.
+const STELLARIUM_REFERENCE_URL = '/skycharts/stellarium-modern.json'
 
 const MAXIMUM_MATCH_DISTANCE_DEG = 0.05
-const DEG_TO_RAD = Math.PI / 180
+
+// Окно поиска по склонению шире точного допуска, чтобы двоичный поиск
+// не отсёк кандидата из-за округления; точная проверка — ниже.
+const DECLINATION_SEARCH_MARGIN_DEG = MAXIMUM_MATCH_DISTANCE_DEG * 2
 
 export type StellariumReferenceStar = {
     hip: number
@@ -47,123 +44,64 @@ export type BoundStellariumReference = {
     catalog: readonly CatalogStar[]
     requiredStarIds: ReadonlySet<string>
     constellations: readonly BoundStellariumConstellation[]
-    matchedStarCount: number
-    syntheticStarCount: number
-}
-
-type UnitVector = {
-    x: number
-    y: number
-    z: number
 }
 
 type CatalogVector = {
     index: number
     star: CatalogStar
-    vector: UnitVector
+    vector: Vector3
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null
+type DeclinationIndex = {
+    // Звёзды каталога, упорядоченные по склонению.
+    entries: readonly CatalogVector[]
+    declinations: Float64Array
 }
 
-function finiteNumber(value: unknown) {
-    return typeof value === 'number' && Number.isFinite(value)
-        ? value
-        : null
-}
-
-function positiveInteger(value: unknown) {
-    const number = finiteNumber(value)
-
-    if (!number || !Number.isInteger(number) || number <= 0) {
-        return null
-    }
-
-    return number
-}
-
-function normalizedRaDeg(value: number) {
-    return ((value % 360) + 360) % 360
-}
-
-function parseStellariumLines(value: unknown) {
-    if (!Array.isArray(value)) {
-        return []
-    }
-
-    const lines: number[][] = []
-
-    for (const rawLine of value) {
-        if (!Array.isArray(rawLine)) {
-            continue
-        }
-
-        // В Modern (IAU) созвездиях Stellarium 26.2 линии IAU
-        // задаются HIP-номерами. Строковые Gaia-id, встречающиеся в
-        // дополнительных asterisms, здесь намеренно не используются.
-        const hips = rawLine
-            .map(positiveInteger)
-            .filter((hip): hip is number => hip !== null)
-
-        if (hips.length >= 2) {
-            lines.push(hips)
-        }
-    }
-
-    return lines
-}
-
-function parseIauCode(rawConstellation: Record<string, unknown>) {
-    if (typeof rawConstellation.iau === 'string') {
-        return rawConstellation.iau
-    }
-
-    if (typeof rawConstellation.id !== 'string') {
-        return null
-    }
-
-    const match = rawConstellation.id.match(
-        /^CON\s+\S+\s+([A-Za-z0-9]{3})$/u,
+function isPositiveInteger(value: unknown): value is number {
+    return (
+        typeof value === 'number'
+        && Number.isInteger(value)
+        && value > 0
     )
+}
 
-    return match?.[1] ?? null
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value)
 }
 
 function parseConstellations(value: unknown) {
-    if (!isRecord(value) || !Array.isArray(value.constellations)) {
+    if (!Array.isArray(value)) {
         throw new Error('В данных Stellarium нет списка созвездий.')
     }
 
     const constellations: StellariumConstellation[] = []
 
-    for (const rawConstellation of value.constellations) {
-        if (!isRecord(rawConstellation)) {
+    for (const rawConstellation of value) {
+        if (
+            !isRecord(rawConstellation)
+            || typeof rawConstellation.iau !== 'string'
+            || typeof rawConstellation.name !== 'string'
+            || !Array.isArray(rawConstellation.lines)
+        ) {
             continue
         }
 
-        const iau = parseIauCode(rawConstellation)
-        const lines = parseStellariumLines(rawConstellation.lines)
+        const lines = rawConstellation.lines.filter(
+            (line): line is number[] => (
+                Array.isArray(line)
+                && line.length >= 2
+                && line.every(isPositiveInteger)
+            ),
+        )
 
-        if (!iau || lines.length === 0) {
+        if (!rawConstellation.iau || lines.length === 0) {
             continue
         }
-
-        const commonName = isRecord(rawConstellation.common_name)
-            ? rawConstellation.common_name
-            : null
-        const nativeName = commonName
-            && typeof commonName.native === 'string'
-            ? commonName.native
-            : null
-        const englishName = commonName
-            && typeof commonName.english === 'string'
-            ? commonName.english
-            : null
 
         constellations.push({
-            iau,
-            name: nativeName ?? englishName ?? iau,
+            iau: rawConstellation.iau,
+            name: rawConstellation.name,
             lines,
         })
     }
@@ -175,59 +113,39 @@ function parseConstellations(value: unknown) {
     return constellations
 }
 
-function parseHipparcosStars(
+// Звёзды хранятся строками [hip, raDeg, decDeg, magnitude].
+function parseReferenceStars(
     value: unknown,
     requiredHipIds: ReadonlySet<number>,
 ) {
-    if (!isRecord(value) || !Array.isArray(value.features)) {
+    if (!Array.isArray(value)) {
         throw new Error('В каталоге Hipparcos нет списка звёзд.')
     }
 
     const starsByHip = new Map<number, StellariumReferenceStar>()
 
-    for (const rawFeature of value.features) {
-        if (!isRecord(rawFeature)) {
-            continue
-        }
-
-        const hip = positiveInteger(rawFeature.id)
-
-        if (hip === null || !requiredHipIds.has(hip)) {
-            continue
-        }
-
-        const geometry = isRecord(rawFeature.geometry)
-            ? rawFeature.geometry
-            : null
-        const coordinates = geometry && Array.isArray(geometry.coordinates)
-            ? geometry.coordinates
-            : null
-        const longitude = coordinates
-            ? finiteNumber(coordinates[0])
-            : null
-        const declination = coordinates
-            ? finiteNumber(coordinates[1])
-            : null
-        const properties = isRecord(rawFeature.properties)
-            ? rawFeature.properties
-            : null
-        const magnitude = properties
-            ? finiteNumber(properties.mag)
-            : null
-
+    for (const row of value) {
         if (
-            longitude === null
-            || declination === null
-            || magnitude === null
+            !Array.isArray(row)
+            || !isPositiveInteger(row[0])
+            || !isFiniteNumber(row[1])
+            || !isFiniteNumber(row[2])
+            || !isFiniteNumber(row[3])
         ) {
+            continue
+        }
+
+        const hip = row[0]
+
+        if (!requiredHipIds.has(hip)) {
             continue
         }
 
         starsByHip.set(hip, {
             hip,
-            raDeg: normalizedRaDeg(longitude),
-            decDeg: declination,
-            magnitude,
+            raDeg: row[1],
+            decDeg: row[2],
+            magnitude: row[3],
         })
     }
 
@@ -245,88 +163,113 @@ function parseHipparcosStars(
     return starsByHip
 }
 
-async function fetchJson(url: string, signal: AbortSignal) {
-    const response = await fetch(url, { signal })
-
-    if (!response.ok) {
-        throw new Error(
-            `Не удалось загрузить астрономические данные: ${response.status}`,
-        )
+export function parseStellariumWesternReference(
+    value: unknown,
+): StellariumWesternReference {
+    if (!isRecord(value)) {
+        throw new Error('В данных Stellarium нет списка созвездий.')
     }
 
-    return response.json() as Promise<unknown>
-}
-
-export async function loadStellariumWesternReference(
-    signal: AbortSignal,
-): Promise<StellariumWesternReference> {
-    const [rawStellarium, rawHipparcos] = await Promise.all([
-        fetchJson(STELLARIUM_MODERN_URL, signal),
-        fetchJson(HIPPARCOS_STARS_URL, signal),
-    ])
-    const constellations = parseConstellations(rawStellarium)
+    const constellations = parseConstellations(value.constellations)
     const requiredHipIds = new Set<number>()
 
+    // Порядок важен: вершины привязываются к каталогу жадно,
+    // в порядке созвездий и линий.
     for (const constellation of constellations) {
         for (const line of constellation.lines) {
             line.forEach((hip) => requiredHipIds.add(hip))
         }
     }
 
-    const starsByHip = parseHipparcosStars(
-        rawHipparcos,
-        requiredHipIds,
-    )
-
     return {
         constellations,
-        starsByHip,
+        starsByHip: parseReferenceStars(value.stars, requiredHipIds),
         requiredHipIds,
     }
 }
 
-function toUnitVector(raDeg: number, decDeg: number): UnitVector {
-    const raRad = raDeg * DEG_TO_RAD
-    const decRad = decDeg * DEG_TO_RAD
-    const cosDec = Math.cos(decRad)
+export async function loadStellariumWesternReference(
+    signal: AbortSignal,
+): Promise<StellariumWesternReference> {
+    return parseStellariumWesternReference(
+        await fetchSkyChartJson(
+            STELLARIUM_REFERENCE_URL,
+            signal,
+            'Не удалось загрузить астрономические данные',
+        ),
+    )
+}
+
+function angularDistanceDeg(first: Vector3, second: Vector3) {
+    return Math.acos(clamp(dotProduct(first, second), -1, 1)) / DEG_TO_RAD
+}
+
+function buildDeclinationIndex(
+    catalogVectors: readonly CatalogVector[],
+): DeclinationIndex {
+    const entries = [...catalogVectors].sort(
+        (first, second) => first.star.decDeg - second.star.decDeg,
+    )
 
     return {
-        x: cosDec * Math.cos(raRad),
-        y: cosDec * Math.sin(raRad),
-        z: Math.sin(decRad),
+        entries,
+        declinations: Float64Array.from(
+            entries,
+            (entry) => entry.star.decDeg,
+        ),
     }
 }
 
-function angularDistanceDeg(
-    first: UnitVector,
-    second: UnitVector,
+function firstIndexWithDeclinationAtLeast(
+    declinations: Float64Array,
+    value: number,
 ) {
-    const dotProduct = Math.min(
-        1,
-        Math.max(
-            -1,
-            first.x * second.x
-            + first.y * second.y
-            + first.z * second.z,
-        ),
-    )
+    let low = 0
+    let high = declinations.length
 
-    return Math.acos(dotProduct) / DEG_TO_RAD
+    while (low < high) {
+        const middle = (low + high) >>> 1
+
+        if (declinations[middle] < value) {
+            low = middle + 1
+        } else {
+            high = middle
+        }
+    }
+
+    return low
 }
 
+// Ищет ближайшую свободную звезду каталога в пределах допуска.
+// Результат тот же, что у полного перебора каталога по порядку:
+// при равном расстоянии побеждает звезда с меньшим индексом.
 function findNearestUnusedCatalogStar(
     referenceStar: StellariumReferenceStar,
-    catalogVectors: readonly CatalogVector[],
+    declinationIndex: DeclinationIndex,
     usedCatalogStarIds: ReadonlySet<string>,
 ) {
-    const referenceVector = toUnitVector(
+    const referenceVector = vectorFromRaDec(
         referenceStar.raDeg,
         referenceStar.decDeg,
+    )
+    const { entries, declinations } = declinationIndex
+    const maximumDeclination = (
+        referenceStar.decDeg + DECLINATION_SEARCH_MARGIN_DEG
     )
     let nearest: CatalogVector | null = null
     let nearestDistanceDeg = Number.POSITIVE_INFINITY
 
-    for (const candidate of catalogVectors) {
+    for (
+        let position = firstIndexWithDeclinationAtLeast(
+            declinations,
+            referenceStar.decDeg - DECLINATION_SEARCH_MARGIN_DEG,
+        );
+        position < entries.length
+        && declinations[position] <= maximumDeclination;
+        position += 1
+    ) {
+        const candidate = entries[position]
+
         if (usedCatalogStarIds.has(candidate.star.id)) {
             continue
         }
@@ -344,7 +287,14 @@ function findNearestUnusedCatalogStar(
             candidate.vector,
         )
 
-        if (distanceDeg < nearestDistanceDeg) {
+        if (
+            distanceDeg < nearestDistanceDeg
+            || (
+                nearest
+                && distanceDeg === nearestDistanceDeg
+                && candidate.index < nearest.index
+            )
+        ) {
             nearest = candidate
             nearestDistanceDeg = distanceDeg
         }
@@ -360,20 +310,24 @@ function findNearestUnusedCatalogStar(
     return nearest
 }
 
+// Каждая вершина эталона привязывается к ближайшей звезде каталога
+// (не дальше 0.05°). Если такой нет, в каталог добавляется
+// синтетическая звезда с координатами Hipparcos. Найденные звёзды
+// получают hip — на нём держатся необязательные линии в проверке.
 export function bindStellariumReferenceToCatalog(
     catalog: readonly CatalogStar[],
     reference: StellariumWesternReference,
 ): BoundStellariumReference {
     const augmentedCatalog = catalog.map((star) => ({ ...star }))
-    const catalogVectors = catalog.map((star, index) => ({
-        index,
-        star,
-        vector: toUnitVector(star.raDeg, star.decDeg),
-    }))
+    const declinationIndex = buildDeclinationIndex(
+        catalog.map((star, index) => ({
+            index,
+            star,
+            vector: vectorFromRaDec(star.raDeg, star.decDeg),
+        })),
+    )
     const usedCatalogStarIds = new Set<string>()
     const starIdByHip = new Map<number, string>()
-    let matchedStarCount = 0
-    let syntheticStarCount = 0
 
     for (const hip of reference.requiredHipIds) {
         const referenceStar = reference.starsByHip.get(hip)
@@ -384,7 +338,7 @@ export function bindStellariumReferenceToCatalog(
 
         const matched = findNearestUnusedCatalogStar(
             referenceStar,
-            catalogVectors,
+            declinationIndex,
             usedCatalogStarIds,
         )
 
@@ -397,7 +351,6 @@ export function bindStellariumReferenceToCatalog(
             }
             usedCatalogStarIds.add(matchedStar.id)
             starIdByHip.set(hip, matchedStar.id)
-            matchedStarCount += 1
             continue
         }
 
@@ -414,7 +367,6 @@ export function bindStellariumReferenceToCatalog(
             isAsterismVertex: true,
         })
         starIdByHip.set(hip, syntheticId)
-        syntheticStarCount += 1
     }
 
     const constellations = reference.constellations.map((constellation) => ({
@@ -432,7 +384,5 @@ export function bindStellariumReferenceToCatalog(
         catalog: augmentedCatalog,
         requiredStarIds,
         constellations,
-        matchedStarCount,
-        syntheticStarCount,
     }
 }

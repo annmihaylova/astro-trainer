@@ -7,6 +7,10 @@ import {
     projectEquatorialPosition,
 } from './astronomy'
 import {
+    parseDeclinationDeg,
+    parseRightAscensionDeg,
+} from './coordinates'
+import {
     DEFAULT_BOUNDARY_CROSSING_IDS,
     DEFAULT_REFERENCE_POINT_IDS,
 } from './exercise'
@@ -209,42 +213,6 @@ function chooseStarTaskIds(
         takeUnique(selected, targetSize, (star) => star.id),
         random,
     ).map((star) => star.id)
-}
-
-function parseRightAscensionDeg(value: string) {
-    const match = value.match(
-        /(\d+(?:\.\d+)?)\s*h\s*(\d+(?:\.\d+)?)\s*m\s*(\d+(?:\.\d+)?)\s*s/i,
-    )
-
-    if (!match) {
-        return null
-    }
-
-    const [, hours, minutes, seconds] = match
-    return 15 * (
-        Number(hours)
-        + Number(minutes) / 60
-        + Number(seconds) / 3600
-    )
-}
-
-function parseDeclinationDeg(value: string) {
-    const match = value.trim().match(
-        /^([+-])\s*(\d+(?:\.\d+)?)\s*[°º]\s*(\d+(?:\.\d+)?)\s*[′']\s*(\d+(?:\.\d+)?)\s*[″"]?$/u,
-    )
-
-    if (!match) {
-        return null
-    }
-
-    const [, sign, degrees, minutes, seconds] = match
-    const absolute = (
-        Number(degrees)
-        + Number(minutes) / 60
-        + Number(seconds) / 3600
-    )
-
-    return sign === '-' ? -absolute : absolute
 }
 
 function chooseMessierTaskNumbers(

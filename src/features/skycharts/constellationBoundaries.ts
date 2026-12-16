@@ -1,17 +1,12 @@
-import type {
-    EquatorialFieldParameters,
-    SkyChartParameters,
-    VisibleHemisphereParameters,
-} from './types'
+import { projectEquatorialPointUnclipped } from './astronomy'
+import { fetchSkyChartJson, isRecord } from './staticData'
+import { DEG_TO_RAD } from './math'
+import type { SkyChartParameters } from './types'
 
-const CONSTELLATION_BOUNDARIES_URL = (
-    'https://raw.githubusercontent.com/'
-    + 'ofrohn/d3-celestial/'
-    + '7e720a3de062059d4c5400a379146a601d9010e0/'
-    + 'data/constellations.bounds.json'
-)
+// Готовится скриптом scripts/build_skychart_reference.py из
+// зафиксированного коммита d3-celestial.
+const CONSTELLATION_BOUNDARIES_URL = '/skycharts/constellation-boundaries.json'
 
-const DEG_TO_RAD = Math.PI / 180
 const MAX_INTERPOLATION_STEP_DEG = 0.75
 const DEFAULT_VIEWPORT_SIZE = 1000
 const DEFAULT_CHART_PADDING = 28
@@ -38,129 +33,75 @@ export type ProjectedConstellationHighlight = {
     paths: readonly string[]
 }
 
-type ChartPoint = {
-    x: number
-    y: number
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null
-}
-
-function finiteNumber(value: unknown) {
-    return typeof value === 'number' && Number.isFinite(value)
-        ? value
-        : null
-}
-
-function clamp(value: number, minimum: number, maximum: number) {
-    return Math.min(maximum, Math.max(minimum, value))
-}
-
-function normalizeHours(value: number) {
-    return ((value % 24) + 24) % 24
-}
-
-function normalizeRadians(value: number) {
-    const fullTurn = 2 * Math.PI
-    return ((value % fullTurn) + fullTurn) % fullTurn
-}
-
 export function normalizeConstellationId(value: string) {
     return value.trim().toUpperCase()
 }
 
-function parseBoundaryPoint(value: unknown): EquatorialBoundaryPoint | null {
-    if (!Array.isArray(value)) {
+// Кольцо хранится плоским списком [ra0, dec0, ra1, dec1, ...].
+function parseFlatRing(value: unknown) {
+    if (
+        !Array.isArray(value)
+        || value.length < 6
+        || value.length % 2 !== 0
+        || !value.every((item) => (
+            typeof item === 'number' && Number.isFinite(item)
+        ))
+    ) {
         return null
     }
 
-    const longitudeDeg = finiteNumber(value[0])
-    const decDeg = finiteNumber(value[1])
+    const points: EquatorialBoundaryPoint[] = []
 
-    if (longitudeDeg === null || decDeg === null) {
-        return null
-    }
-
-    return {
-        raDeg: longitudeDeg,
-        decDeg: clamp(decDeg, -90, 90),
-    }
-}
-
-function parseBoundaryRing(value: unknown) {
-    if (!Array.isArray(value)) {
-        return null
-    }
-
-    const points = value
-        .map(parseBoundaryPoint)
-        .filter((point): point is EquatorialBoundaryPoint => point !== null)
-
-    if (points.length < 3) {
-        return null
+    for (let index = 0; index < value.length; index += 2) {
+        points.push({
+            raDeg: value[index] as number,
+            decDeg: value[index + 1] as number,
+        })
     }
 
     return points
 }
 
-function parseBoundaryPolygon(value: unknown) {
+function parsePolygon(value: unknown) {
     if (!Array.isArray(value)) {
         return null
     }
 
     const rings = value
-        .map(parseBoundaryRing)
+        .map(parseFlatRing)
         .filter((ring): ring is EquatorialBoundaryPoint[] => ring !== null)
 
-    if (rings.length === 0) {
-        return null
-    }
-
-    return rings
-}
-
-function parseGeometry(value: unknown): ConstellationBoundaryPolygon[] {
-    if (!isRecord(value) || typeof value.type !== 'string') {
-        return []
-    }
-
-    if (value.type === 'Polygon') {
-        const polygon = parseBoundaryPolygon(value.coordinates)
-        return polygon ? [polygon] : []
-    }
-
-    if (value.type === 'MultiPolygon' && Array.isArray(value.coordinates)) {
-        return value.coordinates
-            .map(parseBoundaryPolygon)
-            .filter((polygon): polygon is EquatorialBoundaryPoint[][] => (
-                polygon !== null
-            ))
-    }
-
-    return []
+    return rings.length > 0 ? rings : null
 }
 
 function parseConstellationBoundaries(value: unknown) {
-    if (!isRecord(value) || !Array.isArray(value.features)) {
+    if (!isRecord(value) || !Array.isArray(value.boundaries)) {
         throw new Error('В данных нет границ созвездий IAU.')
     }
 
     const boundaries: ConstellationBoundary[] = []
 
-    for (const rawFeature of value.features) {
-        if (!isRecord(rawFeature) || typeof rawFeature.id !== 'string') {
+    for (const rawBoundary of value.boundaries) {
+        if (
+            !isRecord(rawBoundary)
+            || typeof rawBoundary.iau !== 'string'
+            || !Array.isArray(rawBoundary.polygons)
+        ) {
             continue
         }
 
-        const polygons = parseGeometry(rawFeature.geometry)
+        const polygons = rawBoundary.polygons
+            .map(parsePolygon)
+            .filter((polygon): polygon is EquatorialBoundaryPoint[][] => (
+                polygon !== null
+            ))
 
         if (polygons.length === 0) {
             continue
         }
 
         boundaries.push({
-            iau: normalizeConstellationId(rawFeature.id),
+            iau: normalizeConstellationId(rawBoundary.iau),
             polygons,
         })
     }
@@ -175,19 +116,12 @@ function parseConstellationBoundaries(value: unknown) {
 export async function loadConstellationBoundaries(
     signal: AbortSignal,
 ): Promise<readonly ConstellationBoundary[]> {
-    const response = await fetch(
-        CONSTELLATION_BOUNDARIES_URL,
-        { signal },
-    )
-
-    if (!response.ok) {
-        throw new Error(
-            `Не удалось загрузить границы созвездий: ${response.status}`,
-        )
-    }
-
     return parseConstellationBoundaries(
-        await response.json() as unknown,
+        await fetchSkyChartJson(
+            CONSTELLATION_BOUNDARIES_URL,
+            signal,
+            'Не удалось загрузить границы созвездий',
+        ),
     )
 }
 
@@ -251,180 +185,6 @@ function interpolateBoundaryRing(
     return points
 }
 
-function projectVisibleHemispherePoint(
-    point: EquatorialBoundaryPoint,
-    parameters: VisibleHemisphereParameters,
-    viewportSize: number,
-    chartPadding: number,
-): ChartPoint {
-    const latitudeRad = parameters.latitudeDeg * DEG_TO_RAD
-    const siderealTimeRad = (
-        normalizeHours(parameters.siderealTimeHours)
-        * 15
-        * DEG_TO_RAD
-    )
-    const rightAscensionRad = point.raDeg * DEG_TO_RAD
-    const declinationRad = point.decDeg * DEG_TO_RAD
-    const hourAngle = Math.atan2(
-        Math.sin(siderealTimeRad - rightAscensionRad),
-        Math.cos(siderealTimeRad - rightAscensionRad),
-    )
-    const sinLatitude = Math.sin(latitudeRad)
-    const cosLatitude = Math.cos(latitudeRad)
-    const sinDeclination = Math.sin(declinationRad)
-    const cosDeclination = Math.cos(declinationRad)
-    const sinHourAngle = Math.sin(hourAngle)
-    const cosHourAngle = Math.cos(hourAngle)
-    const east = -cosDeclination * sinHourAngle
-    const north = (
-        sinDeclination * cosLatitude
-        - cosDeclination * cosHourAngle * sinLatitude
-    )
-    const up = clamp(
-        sinDeclination * sinLatitude
-        + cosDeclination * cosHourAngle * cosLatitude,
-        -1,
-        1,
-    )
-    const zenithDistanceRad = Math.acos(up)
-    const azimuthRad = normalizeRadians(Math.atan2(east, north))
-    const chartCenter = viewportSize / 2
-    const chartRadius = chartCenter - chartPadding
-    const radialDistance = (
-        zenithDistanceRad
-        / (Math.PI / 2)
-        * chartRadius
-    )
-
-    return {
-        x: chartCenter - radialDistance * Math.sin(azimuthRad),
-        y: chartCenter - radialDistance * Math.cos(azimuthRad),
-    }
-}
-
-function projectEquatorialFieldPoint(
-    point: EquatorialBoundaryPoint,
-    parameters: EquatorialFieldParameters,
-    viewportSize: number,
-    chartPadding: number,
-): ChartPoint {
-    const centerRaRad = (
-        normalizeHours(parameters.centerRaHours)
-        * 15
-        * DEG_TO_RAD
-    )
-    const centerDecRad = (
-        clamp(parameters.centerDecDeg, -90, 90)
-        * DEG_TO_RAD
-    )
-    const angularRadiusRad = (
-        clamp(parameters.angularDiameterDeg, 2, 180)
-        / 2
-        * DEG_TO_RAD
-    )
-    const rotationRad = parameters.rotationDeg * DEG_TO_RAD
-    const sinCenterRa = Math.sin(centerRaRad)
-    const cosCenterRa = Math.cos(centerRaRad)
-    const sinCenterDec = Math.sin(centerDecRad)
-    const cosCenterDec = Math.cos(centerDecRad)
-    const centerVector = {
-        x: cosCenterDec * cosCenterRa,
-        y: cosCenterDec * sinCenterRa,
-        z: sinCenterDec,
-    }
-    const eastVector = {
-        x: -sinCenterRa,
-        y: cosCenterRa,
-        z: 0,
-    }
-    const northVector = {
-        x: -sinCenterDec * cosCenterRa,
-        y: -sinCenterDec * sinCenterRa,
-        z: cosCenterDec,
-    }
-    const raRad = point.raDeg * DEG_TO_RAD
-    const decRad = point.decDeg * DEG_TO_RAD
-    const cosDec = Math.cos(decRad)
-    const pointVector = {
-        x: cosDec * Math.cos(raRad),
-        y: cosDec * Math.sin(raRad),
-        z: Math.sin(decRad),
-    }
-    const dotCenter = clamp(
-        pointVector.x * centerVector.x
-        + pointVector.y * centerVector.y
-        + pointVector.z * centerVector.z,
-        -1,
-        1,
-    )
-    const angularDistanceRad = Math.acos(dotCenter)
-    const sinDistance = Math.sin(angularDistanceRad)
-    const chartCenter = viewportSize / 2
-    const chartRadius = chartCenter - chartPadding
-    const radialDistance = (
-        angularDistanceRad
-        / angularRadiusRad
-        * chartRadius
-    )
-    let baseDx = radialDistance
-    let baseDy = 0
-
-    if (sinDistance > 1e-9) {
-        const eastComponent = (
-            pointVector.x * eastVector.x
-            + pointVector.y * eastVector.y
-            + pointVector.z * eastVector.z
-        ) / sinDistance
-        const northComponent = (
-            pointVector.x * northVector.x
-            + pointVector.y * northVector.y
-            + pointVector.z * northVector.z
-        ) / sinDistance
-
-        baseDx = -radialDistance * eastComponent
-        baseDy = -radialDistance * northComponent
-    }
-
-    const cosRotation = Math.cos(rotationRad)
-    const sinRotation = Math.sin(rotationRad)
-    const rotatedDx = (
-        baseDx * cosRotation
-        - baseDy * sinRotation
-    )
-    const rotatedDy = (
-        baseDx * sinRotation
-        + baseDy * cosRotation
-    )
-
-    return {
-        x: chartCenter + rotatedDx,
-        y: chartCenter + rotatedDy,
-    }
-}
-
-function projectBoundaryPoint(
-    point: EquatorialBoundaryPoint,
-    parameters: SkyChartParameters,
-    viewportSize: number,
-    chartPadding: number,
-) {
-    if (parameters.mode === 'visible-hemisphere') {
-        return projectVisibleHemispherePoint(
-            point,
-            parameters,
-            viewportSize,
-            chartPadding,
-        )
-    }
-
-    return projectEquatorialFieldPoint(
-        point,
-        parameters,
-        viewportSize,
-        chartPadding,
-    )
-}
-
 function numberForPath(value: number) {
     return Number(value.toFixed(2))
 }
@@ -439,8 +199,9 @@ function buildProjectedPolygonPath(
 
     for (const ring of polygon) {
         const projectedPoints = interpolateBoundaryRing(ring).map(
-            (point) => projectBoundaryPoint(
-                point,
+            (point) => projectEquatorialPointUnclipped(
+                point.raDeg,
+                point.decDeg,
                 parameters,
                 viewportSize,
                 chartPadding,

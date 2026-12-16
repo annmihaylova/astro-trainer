@@ -36,6 +36,7 @@ import {
 import {
     evaluateSkyChart,
 } from './evaluateSkyChart'
+import { clamp } from './math'
 import type {
     SkyChartEvaluation,
 } from './evaluateSkyChart'
@@ -79,18 +80,6 @@ export type SkyChartExerciseEvaluationResult = {
         SkyChartMarkerEvaluationStatus
     >>
     asterismEvaluation: SkyChartEvaluation | null
-}
-
-
-function clamp(
-    value: number,
-    minimum: number,
-    maximum: number,
-) {
-    return Math.min(
-        maximum,
-        Math.max(minimum, value),
-    )
 }
 
 
@@ -203,16 +192,6 @@ function circularHourDifference(
     )
 
     return Math.min(raw, 24 - raw)
-}
-
-
-// Пустые ответы больше НЕ превращаются в "нет на карте".
-// Функция сохранена с прежним именем, чтобы SkyChartsPage
-// не пришлось переписывать.
-export function finalizeSkyChartSessionAnswers(
-    session: SkyChartSessionState,
-) {
-    return session
 }
 
 

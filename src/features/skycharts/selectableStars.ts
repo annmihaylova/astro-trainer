@@ -1,4 +1,5 @@
 import { stars as namedStarDeck } from '../../data/stars'
+import { distanceSquared } from './math'
 import type {
     CatalogStar,
     ProjectedStar,
@@ -114,16 +115,6 @@ function catalogDesignationKey(name: string | null) {
     ].join(':')
 }
 
-function squaredDistance(
-    firstStar: ProjectedStar,
-    secondStar: ProjectedStar,
-) {
-    return (
-        (firstStar.x - secondStar.x) ** 2
-        + (firstStar.y - secondStar.y) ** 2
-    )
-}
-
 function targetSelectableCount(visibleStarCount: number) {
     return Math.min(
         MAXIMUM_SELECTABLE_COUNT,
@@ -231,7 +222,7 @@ export function chooseSelectableStars(
             for (const selectedStar of selectedStars) {
                 minimumDistanceSquared = Math.min(
                     minimumDistanceSquared,
-                    squaredDistance(candidate, selectedStar),
+                    distanceSquared(candidate, selectedStar),
                 )
             }
 
