@@ -623,6 +623,26 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         "note": "Для круговой орбиты e=0."
     },
     {
+        "id": "reduced-mass",
+        "category": "Небесная механика",
+        "level": "rare",
+        "title": "Приведённая масса",
+        "formulas": [
+            {
+                "tex": "\\mu=\\frac{m_1m_2}{m_1+m_2}"
+            },
+            {
+                "label": "Энергия и момент относительного движения",
+                "tex": "E=\\frac{\\mu v^2}{2}-\\frac{Gm_1m_2}{r},\\qquad L=\\mu rv_\\perp"
+            },
+            {
+                "label": "Постоянная Ридберга для ядра массы M",
+                "tex": "R_M=\\frac{R_\\infty}{1+m_e/M}"
+            }
+        ],
+        "note": "Задача двух тел сводится к движению одного тела массы μ вокруг неподвижного центра; v и r — относительные."
+    },
+    {
         "id": "sphere-of-influence",
         "category": "Небесная механика",
         "level": "rare",
@@ -1393,6 +1413,31 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "eclipse-limit",
+        "category": "Небесная сфера и время",
+        "level": "rare",
+        "title": "Затменные пределы",
+        "formulas": [
+            {
+                "label": "Солнечное затмение (геоцентрически)",
+                "tex": "|\\beta|<\\rho_\\odot+\\rho_{\\rm M}+p_{\\rm M}-p_\\odot"
+            },
+            {
+                "label": "Радиус земной тени на расстоянии Луны",
+                "tex": "\\rho_{\\rm sh}\\simeq p_{\\rm M}+p_\\odot-\\rho_\\odot"
+            },
+            {
+                "label": "Лунное затмение",
+                "tex": "|\\beta|<\\rho_{\\rm M}+\\rho_{\\rm sh}"
+            },
+            {
+                "label": "Расстояние от узла",
+                "tex": "\\sin\\beta=\\sin i\\,\\sin u\\ \\Rightarrow\\ u_{\\lim}\\simeq\\frac{\\beta_{\\lim}}{\\sin i}"
+            }
+        ],
+        "note": "β — эклиптическая широта Луны в новолуние/полнолуние, ρ — угловые радиусы, p — горизонтальные параллаксы, i ≈ 5.15°. Пределы: солнечные ≈ 15.4°–18.5°, лунные ≈ 9.5°–12.2° от узла."
+    },
+    {
         "id": "obliquity-declination",
         "category": "Небесная сфера и время",
         "level": "rare",
@@ -1635,6 +1680,27 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             }
         ],
         "note": "Точный коэффициент порядка единицы зависит от модели внутренней структуры."
+    },
+    {
+        "id": "limb-darkening",
+        "category": "Фотометрия и звёзды",
+        "level": "rare",
+        "title": "Потемнение к краю диска",
+        "formulas": [
+            {
+                "label": "Линейный закон",
+                "tex": "I(\\mu)=I(1)\\,[1-u(1-\\mu)],\\qquad \\mu=\\cos\\theta"
+            },
+            {
+                "label": "Точка на диске на расстоянии r от центра",
+                "tex": "\\mu=\\sqrt{1-\\left(\\frac{r}{R}\\right)^2}"
+            },
+            {
+                "label": "Средняя яркость диска",
+                "tex": "\\frac{\\bar I}{I(1)}=1-\\frac{u}{3}"
+            }
+        ],
+        "note": "θ — угол между лучом зрения и нормалью к поверхности. Для Солнца в видимом свете u ≈ 0.6."
     },
     {
         "id": "eddington",
@@ -2349,6 +2415,18 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             }
         ],
         "note": "v_r>0 — удаление. Годится при z≲0.1; для больших скоростей — redshift-beta / rel-doppler."
+    },
+    {
+        "id": "doppler-sound",
+        "category": "Оптика и наблюдения",
+        "level": "rare",
+        "title": "Эффект Доплера для звука",
+        "formulas": [
+            {
+                "tex": "\\nu=\\nu_0\\,\\frac{c_s+v_{\\rm obs}}{c_s-v_{\\rm src}}"
+            }
+        ],
+        "note": "c_s — скорость звука в среде; скорости отсчитываются относительно среды и положительны, когда наблюдатель и источник движутся навстречу друг другу."
     },
     {
         "id": "interferometer-resolution",
@@ -4638,6 +4716,23 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         ]
     },
     {
+        "id": "pulsar-dispersion",
+        "category": "Газ, излучение и плазма",
+        "level": "rare",
+        "title": "Мера дисперсии пульсара",
+        "formulas": [
+            {
+                "label": "Мера дисперсии",
+                "tex": "DM=\\int_0^d n_e\\,dl\\simeq\\langle n_e\\rangle\\,d"
+            },
+            {
+                "label": "Задержка между частотами ν₁ < ν₂",
+                "tex": "\\Delta t\\simeq4.15\\ {\\rm ms}\\cdot DM\\left[\\left(\\frac{1\\ {\\rm GHz}}{\\nu_1}\\right)^2-\\left(\\frac{1\\ {\\rm GHz}}{\\nu_2}\\right)^2\\right]"
+            }
+        ],
+        "note": "DM в пк/см³. Низкие частоты приходят позже: задержка ∝ DM/ν²."
+    },
+    {
         "id": "fundamental-plane",
         "category": "Галактики и космология",
         "level": "rare",
@@ -4648,6 +4743,42 @@ export const blitzFormulas: readonly BlitzFormula[] = [
             }
         ],
         "note": "Эмпирическая калибровка в форме, использованной в OWAO."
+    },
+    {
+        "id": "specific-sfr",
+        "category": "Галактики и космология",
+        "level": "rare",
+        "title": "Удельный темп звездообразования",
+        "formulas": [
+            {
+                "tex": "{\\rm sSFR}=\\frac{\\rm SFR}{M_*}"
+            },
+            {
+                "label": "В логарифмах",
+                "tex": "\\log_{10}{\\rm sSFR}=\\log_{10}{\\rm SFR}-\\log_{10}M_*"
+            },
+            {
+                "label": "Время набора звёздной массы",
+                "tex": "t\\sim\\frac{M_*}{\\rm SFR}=\\frac{1}{\\rm sSFR}"
+            }
+        ]
+    },
+    {
+        "id": "primordial-helium",
+        "category": "Галактики и космология",
+        "level": "rare",
+        "title": "Первичный гелий",
+        "formulas": [
+            {
+                "label": "Отношение n/p при закалке",
+                "tex": "\\frac{n}{p}=e^{-\\Delta mc^2/kT},\\qquad \\Delta mc^2=1.29\\ {\\rm MeV}"
+            },
+            {
+                "label": "Массовая доля гелия",
+                "tex": "Y_p=\\frac{2(n/p)}{1+n/p}\\simeq0.25\\quad\\left(\\frac{n}{p}\\simeq\\frac17\\right)"
+            }
+        ],
+        "note": "Почти все нейтроны к началу нуклеосинтеза оказываются в ядрах ⁴He."
     },
     {
         "id": "stellar-imf",
