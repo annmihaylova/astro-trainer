@@ -37,18 +37,13 @@ function AsterismPanel({
 }: AsterismPanelProps) {
     return (
         <div className="skychart-drawing-panel">
-            <div>
-                <span className="skychart-drawing-label">
-                    Линии созвездий
-                </span>
-                <strong>
-                    {eraseMode
-                        ? 'Нажмите на линию, чтобы стереть её'
-                        : hasSelectedStar
-                            ? 'Выберите следующую звезду'
-                            : 'Выберите первую звезду'}
-                </strong>
-            </div>
+            <strong>
+                {eraseMode
+                    ? 'Нажмите на линию, чтобы стереть её'
+                    : hasSelectedStar
+                        ? 'Выберите следующую звезду'
+                        : 'Выберите первую звезду'}
+            </strong>
 
             <ToolSwitch
                 eraseMode={eraseMode}
@@ -71,6 +66,7 @@ function AsterismPanel({
             <div className="skychart-drawing-actions">
                 <button
                     type="button"
+                    className="btn"
                     onClick={onUndo}
                     disabled={lineCount === 0}
                 >
@@ -78,6 +74,7 @@ function AsterismPanel({
                 </button>
                 <button
                     type="button"
+                    className="btn"
                     onClick={onFinishChain}
                     disabled={!hasSelectedStar}
                 >
@@ -85,6 +82,7 @@ function AsterismPanel({
                 </button>
                 <button
                     type="button"
+                    className="btn"
                     onClick={onReset}
                     disabled={lineCount === 0 && !hasSelectedStar}
                 >
@@ -92,7 +90,7 @@ function AsterismPanel({
                 </button>
                 <button
                     type="button"
-                    className="skychart-check-button"
+                    className="btn skychart-check-button"
                     onClick={onCheck}
                     disabled={!canCheck}
                     title="После проверки линии нельзя будет изменить"

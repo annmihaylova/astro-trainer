@@ -57,11 +57,11 @@ function FlashcardTrainer({
                             <span aria-hidden="true">
                                 ←
                             </span>
-                            Не знаю
+                            не знаю
                         </span>
 
                         <span className="flashcard-instruction-action">
-                            Знаю
+                            знаю
                             <span aria-hidden="true">
                                 →
                             </span>
@@ -70,20 +70,18 @@ function FlashcardTrainer({
                 ) : (
                     <>
                         <span className="flashcard-instruction-main">
-                            Клик по карточке или
-                            {' '}
                             <kbd>Пробел</kbd>
-                            {' '}— показать ответ
+                            {' '}или клик — показать ответ
                         </span>
 
                         <span className="flashcard-instruction-action">
                             <kbd>←</kbd>
-                            Не знаю
+                            не знаю
                         </span>
 
                         <span className="flashcard-instruction-action">
                             <kbd>→</kbd>
-                            Знаю
+                            знаю
                         </span>
                     </>
                 )}

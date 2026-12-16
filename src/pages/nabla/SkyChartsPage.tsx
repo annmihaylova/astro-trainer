@@ -891,7 +891,8 @@ function SkyChartsPage() {
                 <aside className="skychart-controls">
                     <button
                         type="button"
-                        className="skychart-generator-toggle"
+                        className="btn skychart-generator-toggle"
+                        aria-expanded={generatorOpen}
                         onClick={() => setGeneratorOpen((open) => !open)}
                     >
                         {generatorOpen

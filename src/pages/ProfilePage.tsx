@@ -3,7 +3,6 @@ import {
     useMemo,
     useState,
 } from 'react'
-import { Link } from 'react-router'
 
 import {
     getBlitzProgress,
@@ -285,15 +284,8 @@ function ProfilePage() {
 
 
     return (
-        <main className="profile-page">
+        <main className="page profile-page">
             <section className="profile-card">
-                <Link
-                    className="profile-home-link"
-                    to="/"
-                >
-                    ← На главную
-                </Link>
-
                 <div className="profile-heading">
                     <p className="profile-kicker">
                         Личный кабинет

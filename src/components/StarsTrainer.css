@@ -1,153 +1,126 @@
 .stars-trainer {
     display: grid;
-    gap: 18px;
+    gap: var(--space-4);
 }
 
+/* Выбор режима: основные звёзды или вся колода. */
 .stars-mode-picker {
     display: grid;
     grid-template-columns: minmax(220px, 0.65fr) minmax(0, 1.35fr);
-    gap: 18px;
-    padding: 20px;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-5);
     align-items: center;
     border: 1px solid var(--border);
-    border-radius: 22px;
-    background:
-        linear-gradient(
-            135deg,
-            rgba(169, 140, 255, 0.1),
-            transparent 56%
-        ),
-        rgba(255, 255, 255, 0.025);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
 }
 
 .stars-mode-copy h3 {
-    margin: 8px 0 0;
+    margin: var(--space-1) 0 0;
     color: var(--text);
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -0.025em;
+    font-size: var(--text-xl);
+    font-weight: 600;
 }
 
 .stars-mode-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .stars-mode-option {
     display: grid;
-    min-height: 82px;
-    padding: 16px 18px;
-    gap: 5px;
-    color: var(--muted);
+    min-height: 64px;
+    padding: var(--space-3) var(--space-4);
+    gap: 2px;
+    align-content: center;
+    color: var(--text-muted);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    background: rgba(5, 8, 17, 0.42);
+    border-radius: var(--radius);
+    background: transparent;
     cursor: pointer;
     font: inherit;
     text-align: left;
     transition:
-        color 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease,
-        transform 180ms ease;
+        color 120ms ease,
+        border-color 120ms ease,
+        background-color 120ms ease;
 }
 
 .stars-mode-option:hover {
     color: var(--text);
-    border-color: rgba(197, 184, 255, 0.42);
-    transform: translateY(-1px);
+    border-color: var(--border-strong);
 }
 
-.stars-mode-option--active {
+.stars-mode-option:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.stars-mode-option--active,
+.stars-mode-option--active:hover {
     color: var(--text);
-    border-color: rgba(197, 184, 255, 0.6);
-    background: rgba(169, 140, 255, 0.12);
-    box-shadow: inset 0 0 0 1px rgba(197, 184, 255, 0.08);
+    border-color: var(--accent);
+    background: var(--accent-soft);
 }
 
 .stars-mode-option strong {
-    font-size: 14px;
+    font-size: var(--text-base);
+    font-weight: 600;
 }
 
 .stars-mode-option span {
-    font-size: 11px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
     line-height: 1.45;
 }
 
+/* Статистика и действия над колодой. */
 .stars-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    align-items: stretch;
+    gap: var(--space-3) var(--space-6);
+    align-items: center;
 }
 
 .stars-stat {
     display: grid;
-    min-width: 135px;
-    padding: 14px 16px;
-    gap: 4px;
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    background: rgba(255, 255, 255, 0.025);
+    gap: 2px;
 }
 
 .stars-stat span {
-    color: var(--muted);
-    font-size: 11px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
 .stars-stat strong {
     color: var(--text);
-    font-size: 18px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 
 .stars-toolbar-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     margin-left: auto;
     align-items: center;
 }
 
-.stars-toolbar-actions button {
-    padding: 10px 12px;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: transparent;
-    cursor: pointer;
-    font-size: 12px;
-    transition:
-        color 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease;
-}
-
-.stars-toolbar-actions button:hover {
-    color: var(--text);
-    border-color: rgba(197, 184, 255, 0.45);
-    background: rgba(255, 255, 255, 0.04);
-}
-
+/* Карточка. */
 .stars-study-card,
 .stars-complete {
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 28px;
-    background:
-        linear-gradient(
-            145deg,
-            rgba(169, 140, 255, 0.1),
-            transparent 46%
-        ),
-        var(--surface);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
 }
 
 .stars-question,
 .stars-complete {
     display: flex;
     min-height: 540px;
-    padding: 48px 30px;
+    padding: var(--space-7) var(--space-6);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -156,45 +129,46 @@
 
 .stars-card-kicker {
     margin: 0;
-    color: var(--primary-light);
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 400;
 }
 
 .stars-question h3,
 .stars-answer-header h3,
 .stars-complete h3 {
-    margin: 18px 0;
+    margin: var(--space-4) 0;
     color: var(--text);
-    font-size: clamp(42px, 7vw, 82px);
-    font-weight: 620;
-    line-height: 0.98;
-    letter-spacing: -0.055em;
+    font-size: clamp(34px, 5.5vw, 56px);
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.stars-complete h3 {
+    font-size: clamp(26px, 4vw, 36px);
 }
 
 .stars-question-hint,
 .stars-question-title,
 .stars-complete > p:not(.stars-card-kicker) {
     max-width: 620px;
-    margin: 0 0 34px;
-    color: var(--muted);
-    font-size: 16px;
-    line-height: 1.7;
+    margin: 0 0 var(--space-6);
+    color: var(--text-muted);
+    font-size: var(--text-base);
+    line-height: 1.6;
 }
 
 .stars-position-prompt {
     display: grid;
     width: min(100%, 760px);
-    margin: 20px 0 32px;
-    gap: 12px;
+    margin: var(--space-4) 0 var(--space-6);
+    gap: var(--space-3);
 }
 
 .stars-position-prompt strong {
     color: var(--text);
-    font-size: clamp(28px, 4vw, 44px);
-    font-weight: 620;
+    font-size: clamp(24px, 3.5vw, 36px);
+    font-weight: 600;
 }
 
 /*
@@ -208,92 +182,67 @@
     max-height: 590px;
     aspect-ratio: 6 / 5;
     border: 1px solid var(--border);
-    border-radius: 18px;
-    background: #050811;
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
     object-fit: contain;
 }
 
-.stars-button {
-    display: inline-flex;
-    min-height: 50px;
-    padding: 0 23px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    cursor: pointer;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    transition:
-        transform 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease,
-        box-shadow 180ms ease;
-}
-
-.stars-button:hover {
-    transform: translateY(-2px);
-}
-
+/*
+ * Внешний вид кнопок задают общие
+ * классы .btn из index.css.
+ */
 .stars-button--primary {
-    color: #080b13;
-    background: linear-gradient(120deg, #ffffff, #bfb0ff);
-    box-shadow: 0 14px 45px rgba(154, 124, 255, 0.2);
-}
-
-.stars-button--secondary {
-    color: var(--text);
-    border-color: var(--border);
-    background: rgba(255, 255, 255, 0.035);
+    min-height: 44px;
+    padding-inline: var(--space-5);
+    font-size: var(--text-base);
 }
 
 .stars-complete-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: var(--space-2);
     justify-content: center;
 }
 
 .stars-answer {
-    padding: 30px;
+    padding: var(--space-6);
 }
 
 .stars-answer-header {
     display: flex;
-    gap: 20px;
-    padding-bottom: 25px;
+    gap: var(--space-4);
+    padding-bottom: var(--space-5);
     align-items: flex-end;
     justify-content: space-between;
     border-bottom: 1px solid var(--border);
 }
 
 .stars-answer-header h3 {
-    margin-bottom: 0;
-    font-size: clamp(38px, 6vw, 68px);
+    margin: var(--space-1) 0 0;
+    font-size: clamp(30px, 4.5vw, 44px);
 }
 
 .stars-group-badge {
-    padding: 8px 12px;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.03);
-    font-size: 11px;
-    font-weight: 700;
+    padding: 2px var(--space-3);
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .stars-group-badge--main {
-    color: #e8e0ff;
-    border-color: rgba(197, 184, 255, 0.38);
-    background: rgba(169, 140, 255, 0.1);
+    color: var(--text);
+    border-color: var(--accent);
+    background: var(--accent-soft);
 }
 
 .stars-answer-content {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
-    gap: 22px;
-    padding-block: 24px;
+    gap: var(--space-5);
+    padding-block: var(--space-5);
 }
 
 .stars-image-panel {
@@ -301,15 +250,12 @@
     min-width: 0;
     margin: 0;
     align-content: start;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .stars-image-panel figcaption {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
 .stars-image-panel img {
@@ -318,77 +264,77 @@
     max-height: 650px;
     aspect-ratio: 6 / 5;
     border: 1px solid var(--border);
-    border-radius: 18px;
-    background: #050811;
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
     object-fit: contain;
 }
 
 .stars-details {
     display: grid;
     align-content: start;
-    margin: 21px 0 0;
+    margin: var(--space-5) 0 0;
     border-top: 1px solid var(--border);
 }
 
 .stars-details > div {
     display: grid;
     grid-template-columns: minmax(120px, 1fr) minmax(0, 1.15fr);
-    gap: 18px;
-    padding: 18px 0;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
     border-bottom: 1px solid var(--border);
 }
 
 .stars-details dt {
-    color: var(--muted);
-    font-size: 13px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
 .stars-details dd {
     margin: 0;
     color: var(--text);
-    font-size: 14px;
-    font-weight: 650;
+    font-size: var(--text-base);
+    font-weight: 500;
     text-align: right;
 }
 
+/* «Не знаю» / «Знаю». */
 .stars-answer-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding-top: 24px;
+    gap: var(--space-3);
+    padding-top: var(--space-5);
     border-top: 1px solid var(--border);
 }
 
 .stars-answer-actions .stars-button {
-    min-height: 72px;
+    width: 100%;
+    min-height: 44px;
+    padding-block: var(--space-2);
     flex-direction: column;
-    gap: 4px;
-    border-radius: 18px;
+    gap: 2px;
+    font-size: var(--text-base);
 }
 
 .stars-answer-actions .stars-button span {
-    font-size: 10px;
-    font-weight: 500;
-    opacity: 0.72;
-}
-
-.stars-button--wrong {
-    color: #ffd3d8;
-    border-color: rgba(255, 116, 132, 0.28);
-    background: rgba(255, 116, 132, 0.08);
-}
-
-.stars-button--correct {
-    color: #c7ffe0;
-    border-color: rgba(116, 225, 165, 0.28);
-    background: rgba(116, 225, 165, 0.08);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    opacity: 0.85;
 }
 
 .stars-source-note {
     margin: 0;
-    color: var(--muted);
-    font-size: 11px;
+    color: var(--text-faint);
+    font-size: var(--text-xs);
     line-height: 1.6;
+}
+
+.stars-source-note--error {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius);
+    background: var(--danger-soft);
+    color: var(--danger-text);
+    font-size: var(--text-sm);
 }
 
 @media (max-width: 980px) {
@@ -403,8 +349,7 @@
 }
 
 @media (max-width: 760px) {
-    .stars-mode-options,
-    .stars-answer-actions {
+    .stars-mode-options {
         grid-template-columns: 1fr;
     }
 
@@ -425,27 +370,22 @@
 
 @media (max-width: 520px) {
     .stars-mode-picker {
-        padding: 16px;
-    }
-
-    .stars-stat {
-        min-width: calc(50% - 6px);
-        flex: 1 1 calc(50% - 6px);
+        padding: var(--space-4);
     }
 
     .stars-question,
     .stars-complete {
         min-height: 480px;
-        padding-inline: 20px;
+        padding-inline: var(--space-5);
     }
 
     .stars-answer {
-        padding: 22px;
+        padding: var(--space-5);
     }
 
     .stars-details > div {
         grid-template-columns: 1fr;
-        gap: 7px;
+        gap: var(--space-1);
     }
 
     .stars-details dd {

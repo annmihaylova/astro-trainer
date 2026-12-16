@@ -9,33 +9,29 @@ type SectionPlaceholderPageProps = {
 
 function SectionPlaceholderPage({
     title,
+    description,
 }: SectionPlaceholderPageProps) {
     return (
-        <div className="simple-page">
-            <header className="simple-page-header">
-                <Link className="brand" to="/">
-                    <span
-                        aria-hidden="true"
-                        className="brand-mark"
-                    >
-                        ✦
-                    </span>
-
-                    <span>Astro Trainer</span>
-                </Link>
-            </header>
-
-            <main className="simple-page-content">
+        <main className="page">
+            <div className="placeholder">
                 <h1>{title}</h1>
 
+                <p className="page-lead">
+                    {description}
+                </p>
+
+                <p className="page-lead">
+                    Раздел пока в работе.
+                </p>
+
                 <Link
-                    className="button button-secondary"
+                    className="btn"
                     to="/"
                 >
-                    ← Вернуться на главную
+                    На главную
                 </Link>
-            </main>
-        </div>
+            </div>
+        </main>
     )
 }
 

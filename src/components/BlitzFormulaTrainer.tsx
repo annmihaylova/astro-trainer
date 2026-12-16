@@ -702,7 +702,7 @@ function BlitzFormulaTrainer() {
             </div>
 
             <button
-                className="blitz-button blitz-button--primary blitz-start-selection"
+                className="btn btn--primary blitz-button blitz-button--primary blitz-start-selection"
                 disabled={
                     selectedCategories.length === 0
                 }
@@ -754,7 +754,7 @@ function BlitzFormulaTrainer() {
                     </p>
 
                     <button
-                        className="blitz-button blitz-button--primary"
+                        className="btn blitz-button"
                         onClick={() => {
                             window.location.reload()
                         }}
@@ -806,7 +806,7 @@ function BlitzFormulaTrainer() {
                     </p>
 
                     <button
-                        className="blitz-button blitz-button--primary"
+                        className="btn btn--primary blitz-button blitz-button--primary"
                         onClick={restartDeck}
                         type="button"
                     >
@@ -846,6 +846,7 @@ function BlitzFormulaTrainer() {
 
                 <div className="blitz-toolbar-actions">
                     <button
+                        className="btn"
                         onClick={
                             reshuffleRemaining
                         }
@@ -855,6 +856,7 @@ function BlitzFormulaTrainer() {
                     </button>
 
                     <button
+                        className="btn"
                         onClick={restartDeck}
                         type="button"
                     >
@@ -866,9 +868,24 @@ function BlitzFormulaTrainer() {
             {saveErrorNotice}
 
             <p className="blitz-instructions">
-                Клик или пробел — показать формулу.
-                На обратной стороне: ← не знаю,
-                → знаю. На телефоне можно свайпать.
+                <span>
+                    <kbd>Пробел</kbd>
+                    {' '}или клик — показать формулу
+                </span>
+
+                <span>
+                    <kbd>←</kbd>
+                    не знаю
+                </span>
+
+                <span>
+                    <kbd>→</kbd>
+                    знаю
+                </span>
+
+                <span>
+                    на телефоне — свайп
+                </span>
             </p>
 
             <article
@@ -897,7 +914,7 @@ function BlitzFormulaTrainer() {
                         ) : null}
 
                         <button
-                            className="blitz-button blitz-button--primary"
+                            className="btn btn--primary blitz-button blitz-button--primary"
                             onClick={controls.reveal}
                             type="button"
                         >
@@ -950,7 +967,7 @@ function BlitzFormulaTrainer() {
 
                         <div className="blitz-answer-actions">
                             <button
-                                className="blitz-button blitz-button--wrong"
+                                className="btn btn--danger blitz-button blitz-button--wrong"
                                 onClick={() => {
                                     controls.answer(false)
                                 }}
@@ -960,7 +977,7 @@ function BlitzFormulaTrainer() {
                             </button>
 
                             <button
-                                className="blitz-button blitz-button--correct"
+                                className="btn btn--success blitz-button blitz-button--correct"
                                 onClick={() => {
                                     controls.answer(true)
                                 }}

@@ -794,6 +794,7 @@ function MessierTrainer() {
 
                 <button
                     className="
+                        btn
                         messier-button
                         messier-button--secondary
                     "
@@ -836,6 +837,7 @@ function MessierTrainer() {
 
                 <button
                     className="
+                        btn
                         messier-button
                         messier-button--secondary
                     "
@@ -904,6 +906,7 @@ function MessierTrainer() {
 
                 <div className="messier-toolbar-actions">
                     <button
+                        className="btn"
                         onClick={
                             reshuffleRemainingObjects
                         }
@@ -913,6 +916,7 @@ function MessierTrainer() {
                     </button>
 
                     <button
+                        className="btn btn--danger"
                         onClick={
                             resetProgress
                         }
@@ -933,7 +937,7 @@ function MessierTrainer() {
             </p>
 
             {saveError ? (
-                <p className="messier-training-note">
+                <p className="messier-training-note messier-training-note--error">
                     Ошибка сохранения: {saveError}
                 </p>
             ) : null}
@@ -1004,6 +1008,8 @@ function MessierTrainer() {
 
                         <button
                             className="
+                                btn
+                                btn--primary
                                 messier-button
                                 messier-button--primary
                             "
@@ -1126,6 +1132,8 @@ function MessierTrainer() {
                         <div className="messier-answer-actions">
                             <button
                                 className="
+                                    btn
+                                    btn--danger
                                     messier-button
                                     messier-button--wrong
                                 "
@@ -1146,6 +1154,8 @@ function MessierTrainer() {
 
                             <button
                                 className="
+                                    btn
+                                    btn--success
                                     messier-button
                                     messier-button--correct
                                 "

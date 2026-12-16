@@ -25,7 +25,7 @@ function ExerciseResults({
             {checked ? (
                 <button
                     type="button"
-                    className="button button-secondary"
+                    className="btn"
                     onClick={onOpenGenerator}
                     disabled={generatorOpen}
                 >
@@ -34,7 +34,7 @@ function ExerciseResults({
             ) : (
                 <button
                     type="button"
-                    className="button button-primary"
+                    className="btn btn--primary"
                     onClick={onCheckAll}
                     disabled={!canCheck}
                     title="После проверки ответы нельзя будет изменить"
@@ -45,14 +45,22 @@ function ExerciseResults({
 
             {evaluation && (
                 <div className="skychart-global-result">
-                    <strong>
-                        Общий результат: {' '}
-                        {evaluation.scorePercent}%
-                    </strong>
+                    <div className="skychart-global-result-summary">
+                        <span>Общий результат</span>
+                        <strong>{evaluation.scorePercent}%</strong>
+                    </div>
 
                     {evaluation.tasks.map((taskEvaluation) => (
                         <div
-                            className="skychart-global-result-row"
+                            className={[
+                                'skychart-global-result-row',
+                                taskEvaluation.scorePercent === 100
+                                    ? 'skychart-global-result-row--correct'
+                                    : '',
+                                taskEvaluation.scorePercent === 0
+                                    ? 'skychart-global-result-row--incorrect'
+                                    : '',
+                            ].filter(Boolean).join(' ')}
                             key={taskEvaluation.taskId}
                         >
                             <div>

@@ -1,59 +1,51 @@
+import {
+    BookOpen,
+    Code,
+    Telescope,
+    Zap,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
-import './HomePage.css'
+
+type HomeSection = {
+    // Ключ раздела: задаёт цвет значка
+    // (переменные --section-* в index.css).
+    key: 'nabla' | 'blitz' | 'practice' | 'theory'
+    icon: LucideIcon
+    title: string
+    subtitle: string
+    description: string
+    path: string
+    isReady: boolean
+    topics: readonly {
+        title: string
+        path: string
+    }[]
+}
 
 
-const trainingSections = [
+/*
+ * Разделы в порядке готовности: сначала те,
+ * где уже есть тренажёры.
+ */
+const homeSections: readonly HomeSection[] = [
     {
-        title: 'Теоретический тур',
+        key: 'nabla',
+        icon: Telescope,
+        title: 'Набла',
+        subtitle: 'наблюдательный тур',
         description:
-            'Сложная теория, решения старых квалов и материалы для повторения.',
-        path: '/theory',
-        topics: [
-            {
-                title: 'Астрономический дивертисмент',
-                path: '/theory',
-            },
-            {
-                title: 'Краткие конспекты сложных тем',
-                path: '/theory',
-            },
-            {
-                title: 'Подборки по темам',
-                path: '/theory',
-            },
-        ],
-        theme: 'green',
-    },
-    {
-        title: 'Практический тур',
-        description:
-            'Разбор практических заданий и краткий справочник по библиотекам, которые постоянно используются на турах.',
-        path: '/practice',
-        topics: [
-            {
-                title: 'Краткий справочник по Python',
-                path: '/practice',
-            },
-            {
-                title: 'Решения практических туров предыдущих годов',
-                path: '/practice',
-            },
-        ],
-        theme: 'orange',
-    },
-    {
-        title: 'Наблюдательный тур',
-        description:
-            'Ускоренная подготовка к наблюдательному туру: объекты, звёзды, координаты и работа с картой неба.',
+            'Объекты Мессье, звёзды, скайчарты и теория по работе с картой неба.',
         path: '/nabla',
+        isReady: true,
         topics: [
             {
-                title: 'Объекты Мессье',
+                title: 'Мессье',
                 path: '/nabla/messier',
             },
             {
-                title: 'Основные звёзды',
+                title: 'Звёзды',
                 path: '/nabla/stars',
             },
             {
@@ -61,172 +53,149 @@ const trainingSections = [
                 path: '/nabla/skycharts',
             },
             {
-                title: 'Теоретическая часть',
+                title: 'Теория',
                 path: '/nabla/theory',
             },
         ],
-        theme: 'violet',
     },
     {
+        key: 'blitz',
+        icon: Zap,
         title: 'Блиц',
+        subtitle: 'быстрое повторение',
         description:
-            'Карточки для быстрого повторения формул и прокачки мат аппарата перед отбором.',
+            'Карточки со всеми формулами, которые встречаются в задачах блица.',
         path: '/blitz',
+        isReady: true,
         topics: [
             {
                 title: 'Формулы',
                 path: '/blitz',
             },
             {
-                title: 'Теоретическая часть',
+                title: 'Теория',
                 path: '/blitz/theory',
             },
         ],
-        theme: 'blue',
     },
-] as const
+    {
+        key: 'practice',
+        icon: Code,
+        title: 'Праки',
+        subtitle: 'практический тур',
+        description:
+            'Решения прошлых практических туров и шпаргалка по Python, Astropy и SciPy.',
+        path: '/practice',
+        isReady: false,
+        topics: [
+            {
+                title: 'Справочник по Python',
+                path: '/practice',
+            },
+            {
+                title: 'Решения прошлых туров',
+                path: '/practice',
+            },
+        ],
+    },
+    {
+        key: 'theory',
+        icon: BookOpen,
+        title: 'Теорка',
+        subtitle: 'теоретический тур',
+        description:
+            'Астрофизический дивертисмент, конспекты сложных тем и подборки задач.',
+        path: '/theory',
+        isReady: false,
+        topics: [
+            {
+                title: 'Дивертисмент',
+                path: '/theory',
+            },
+            {
+                title: 'Конспекты',
+                path: '/theory',
+            },
+        ],
+    },
+]
 
 
 function HomePage() {
     return (
-        <div className="app-shell" id="top">
-            <header className="site-header">
-                <a className="brand" href="#top">
-                    <span
-                        aria-hidden="true"
-                        className="brand-mark"
-                    >
-                        ✦
-                    </span>
+        <main className="page">
+            <header className="page-header">
+                <h1>Подготовка к отборам</h1>
 
-                    <span>Astro Trainer</span>
-                </a>
-
-                <nav
-                    aria-label="Основная навигация"
-                    className="main-navigation"
-                >
-                    <a href="#sections">
-                        Разделы
-                    </a>
-                </nav>
+                <p className="page-lead">
+                    Тренажёры и материалы для повторения
+                    перед отборами на международную олимпиаду
+                    по астрономии и астрофизике.
+                </p>
             </header>
 
-            <main>
-                <section className="hero">
-                    <div className="hero-content">
-                        <p className="eyebrow">
-                            Подготовка к отборам на международные олимпиады по
-                            астрономии и астрофизике
-                        </p>
-
-                        <h1>Astro Trainer</h1>
-
-                        <p className="hero-description">
-                            Сайт для подготовки и быстрого повторения перед
-                            отборами.
-                        </p>
-
-                        <div className="hero-actions">
-                            <a
-                                className="button button-primary"
-                                href="#sections"
-                            >
-                                Начать подготовку
-                            </a>
-                        </div>
-                    </div>
-                </section>
-
-                <section
-                    className="sections-block"
-                    id="sections"
-                >
-                    <div className="section-heading">
-                        <div>
-                            <p className="section-kicker">
-                                Четыре направления
-                            </p>
-
-                            <h2>
-                                Материалы для подготовки
-                            </h2>
-                        </div>
-
-                        <p>
-                            Каждый раздел отвечает за определённый тур отбора и
-                            содержит материалы для подготовки и повторения.
-                        </p>
-                    </div>
-
-                    <div className="cards-grid">
-                        {trainingSections.map(
-                            (section) => (
-                                <article
-                                    className={
-                                        'training-card '
-                                        + `training-card--${section.theme}`
-                                    }
-                                    key={section.path}
-                                >
-                                    <h3>{section.title}</h3>
-
-                                    <p className="card-description">
-                                        {section.description}
-                                    </p>
-
-                                    <ul className="topics-list">
-                                        {section.topics.map(
-                                            (topic) => (
-                                                <li
-                                                    key={
-                                                        topic.path
-                                                        + topic.title
-                                                    }
-                                                >
-                                                    <Link to={topic.path}>
-                                                        {topic.title}
-                                                    </Link>
-                                                </li>
-                                            ),
-                                        )}
-                                    </ul>
-
-                                    <Link
-                                        className="card-footer"
-                                        to={section.path}
-                                    >
-                                        <span>
-                                            Перейти к разделу
-                                        </span>
-
-                                        <span aria-hidden="true">
-                                            →
-                                        </span>
-                                    </Link>
-                                </article>
-                            ),
-                        )}
-                    </div>
-                </section>
-            </main>
-
-            <footer className="site-footer">
-                <a
-                    className="brand footer-brand"
-                    href="#top"
-                >
-                    <span
-                        aria-hidden="true"
-                        className="brand-mark"
+            <div className="home-grid">
+                {homeSections.map((section) => (
+                    <article
+                        className={
+                            section.isReady
+                                ? 'home-card'
+                                : 'home-card home-card--soon'
+                        }
+                        key={section.path}
                     >
-                        ✦
-                    </span>
+                        <div className="home-card-header">
+                            <span
+                                aria-hidden="true"
+                                className={
+                                    'section-icon '
+                                    + `section-icon--${section.key}`
+                                }
+                            >
+                                <section.icon
+                                    size={20}
+                                    strokeWidth={1.75}
+                                />
+                            </span>
 
-                    <span>Astro Trainer</span>
-                </a>
-            </footer>
-        </div>
+                            <div className="home-card-heading">
+                                <Link
+                                    className="home-card-title"
+                                    to={section.path}
+                                >
+                                    {section.title}
+                                </Link>
+
+                                <span className="home-card-subtitle">
+                                    {' · '}
+                                    {section.subtitle}
+                                </span>
+                            </div>
+
+                            {section.isReady ? null : (
+                                <span className="status-badge">
+                                    В работе
+                                </span>
+                            )}
+                        </div>
+
+                        <p className="home-card-description">
+                            {section.description}
+                        </p>
+
+                        <ul className="home-card-links">
+                            {section.topics.map((topic) => (
+                                <li key={topic.title}>
+                                    <Link to={topic.path}>
+                                        {topic.title}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </article>
+                ))}
+            </div>
+        </main>
     )
 }
 

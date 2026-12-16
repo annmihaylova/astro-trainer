@@ -39,7 +39,11 @@ function PointTargetList({
                         {target.labels.map((label, index) => (
                             <span key={index}>{label}</span>
                         ))}
-                        <span>
+                        <span className={
+                            target.marked
+                                ? 'skychart-target-status skychart-target-status--marked'
+                                : 'skychart-target-status'
+                        }>
                             {target.marked ? '✓' : target.absent ? 'нет' : ''}
                         </span>
                     </button>
@@ -47,9 +51,10 @@ function PointTargetList({
                         type="button"
                         className={
                             target.absent
-                                ? 'skychart-absent-button skychart-absent-button--active'
-                                : 'skychart-absent-button'
+                                ? 'btn skychart-absent-button skychart-absent-button--active'
+                                : 'btn skychart-absent-button'
                         }
+                        aria-pressed={target.absent}
                         onClick={() => onToggleAbsent(target.id)}
                     >
                         Нет на карте

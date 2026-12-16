@@ -1,15 +1,13 @@
 export const nablaSections = [
     {
-        number: '01',
         title: 'Объекты Мессье',
         shortTitle: 'Мессье',
         path: '/nabla/messier',
         type: 'Карточки',
         description:
-            'Запоминание внешнего вида, номера, созвездия и типа объектов каталога Мессье.',
+            'Внешний вид, номер, созвездие и положение на карте неба для всех 110 объектов.',
     },
     {
-        number: '02',
         title: 'Основные звёзды',
         shortTitle: 'Звёзды',
         path: '/nabla/stars',
@@ -18,7 +16,6 @@ export const nablaSections = [
             'Основные названия звёзд, их созвездия и положение на карте неба.',
     },
     {
-        number: '03',
         title: 'Скайчарты',
         shortTitle: 'Скайчарты',
         path: '/nabla/skycharts',
@@ -27,7 +24,6 @@ export const nablaSections = [
             'Случайные карты видимой полусферы с разными широтами и звёздным временем.',
     },
     {
-        number: '04',
         title: 'Теоретическая часть',
         shortTitle: 'Теория',
         path: '/nabla/theory',

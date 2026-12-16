@@ -1,75 +1,153 @@
+/*
+ * Тема сайта: спокойная тёмная.
+ *
+ * Все цвета, отступы и скругления берутся
+ * только из этих переменных. Новые цвета
+ * в компонентах не заводим: если чего-то
+ * не хватает, добавляем переменную сюда.
+ */
 :root {
-    font-family:
-        Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-        "Segoe UI", sans-serif;
-    color: #f4f6ff;
-    background: #050811;
+    color-scheme: dark;
+
+    /* Фон и поверхности (от тёмного к светлому) */
+    --bg: #15171a;
+    --surface: #1e2125;
+    --surface-raised: #25292e;
+    --surface-sunken: #111316;
+
+    /* Линии */
+    --border: #2c3035;
+    --border-strong: #3a3f45;
+
+    /* Текст */
+    --text: #ecedee;
+    --text-muted: #9ba1a6;
+    --text-faint: #7c8288;
+
+    /* Акцент: спокойный синий, как ночное небо */
+    --accent: #7aa2f7;
+    --accent-hover: #93b4f9;
+    --accent-soft: rgba(122, 162, 247, 0.14);
+    --on-accent: #0c1424;
+
+    /* Цвета разделов: только для значков
+       и небольших пометок, не для фона */
+    --section-nabla: #8fb3ff;
+    --section-nabla-soft: rgba(143, 179, 255, 0.12);
+    --section-blitz: #5fc4b8;
+    --section-blitz-soft: rgba(95, 196, 184, 0.12);
+    --section-practice: #9ccb7a;
+    --section-practice-soft: rgba(156, 203, 122, 0.12);
+    --section-theory: #e39ab3;
+    --section-theory-soft: rgba(227, 154, 179, 0.12);
+
+    /* Смысловые цвета */
+    --success: #3e7d57;
+    --success-hover: #46906a;
+    --success-text: #7cc495;
+    --success-soft: rgba(124, 196, 149, 0.12);
+
+    --danger: #a3473b;
+    --danger-text: #e8907f;
+    --danger-border: #5a3530;
+    --danger-soft: rgba(232, 144, 127, 0.1);
+
+    --warning-text: #e6c06a;
+
+    /* Непрозрачные подсветки поверх карточки
+       (для свайпа: сквозь карточку не видно фона) */
+    --success-tint: #293532;
+    --danger-tint: #322c2e;
+
+    /* Скругления */
+    --radius-sm: 6px;
+    --radius: 8px;
+    --radius-lg: 12px;
+
+    /* Отступы */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+
+    /* Ширина контента */
+    --content-width: 1120px;
+
+    /* Шрифты */
+    --font:
+        system-ui, -apple-system, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+    --font-mono:
+        ui-monospace, SFMono-Regular, Menlo, Consolas,
+        monospace;
+
+    /* Размеры текста */
+    --text-xs: 12px;
+    --text-sm: 13px;
+    --text-base: 15px;
+    --text-lg: 17px;
+    --text-xl: 20px;
+    --text-2xl: 26px;
+
+    font-family: var(--font);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--text);
+    background: var(--bg);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
-
-    --background: #050811;
-    --surface: rgba(15, 21, 37, 0.72);
-    --surface-strong: #10172a;
-    --text: #f4f6ff;
-    --muted: #98a2b8;
-    --border: rgba(255, 255, 255, 0.1);
-    --primary: #9a7cff;
-    --primary-light: #c5b8ff;
 }
 
 * {
     box-sizing: border-box;
 }
 
-html {
-    scroll-behavior: smooth;
-}
-
 body {
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
-    background:
-        radial-gradient(
-            circle at 15% 10%,
-            rgba(108, 75, 255, 0.15),
-            transparent 28rem
-        ),
-        radial-gradient(
-            circle at 88% 25%,
-            rgba(52, 191, 255, 0.1),
-            transparent 25rem
-        ),
-        var(--background);
+    background: var(--bg);
 }
 
-body::before {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    content: "";
-    pointer-events: none;
-    background-image: radial-gradient(
-        rgba(255, 255, 255, 0.3) 0.7px,
-        transparent 0.7px
-    );
-    background-size: 46px 46px;
-    mask-image: linear-gradient(to bottom, black, transparent 85%);
-    opacity: 0.22;
+h1,
+h2,
+h3,
+h4 {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--text);
+}
+
+p {
+    margin: 0;
 }
 
 button,
-a {
+input,
+select,
+textarea {
     font: inherit;
+    color: inherit;
+}
+
+button {
+    border: 0;
+    background: none;
+    cursor: pointer;
 }
 
 a {
     color: inherit;
 }
 
-button {
-    border: 0;
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 #root {
@@ -77,6 +155,144 @@ button {
 }
 
 ::selection {
+    color: var(--on-accent);
+    background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
+
+
+/*
+ * Поля ввода: одинаковые на всём сайте.
+ */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+    min-height: 38px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    color: var(--text);
+    transition: border-color 120ms ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--text-faint);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+
+/*
+ * Кнопки. Классы:
+ *   .btn                 — обычная (вторичная) кнопка;
+ *   .btn.btn--primary    — главное действие на экране (одна на экран);
+ *   .btn.btn--success    — «Знаю»;
+ *   .btn.btn--danger     — «Не знаю», «Сбросить».
+ */
+.btn {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+.btn:hover {
+    border-color: var(--text-faint);
+    background: var(--surface-raised);
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.btn--primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.btn--primary:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+}
+
+.btn--success {
+    border-color: var(--success);
+    background: var(--success);
     color: #ffffff;
-    background: rgba(154, 124, 255, 0.55);
+}
+
+.btn--success:hover {
+    border-color: var(--success-hover);
+    background: var(--success-hover);
+}
+
+.btn--danger {
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+}
+
+.btn--danger:hover {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+
+
+/*
+ * Подсказка клавиши: <kbd>Пробел</kbd>
+ */
+kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 1px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    text-align: center;
+}
+
+
+/*
+ * Карточка-поверхность.
+ */
+.panel {
+    padding: var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
 }

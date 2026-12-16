@@ -174,7 +174,7 @@ function GeneratorForm({
 
             <div className="skychart-control-actions">
                 <button
-                    className="button button-primary"
+                    className="btn btn--primary"
                     type="button"
                     onClick={onGenerate}
                     disabled={!dataReady}
@@ -182,7 +182,7 @@ function GeneratorForm({
                     Построить карту и задания
                 </button>
                 <button
-                    className="button button-secondary"
+                    className="btn"
                     type="button"
                     onClick={onGenerateRandom}
                     disabled={!dataReady}
@@ -192,7 +192,11 @@ function GeneratorForm({
             </div>
 
             {!dataReady && (
-                <p className="skychart-lock-note">
+                <p className={
+                    dataFailed
+                        ? 'skychart-lock-note skychart-lock-note--error'
+                        : 'skychart-lock-note'
+                }>
                     {dataFailed
                         ? 'Данные для карты не загрузились.'
                         : 'Загружаем каталог и эталон…'}

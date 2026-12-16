@@ -964,7 +964,7 @@ function StarsTrainer() {
 
                     <button
                         className={
-                            'stars-button '
+                            'btn stars-button '
                             + 'stars-button--secondary'
                         }
                         onClick={() => {
@@ -990,7 +990,7 @@ function StarsTrainer() {
                 {modePicker}
 
                 {saveError ? (
-                    <p className="stars-source-note">
+                    <p className="stars-source-note stars-source-note--error">
                         Ошибка сохранения:
                         {' '}
                         {saveError}
@@ -1024,7 +1024,7 @@ function StarsTrainer() {
                         {studyMode === 'main' ? (
                             <button
                                 className={
-                                    'stars-button '
+                                    'btn btn--primary stars-button '
                                     + 'stars-button--primary'
                                 }
                                 onClick={() => {
@@ -1040,7 +1040,7 @@ function StarsTrainer() {
 
                         <button
                             className={
-                                'stars-button '
+                                'btn stars-button '
                                 + 'stars-button--secondary'
                             }
                             onClick={() => {
@@ -1068,7 +1068,7 @@ function StarsTrainer() {
             {modePicker}
 
             {saveError ? (
-                <p className="stars-source-note">
+                <p className="stars-source-note stars-source-note--error">
                     Ошибка сохранения:
                     {' '}
                     {saveError}
@@ -1112,6 +1112,7 @@ function StarsTrainer() {
 
                 <div className="stars-toolbar-actions">
                     <button
+                        className="btn"
                         onClick={
                             reshuffleRemainingStars
                         }
@@ -1121,6 +1122,7 @@ function StarsTrainer() {
                     </button>
 
                     <button
+                        className="btn btn--danger"
                         onClick={() => {
                             void resetProgress()
                         }}
@@ -1191,7 +1193,7 @@ function StarsTrainer() {
 
                         <button
                             className={
-                                'stars-button '
+                                'btn btn--primary stars-button '
                                 + 'stars-button--primary'
                             }
                             onClick={controls.reveal}
@@ -1282,7 +1284,7 @@ function StarsTrainer() {
                         <div className="stars-answer-actions">
                             <button
                                 className={
-                                    'stars-button '
+                                    'btn btn--danger stars-button '
                                     + 'stars-button--wrong'
                                 }
                                 onClick={() => {
@@ -1302,7 +1304,7 @@ function StarsTrainer() {
 
                             <button
                                 className={
-                                    'stars-button '
+                                    'btn btn--success stars-button '
                                     + 'stars-button--correct'
                                 }
                                 onClick={() => {

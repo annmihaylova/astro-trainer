@@ -1,212 +1,269 @@
+/*
+ * Скайчарты: генератор, переключатель заданий, списки целей,
+ * редактор звезды и итог проверки.
+ */
+
 .skychart-generator-toggle {
     width: 100%;
-    padding: 10px 12px;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.025);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 680;
-    cursor: pointer;
-}
-
-.skychart-generator-toggle:hover {
-    color: var(--text);
-    border-color: rgba(197, 184, 255, 0.45);
 }
 
 .skychart-generator-settings {
-    margin-top: 18px;
+    margin-top: var(--space-4);
 }
 
+
+/* Переключатель заданий. */
 .skychart-task-switcher {
     display: grid;
-    gap: 7px;
-    margin-top: 24px;
-    padding-top: 20px;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
     border-top: 1px solid var(--border);
 }
 
 .skychart-task-button {
     display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 8px;
+    grid-template-columns: 20px 1fr;
+    gap: var(--space-2);
     width: 100%;
-    padding: 10px 12px;
-    align-items: center;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    background: rgba(255, 255, 255, 0.025);
-    font: inherit;
-    font-size: 12px;
+    padding: var(--space-2) var(--space-3);
+    align-items: baseline;
+    border-left: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
     text-align: left;
-    cursor: pointer;
+    transition:
+        color 120ms ease,
+        background-color 120ms ease;
 }
 
 .skychart-task-button > span:first-child {
-    color: var(--primary-light);
-    font-size: 10px;
-    font-weight: 760;
+    color: var(--text-faint);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
 }
 
 .skychart-task-button:hover {
+    background: var(--surface-raised);
     color: var(--text);
-    border-color: rgba(197, 184, 255, 0.45);
 }
 
-.skychart-task-button--active {
-    color: #0a0c13;
-    border-color: transparent;
-    background: linear-gradient(120deg, #ffffff, #c7baff);
+.skychart-task-button--active,
+.skychart-task-button--active:hover {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
 }
 
 .skychart-task-button--active > span:first-child {
-    color: #554488;
+    color: var(--text-muted);
+}
+
+
+/* Панель активного задания. */
+.skychart-task-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.skychart-task-fieldset:disabled button,
+.skychart-task-fieldset:disabled input,
+.skychart-task-fieldset:disabled select,
+.skychart-task-fieldset:disabled label {
+    cursor: not-allowed;
+}
+
+.skychart-task-panel,
+.skychart-drawing-panel {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
 }
 
 .skychart-task-panel {
     display: grid;
-    gap: 14px;
-    margin-top: 18px;
-    padding: 17px;
-    border: 1px solid rgba(197, 184, 255, 0.2);
-    border-radius: 16px;
-    background: rgba(154, 124, 255, 0.045);
+    gap: var(--space-3);
 }
 
 .skychart-task-panel > strong {
     color: var(--text);
-    font-size: 13px;
+    font-size: var(--text-sm);
+    font-weight: 500;
     line-height: 1.45;
 }
 
-.skychart-target-list {
+
+/* Списки целей: строки, разделённые линией. */
+.skychart-target-list,
+.skychart-simple-target-grid,
+.skychart-star-status-list {
     display: grid;
-    gap: 7px;
-    max-height: 310px;
+    max-height: 320px;
     overflow-y: auto;
+    border-block: 1px solid var(--border);
 }
 
-.skychart-target-row {
+.skychart-target-row,
+.skychart-star-status-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px;
+    gap: var(--space-2);
+    padding-right: var(--space-1);
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.skychart-target-row:last-child,
+.skychart-star-status-row:last-child {
+    border-bottom: 0;
 }
 
 .skychart-target-button,
-.skychart-absent-button,
-.skychart-delete-marker-button {
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.025);
-    font: inherit;
-    cursor: pointer;
-}
-
-.skychart-target-button {
+.skychart-star-status-main {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: var(--space-2);
     min-width: 0;
-    padding: 9px 10px;
+    min-height: 40px;
+    padding: var(--space-2);
     align-items: center;
-    color: var(--muted);
-    border-radius: 9px;
-    font-size: 11px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
     text-align: left;
+    transition: background-color 120ms ease;
 }
 
-.skychart-target-button > span:first-child {
+.skychart-target-button > span:first-child,
+.skychart-star-status-main > span:first-child {
     color: var(--text);
-    font-weight: 720;
+    font-weight: 500;
 }
 
-.skychart-target-button > span:last-child {
-    color: var(--primary-light);
+.skychart-target-button:hover {
+    background: var(--surface-raised);
 }
 
-.skychart-target-button:hover,
-.skychart-target-button--active {
-    color: var(--text);
-    border-color: rgba(197, 184, 255, 0.55);
-    background: rgba(197, 184, 255, 0.08);
+.skychart-target-button--active,
+.skychart-target-button--active:hover {
+    background: var(--accent-soft);
 }
 
-.skychart-target-button--active {
-    box-shadow: inset 0 0 0 1px rgba(197, 184, 255, 0.18);
+.skychart-target-row:has(.skychart-target-button--active) {
+    background: var(--accent-soft);
 }
 
-.skychart-absent-button {
-    padding: 7px 9px;
-    color: #838ca0;
-    border-radius: 9px;
-    font-size: 10px;
+.skychart-target-row .skychart-target-button--active {
+    background: transparent;
 }
 
-.skychart-absent-button:hover,
-.skychart-absent-button--active {
-    color: var(--text);
-    border-color: rgba(197, 184, 255, 0.45);
-}
-
-.skychart-absent-button--active {
-    background: rgba(197, 184, 255, 0.1);
-}
-
-.skychart-simple-target-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-}
-
+/* Список линий для пересечений с границей — без кнопки «Нет на карте». */
 .skychart-simple-target-grid .skychart-target-button {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-bottom: 1px solid var(--border);
 }
 
+.skychart-simple-target-grid .skychart-target-button:last-child {
+    border-bottom: 0;
+}
+
+.skychart-target-status {
+    justify-self: end;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+}
+
+.skychart-target-status--marked {
+    color: var(--success-text);
+}
+
+.skychart-star-status-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.skychart-star-status-main:disabled {
+    cursor: default;
+}
+
+.skychart-star-status-main:not(:disabled):hover {
+    background: var(--surface-raised);
+}
+
+.btn.skychart-absent-button {
+    min-height: 30px;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+}
+
+.btn.skychart-absent-button--active,
+.btn.skychart-absent-button--active:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+
+/* Редактор выбранной звезды. */
 .skychart-star-editor {
     display: grid;
-    gap: 10px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(197, 184, 255, 0.16);
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-raised);
+}
+
+.skychart-star-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.skychart-star-editor-header strong {
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.skychart-star-editor-header .btn {
+    min-height: 30px;
+    padding: var(--space-1) var(--space-3);
 }
 
 .skychart-star-editor label {
     display: grid;
-    gap: 7px;
+    gap: var(--space-1);
+    min-width: 0;
 }
 
 .skychart-star-editor label > span {
-    color: var(--muted);
-    font-size: 10px;
-    font-weight: 650;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
 .skychart-star-editor select,
 .skychart-star-editor input {
     width: 100%;
-    padding: 9px 10px;
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    outline: none;
-    background: #11182b;
-    font: inherit;
-    font-size: 11px;
+    min-width: 0;
 }
 
-.skychart-delete-marker-button {
-    padding: 8px 10px;
-    color: #c89292;
-    border-radius: 9px;
-    font-size: 10px;
+.skychart-bayer-editor {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
 }
 
-.skychart-delete-marker-button:hover {
-    color: #efb0b0;
-    border-color: rgba(217, 77, 77, 0.45);
+.skychart-star-instruction {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
+
+/* Отметки ответов на карте (рисуются для белой карты). */
 .sky-chart-svg--point-selection {
     cursor: crosshair;
 }
@@ -235,16 +292,6 @@
     stroke-linejoin: round;
 }
 
-@media (max-width: 680px) {
-    .skychart-simple-target-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .skychart-target-row {
-        grid-template-columns: 1fr;
-    }
-}
-
 .sky-chart-answer-marker {
     transition: opacity 160ms ease;
 }
@@ -253,42 +300,50 @@
     opacity: 0.28;
 }
 
+
+/* Общая проверка и итог. */
 .skychart-global-check {
     display: grid;
-    gap: 12px;
-    margin-top: 20px;
-    padding-top: 18px;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
     border-top: 1px solid var(--border);
 }
 
-.skychart-global-check > .button {
+.skychart-global-check > .btn {
     width: 100%;
-    margin: 0;
 }
 
 .skychart-global-result {
     display: grid;
-    gap: 0;
-    overflow: hidden;
-    border: 1px solid rgba(197, 184, 255, 0.24);
-    border-radius: 13px;
-    background: rgba(154, 124, 255, 0.055);
 }
 
-.skychart-global-result > strong {
-    padding: 12px;
+.skychart-global-result-summary {
+    display: grid;
+    gap: 2px;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+}
+
+.skychart-global-result-summary > span {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.skychart-global-result-summary > strong {
     color: var(--text);
-    border-bottom: 1px solid rgba(197, 184, 255, 0.18);
-    font-size: 13px;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.15;
 }
 
 .skychart-global-result-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 10px 12px;
-    align-items: center;
-    border-bottom: 1px solid rgba(197, 184, 255, 0.12);
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
 }
 
 .skychart-global-result-row:last-child {
@@ -297,48 +352,53 @@
 
 .skychart-global-result-row > div {
     display: grid;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
 }
 
 .skychart-global-result-row span {
     color: var(--text);
-    font-size: 10px;
-    font-weight: 650;
+    font-size: var(--text-sm);
+    font-weight: 500;
 }
 
 .skychart-global-result-row small {
-    color: var(--muted);
-    font-size: 9px;
-    line-height: 1.35;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
 }
 
 .skychart-global-result-row > strong {
-    color: var(--primary-light);
-    font-size: 12px;
-}
-
-.skychart-task-fieldset {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.skychart-task-fieldset:disabled button,
-.skychart-task-fieldset:disabled input,
-.skychart-task-fieldset:disabled select,
-.skychart-task-fieldset:disabled label {
-    cursor: not-allowed;
-}
-
-.skychart-lock-note {
-    margin: 14px 0 0;
-    padding: 10px 12px;
     color: var(--text);
-    border: 1px solid rgba(211, 139, 34, 0.45);
-    border-radius: 11px;
-    background: rgba(211, 139, 34, 0.1);
-    font-size: 12px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.skychart-global-result-row--correct > strong {
+    color: var(--success-text);
+}
+
+.skychart-global-result-row--incorrect > strong {
+    color: var(--danger-text);
+}
+
+
+/* Пояснения: задание зафиксировано, данные грузятся или не загрузились. */
+.skychart-lock-note {
+    margin: var(--space-3) 0 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
     line-height: 1.45;
 }
+
+.skychart-lock-note--error {
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+    color: var(--danger-text);
+}
+

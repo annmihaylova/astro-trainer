@@ -6,6 +6,35 @@ import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
 
 
+/*
+ * «1 формула», «3 формулы», «12 формул».
+ */
+function formatFormulaCount(
+    count: number,
+): string {
+    const lastTwoDigits = count % 100
+    const lastDigit = count % 10
+
+    let word = 'формул'
+
+    if (
+        lastTwoDigits < 11
+        || lastTwoDigits > 14
+    ) {
+        if (lastDigit === 1) {
+            word = 'формула'
+        } else if (
+            lastDigit >= 2
+            && lastDigit <= 4
+        ) {
+            word = 'формулы'
+        }
+    }
+
+    return `${count} ${word}`
+}
+
+
 function BlitzFormulaList() {
     return (
         <section className="blitz-catalog">
@@ -48,34 +77,19 @@ function BlitzFormulaList() {
                                 key={category}
                             >
                                 <header className="blitz-catalog-section-header">
-                                    <div>
-                                        <span>
-                                            {
-                                                String(
-                                                    categoryIndex + 1,
-                                                ).padStart(
-                                                    2,
-                                                    '0',
-                                                )
-                                            }
-                                        </span>
-
-                                        <h3>
-                                            {category}
-                                        </h3>
-                                    </div>
+                                    <h3>
+                                        {category}
+                                    </h3>
 
                                     <p>
-                                        {
+                                        {formatFormulaCount(
                                             formulas.reduce(
                                                 (sum, formula) =>
                                                     sum
                                                     + formula.formulas.length,
                                                 0,
-                                            )
-                                        }
-                                        {' '}
-                                        формул
+                                            ),
+                                        )}
                                     </p>
                                 </header>
 

@@ -48,15 +48,16 @@ function getInProgressColor(
     /*
      * 1/16 — светло-жёлтый.
      * 15/16 — тёмно-оранжевый.
+     * Насыщенность приглушена под тёмную тему.
      */
     const hue =
-        51 - normalizedProgress * 26
+        46 - normalizedProgress * 22
 
     const saturation =
-        96 - normalizedProgress * 8
+        68 - normalizedProgress * 6
 
     const lightness =
-        80 - normalizedProgress * 34
+        70 - normalizedProgress * 28
 
     return (
         `hsl(${hue} `

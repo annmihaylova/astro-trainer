@@ -74,6 +74,7 @@ function SkyChartStarTaskPanel({
                         <strong>Выбранная звезда на карте</strong>
                         <button
                             type="button"
+                            className="btn"
                             onClick={onFinishEditing}
                         >
                             Готово
@@ -164,7 +165,7 @@ function SkyChartStarTaskPanel({
 
                     <button
                         type="button"
-                        className="skychart-delete-marker-button"
+                        className="btn btn--danger"
                         onClick={onDeleteMarker}
                     >
                         Удалить эту отметку
@@ -209,7 +210,11 @@ function SkyChartStarTaskPanel({
                                 }}
                             >
                                 <span>{deckStar.name}</span>
-                                <span>
+                                <span className={
+                                    marker
+                                        ? 'skychart-target-status skychart-target-status--marked'
+                                        : 'skychart-target-status'
+                                }>
                                     {marker
                                         ? '✓ отмечено'
                                         : absent
@@ -223,11 +228,12 @@ function SkyChartStarTaskPanel({
                                 className={
                                     absent
                                         ? (
-                                            'skychart-absent-button '
+                                            'btn skychart-absent-button '
                                             + 'skychart-absent-button--active'
                                         )
-                                        : 'skychart-absent-button'
+                                        : 'btn skychart-absent-button'
                                 }
+                                aria-pressed={absent}
                                 onClick={() => onToggleAbsent(starId)}
                             >
                                 Нет на карте

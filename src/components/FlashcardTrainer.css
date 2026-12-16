@@ -1,62 +1,40 @@
 .flashcard-controller {
     display: grid;
-    gap: 14px;
+    gap: var(--space-4);
     overflow-x: clip;
 }
 
+/*
+ * Подсказка по управлению: одна
+ * тихая строка с клавишами.
+ */
 .flashcard-instructions {
     display: flex;
-    min-height: 48px;
-    padding: 10px 14px;
     flex-wrap: wrap;
-    gap: 8px 18px;
+    gap: var(--space-1) var(--space-4);
     align-items: center;
     justify-content: center;
-    color: rgba(247, 247, 251, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 15px;
-    background:
-        linear-gradient(
-            125deg,
-            rgba(169, 140, 255, 0.08),
-            transparent 45%
-        ),
-        rgba(10, 13, 25, 0.96);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.025);
-    font-size: 12px;
-    line-height: 1.45;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
 }
 
-.flashcard-instruction-main {
-    color: rgba(247, 247, 251, 0.72);
-}
-
+.flashcard-instruction-main,
 .flashcard-instruction-action {
     display: inline-flex;
-    gap: 7px;
+    gap: var(--space-2);
     align-items: center;
     white-space: nowrap;
 }
 
-.flashcard-instruction-action span,
-.flashcard-instructions kbd {
-    display: inline-grid;
-    min-width: 27px;
-    min-height: 25px;
-    padding-inline: 7px;
-    place-items: center;
-    color: #e5dfff;
-    border: 1px solid rgba(197, 184, 255, 0.24);
-    border-radius: 8px;
-    background: rgba(169, 140, 255, 0.09);
-    box-shadow:
-        inset 0 -1px 0 rgba(0, 0, 0, 0.22);
-    font: inherit;
-    font-size: 11px;
-    font-weight: 750;
+.flashcard-instruction-action > span {
+    color: var(--text);
 }
 
+/*
+ * Карточка двигается за пальцем.
+ * Переменные выставляет useFlashcardControls.
+ */
 .flashcard-controller .messier-study-card,
 .flashcard-controller .stars-study-card {
     --flashcard-swipe-x: 0px;
@@ -73,47 +51,43 @@
     transition:
         transform 180ms ease,
         border-color 180ms ease,
-        box-shadow 180ms ease;
+        background-color 180ms ease;
     will-change: transform;
 }
 
+/* Подписи «Знаю» / «Не знаю» при свайпе. */
 .flashcard-controller .messier-study-card::before,
 .flashcard-controller .stars-study-card::before,
 .flashcard-controller .messier-study-card::after,
 .flashcard-controller .stars-study-card::after {
     position: absolute;
-    top: 22px;
+    top: var(--space-4);
     z-index: 20;
-    padding: 9px 12px;
+    padding: var(--space-1) var(--space-3);
     border: 1px solid;
-    border-radius: 11px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: var(--text-sm);
+    font-weight: 600;
     opacity: 0;
     pointer-events: none;
-    text-transform: uppercase;
     transition: opacity 100ms ease;
 }
 
 .flashcard-controller .messier-study-card::before,
 .flashcard-controller .stars-study-card::before {
-    left: 22px;
-    color: #ffd0d6;
-    border-color: rgba(255, 116, 132, 0.42);
-    background: rgba(92, 23, 37, 0.88);
+    left: var(--space-4);
+    color: var(--danger-text);
+    border-color: var(--danger);
     content: 'Не знаю';
-    transform: rotate(-5deg);
 }
 
 .flashcard-controller .messier-study-card::after,
 .flashcard-controller .stars-study-card::after {
-    right: 22px;
-    color: #caffe1;
-    border-color: rgba(116, 225, 165, 0.42);
-    background: rgba(22, 78, 53, 0.9);
+    right: var(--space-4);
+    color: var(--success-text);
+    border-color: var(--success);
     content: 'Знаю';
-    transform: rotate(5deg);
 }
 
 .flashcard-controller .flashcard-is-dragging {
@@ -126,15 +100,13 @@
 }
 
 .flashcard-controller .flashcard-swipe-left {
-    border-color: rgba(255, 116, 132, 0.34);
-    box-shadow:
-        0 26px 70px rgba(86, 20, 33, 0.28);
+    border-color: var(--danger);
+    background: var(--danger-tint);
 }
 
 .flashcard-controller .flashcard-swipe-right {
-    border-color: rgba(116, 225, 165, 0.34);
-    box-shadow:
-        0 26px 70px rgba(21, 88, 57, 0.25);
+    border-color: var(--success);
+    background: var(--success-tint);
 }
 
 .flashcard-controller .flashcard-swipe-committing {
@@ -149,12 +121,10 @@
     cursor: pointer;
 }
 
-.flashcard-controller .messier-question:focus-visible,
-.flashcard-controller .stars-question:focus-visible,
 .flashcard-controller .messier-study-card:focus-visible,
 .flashcard-controller .stars-study-card:focus-visible {
-    outline: 3px solid rgba(169, 140, 255, 0.42);
-    outline-offset: -4px;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 /* Удалённые подписи и служебная статистика. */
@@ -229,19 +199,18 @@
 
 @media (max-width: 760px) {
     .flashcard-controller {
-        gap: 10px;
+        gap: var(--space-3);
     }
 
     .flashcard-instructions {
-        min-height: 44px;
-        padding: 9px 10px;
-        gap: 6px 12px;
-        border-radius: 13px;
-        font-size: 11px;
+        gap: var(--space-1) var(--space-3);
+        font-size: var(--text-xs);
     }
 
     .flashcard-instruction-main {
         width: 100%;
+        justify-content: center;
+        white-space: normal;
         text-align: center;
     }
 
@@ -250,26 +219,25 @@
         display: grid;
         grid-template-columns:
             repeat(3, minmax(0, 1fr));
-        gap: 7px;
+        gap: var(--space-2) var(--space-3);
+        align-items: stretch;
     }
 
     .flashcard-controller .messier-stat,
     .flashcard-controller .stars-stat {
         min-width: 0;
-        padding: 10px 9px;
-        gap: 3px;
-        border-radius: 12px;
+        align-content: space-between;
     }
 
     .flashcard-controller .messier-stat span,
     .flashcard-controller .stars-stat span {
-        font-size: 9px;
+        font-size: var(--text-xs);
         line-height: 1.3;
     }
 
     .flashcard-controller .messier-stat strong,
     .flashcard-controller .stars-stat strong {
-        font-size: 15px;
+        font-size: var(--text-base);
     }
 
     .flashcard-controller .messier-toolbar-actions,
@@ -280,17 +248,17 @@
         justify-content: flex-end;
     }
 
-    .flashcard-controller .messier-toolbar-actions button,
-    .flashcard-controller .stars-toolbar-actions button {
-        padding: 8px 10px;
-        font-size: 10px;
+    .flashcard-controller .messier-toolbar-actions .btn,
+    .flashcard-controller .stars-toolbar-actions .btn {
+        min-height: 40px;
+        padding-inline: var(--space-3);
+        font-size: var(--text-xs);
     }
 
     .flashcard-controller .stars-mode-picker {
         grid-template-columns: 1fr;
-        gap: 8px;
-        padding: 12px;
-        border-radius: 16px;
+        gap: var(--space-2);
+        padding: var(--space-3);
     }
 
     .flashcard-controller .stars-mode-copy {
@@ -300,21 +268,20 @@
     .flashcard-controller .stars-mode-options {
         grid-template-columns:
             repeat(2, minmax(0, 1fr));
-        gap: 7px;
+        gap: var(--space-2);
     }
 
     .flashcard-controller .stars-mode-option {
-        min-height: 58px;
-        padding: 10px 11px;
-        border-radius: 12px;
+        min-height: 56px;
+        padding: var(--space-2) var(--space-3);
     }
 
     .flashcard-controller .stars-mode-option strong {
-        font-size: 12px;
+        font-size: var(--text-sm);
     }
 
     .flashcard-controller .stars-mode-option span {
-        font-size: 9px;
+        font-size: var(--text-xs);
     }
 
     .flashcard-controller .messier-study-card,
@@ -328,7 +295,6 @@
         max-height: none;
         overflow: hidden;
         overscroll-behavior: auto;
-        border-radius: 21px;
     }
 
     .flashcard-controller .messier-question,
@@ -337,33 +303,31 @@
             560px,
             calc(100svh - 108px)
         );
-        padding: 22px 16px;
+        padding: var(--space-5) var(--space-4);
     }
 
     .flashcard-controller .messier-question h3,
     .flashcard-controller .stars-question h3 {
-        margin: 12px 0;
-        font-size: clamp(36px, 12vw, 58px);
+        margin: var(--space-3) 0;
+        font-size: clamp(30px, 10vw, 44px);
     }
 
     .flashcard-controller .messier-position-prompt {
         width: 100%;
         height: min(46svh, 340px);
         max-height: none;
-        margin: 10px 0;
-        border-radius: 14px;
+        margin: var(--space-2) 0;
     }
 
     .flashcard-controller .stars-position-prompt {
         width: 100%;
-        margin: 10px 0;
+        margin: var(--space-2) 0;
     }
 
     .flashcard-controller .stars-position-prompt img {
         width: 100%;
         height: min(46svh, 340px);
         max-height: none;
-        border-radius: 14px;
     }
 
     .flashcard-controller .messier-answer,
@@ -372,46 +336,45 @@
             560px,
             calc(100svh - 108px)
         );
-        padding: 14px;
+        padding: var(--space-4);
     }
 
     .flashcard-controller .messier-answer-header,
     .flashcard-controller .stars-answer-header {
-        gap: 8px;
-        padding-bottom: 10px;
+        gap: var(--space-2);
+        padding-bottom: var(--space-3);
     }
 
     .flashcard-controller .messier-answer-header h3,
     .flashcard-controller .stars-answer-header h3 {
-        margin-top: 8px;
-        font-size: clamp(30px, 10vw, 46px);
+        margin-top: var(--space-1);
+        font-size: clamp(26px, 8vw, 36px);
     }
 
     .flashcard-controller .stars-group-badge {
-        padding: 6px 8px;
-        font-size: 9px;
+        padding: 2px var(--space-2);
+        font-size: var(--text-xs);
     }
 
     .flashcard-controller .messier-answer-content,
     .flashcard-controller .stars-answer-content {
-        gap: 10px;
-        padding-block: 10px;
+        gap: var(--space-3);
+        padding-block: var(--space-3);
     }
 
     .flashcard-controller .messier-visuals {
         grid-template-columns:
             repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: var(--space-2);
     }
 
     .flashcard-controller .messier-image-panel {
-        gap: 5px;
+        gap: var(--space-1);
     }
 
     .flashcard-controller .messier-image-panel figcaption,
     .flashcard-controller .stars-image-panel figcaption {
-        font-size: 8px;
-        letter-spacing: 0.06em;
+        font-size: var(--text-xs);
     }
 
     .flashcard-controller .messier-image-panel img,
@@ -419,19 +382,17 @@
         height: min(21svh, 145px);
         min-height: 0;
         max-height: 145px;
-        border-radius: 11px;
     }
 
     .flashcard-controller .messier-missing-image {
-        padding: 10px;
-        font-size: 10px;
+        padding: var(--space-2);
+        font-size: var(--text-xs);
     }
 
     .flashcard-controller .stars-image-panel img {
         height: min(34svh, 235px);
         min-height: 0;
         max-height: 235px;
-        border-radius: 12px;
     }
 
     .flashcard-controller .messier-details,
@@ -443,31 +404,26 @@
     .flashcard-controller .stars-details > div {
         grid-template-columns:
             minmax(0, 1fr) auto;
-        gap: 9px;
-        padding: 7px 0;
+        gap: var(--space-2);
+        padding: var(--space-2) 0;
     }
 
     .flashcard-controller .messier-details dt,
     .flashcard-controller .stars-details dt {
-        font-size: 10px;
+        font-size: var(--text-xs);
     }
 
     .flashcard-controller .messier-details dd,
     .flashcard-controller .stars-details dd {
-        font-size: 11px;
+        font-size: var(--text-sm);
         text-align: right;
     }
 }
 
 @media (max-width: 380px) {
-    .flashcard-controller .messier-stat span,
-    .flashcard-controller .stars-stat span {
-        font-size: 8px;
-    }
-
     .flashcard-controller .messier-answer,
     .flashcard-controller .stars-answer {
-        padding: 11px;
+        padding: var(--space-3);
     }
 
     .flashcard-controller .messier-image-panel img,

@@ -6,7 +6,7 @@ import {
 
 import { useAuth } from './useAuth'
 
-import AccountMenu from '../components/AccountMenu'
+import SiteHeader from '../components/SiteHeader'
 
 function ProtectedRoute() {
     const {
@@ -55,7 +55,7 @@ function ProtectedRoute() {
 
     return (
         <>
-            <AccountMenu />
+            <SiteHeader />
             <Outlet />
         </>
     )

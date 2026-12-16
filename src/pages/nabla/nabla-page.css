@@ -1,252 +1,129 @@
-.nabla-shell {
-    min-height: 100vh;
-}
-
-.nabla-header,
-.nabla-main {
-    width: min(1180px, calc(100% - 40px));
-    margin-inline: auto;
-}
-
-.nabla-header {
-    padding-bottom: 28px;
-    border-bottom: 1px solid var(--border);
-}
-
-.nabla-topbar {
-    display: flex;
-    min-height: 82px;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.nabla-home-link {
-    color: var(--muted);
-    font-size: 14px;
-    text-decoration: none;
-    transition: color 180ms ease;
-}
-
-.nabla-home-link:hover {
-    color: var(--text);
-}
-
-.nabla-heading {
-    max-width: 850px;
-    padding-block: 52px 34px;
-}
-
-.nabla-heading h1 {
-    margin: 0;
-    color: var(--text);
-    font-size: clamp(50px, 8vw, 92px);
-    font-weight: 620;
-    line-height: 0.96;
-    letter-spacing: -0.06em;
-}
-
-.nabla-heading > p:last-child {
-    max-width: 680px;
-    margin: 0;
-    color: var(--muted);
-    font-size: 18px;
-    line-height: 1.7;
-}
-
-.nabla-navigation {
-    display: flex;
-    gap: 9px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-}
-
-.nabla-navigation-link {
-    flex: 0 0 auto;
-    padding: 10px 15px;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.025);
-    font-size: 13px;
-    font-weight: 650;
-    text-decoration: none;
-    transition:
-        color 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease;
-}
-
-.nabla-navigation-link:hover {
-    color: var(--text);
-    border-color: rgba(197, 184, 255, 0.45);
-}
-
-.nabla-navigation-link--active {
-    color: #080b13;
-    border-color: transparent;
-    background: linear-gradient(120deg, #ffffff, #bfb0ff);
-}
-
-.nabla-main {
-    padding-block: 48px 110px;
-}
+/*
+ * Страницы наблюдательного тура: заголовок
+ * страницы, обзор режимов и теория.
+ * Вкладки раздела — общие, в App.css.
+ */
 
 .nabla-intro {
-    max-width: 760px;
-    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
 }
 
 .nabla-intro h2 {
-    margin: 0;
-    color: var(--text);
-    font-size: clamp(40px, 6vw, 68px);
-    font-weight: 610;
-    line-height: 1;
-    letter-spacing: -0.05em;
+    font-size: var(--text-2xl);
 }
 
-.nabla-intro > p:last-child {
-    margin: 0;
-    color: var(--muted);
-    font-size: 17px;
-    line-height: 1.7;
+.nabla-intro p {
+    max-width: 640px;
+    color: var(--text-muted);
 }
 
+
+/*
+ * Обзор: карточки режимов.
+ */
 .nabla-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: var(--space-4);
 }
 
 .nabla-module-card {
-    position: relative;
-    min-height: 300px;
-    padding: 28px;
-    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
     border: 1px solid var(--border);
-    border-radius: 26px;
-    background:
-        linear-gradient(
-            145deg,
-            rgba(169, 140, 255, 0.1),
-            transparent 48%
-        ),
-        var(--surface);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text);
     text-decoration: none;
     transition:
-        transform 200ms ease,
-        border-color 200ms ease,
-        background 200ms ease;
+        border-color 120ms ease,
+        background-color 120ms ease;
 }
 
 .nabla-module-card:hover {
-    border-color: rgba(169, 140, 255, 0.5);
-    background:
-        linear-gradient(
-            145deg,
-            rgba(169, 140, 255, 0.17),
-            transparent 52%
-        ),
-        rgba(17, 24, 43, 0.88);
-    transform: translateY(-4px);
+    border-color: var(--border-strong);
+    background: var(--surface-raised);
 }
 
 .nabla-module-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: var(--primary-light);
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    gap: var(--space-3);
+    margin-bottom: var(--space-1);
+}
+
+.nabla-module-type {
+    color: var(--text-faint);
+    font-size: var(--text-sm);
 }
 
 .nabla-module-card h3 {
-    margin: 52px 0 16px;
-    color: var(--text);
-    font-size: clamp(30px, 4vw, 46px);
-    font-weight: 610;
-    line-height: 1;
-    letter-spacing: -0.045em;
+    font-size: var(--text-lg);
 }
 
 .nabla-module-card p {
-    max-width: 500px;
-    margin: 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.65;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
 .nabla-module-arrow {
-    position: absolute;
-    right: 28px;
-    bottom: 25px;
-    color: var(--primary-light);
-    font-size: 13px;
-    font-weight: 650;
+    margin-top: auto;
+    padding-top: var(--space-2);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 500;
 }
 
+
+/*
+ * Теория.
+ */
 .theory-list {
-    display: grid;
-    gap: 12px;
-}
-
-.theory-topic {
-    display: grid;
-    grid-template-columns: 50px 1fr;
-    gap: 22px;
-    padding: 25px;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     background: var(--surface);
 }
 
+.theory-topic {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-5);
+}
+
+.theory-topic + .theory-topic {
+    border-top: 1px solid var(--border);
+}
+
 .theory-topic > span {
-    color: var(--primary-light);
-    font-size: 12px;
-    font-weight: 750;
+    color: var(--text-faint);
+    font-size: var(--text-sm);
 }
 
 .theory-topic h3 {
-    margin: 0 0 8px;
-    color: var(--text);
-    font-size: 22px;
+    font-size: var(--text-lg);
 }
 
 .theory-topic p {
-    margin: 0;
-    color: var(--muted);
-    line-height: 1.6;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
 }
 
-@media (max-width: 800px) {
+
+@media (max-width: 760px) {
+    .nabla-intro h2 {
+        font-size: var(--text-xl);
+    }
+
     .nabla-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 680px) {
-    .nabla-header,
-    .nabla-main {
-        width: min(100% - 28px, 1180px);
-    }
-
-    .nabla-heading {
-        padding-block: 38px 28px;
-    }
-
-    .nabla-main {
-        padding-block: 32px 80px;
-    }
-
-    .nabla-intro {
-        margin-bottom: 18px;
-    }
-
-    .nabla-module-card {
-        min-height: 285px;
-        padding: 24px;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
