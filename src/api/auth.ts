@@ -104,3 +104,42 @@ export function confirmEmailVerification(
         },
     )
 }
+
+export type PasswordResetResponse = {
+    message: string
+    login: string | null
+}
+
+
+export function requestPasswordReset(
+    email: string,
+): Promise<PasswordResetResponse> {
+    return apiRequest<PasswordResetResponse>(
+        '/password-reset/request',
+        {
+            method: 'POST',
+            body: {
+                email,
+            },
+        },
+    )
+}
+
+
+export function confirmPasswordReset(
+    token: string,
+    password: string,
+    passwordRepeat: string,
+): Promise<PasswordResetResponse> {
+    return apiRequest<PasswordResetResponse>(
+        '/password-reset/confirm',
+        {
+            method: 'POST',
+            body: {
+                token,
+                password,
+                password_repeat: passwordRepeat,
+            },
+        },
+    )
+}

@@ -30,6 +30,7 @@ from app.database import (
 )
 from app.models import (
     EmailVerificationToken,
+    PasswordResetToken,
     LearningProgress,
     TrainingState,
     User,
@@ -51,6 +52,9 @@ from app.schemas import (
     BlitzProgressWrite,
     EmailVerificationConfirm,
     EmailVerificationResponse,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    PasswordResetResponse,
     MessierProgressItem,
     MessierProgressRead,
     MessierProgressWrite,
@@ -73,11 +77,14 @@ from app.config import (
     FRONTEND_URL,
 )
 from app.email_service import (
-    send_verification_email_dev,
+    send_password_reset_email,
+    send_verification_email,
 )
 from app.rate_limit import (
     LOGIN_FAILURES_PER_IP,
     LOGIN_FAILURES_PER_USER,
+    PASSWORD_RESETS_PER_EMAIL,
+    PASSWORD_RESETS_PER_IP,
     REGISTRATIONS_PER_IP,
     VERIFICATION_REQUESTS_PER_USER,
     ensure_not_limited,
@@ -343,6 +350,26 @@ def build_email_verification_url(
         f"/verify-email?token={token}"
     )
 
+PASSWORD_RESET_TOKEN_MINUTES = 60
+
+PASSWORD_RESET_GENERIC_MESSAGE = (
+    "Если аккаунт с такой почтой есть, "
+    "мы отправили на неё письмо со ссылкой."
+)
+
+
+def build_password_reset_url(
+    token: str,
+) -> str:
+    # Токен во фрагменте (#…): он не уходит на
+    # сервер в запросе страницы и не попадает
+    # в логи и заголовок Referer.
+    return (
+        f"{FRONTEND_URL}"
+        f"/reset-password#token={token}"
+    )
+
+
 @app.get("/")
 def root() -> dict[str, str]:
     return {
@@ -456,14 +483,20 @@ def register_user(
 
     database.refresh(user)
 
-    send_verification_email_dev(
-        email=user.email,
-        verification_url=(
-            build_email_verification_url(
-                raw_verification_token,
-            )
-        ),
-    )
+    # Аккаунт уже создан: если письмо не ушло,
+    # не ломаем регистрацию — ссылку можно
+    # запросить ещё раз из личного кабинета.
+    try:
+        send_verification_email(
+            email=user.email,
+            verification_url=(
+                build_email_verification_url(
+                    raw_verification_token,
+                )
+            ),
+        )
+    except Exception as error:
+        print(f"Не удалось отправить письмо: {error!r}")
 
     return AuthResponse(
         access_token=create_access_token(
@@ -596,18 +629,31 @@ def request_email_verification(
 
     database.commit()
 
-    send_verification_email_dev(
-        email=current_user.email,
-        verification_url=(
-            build_email_verification_url(
-                raw_token,
-            )
-        ),
-    )
+    try:
+        send_verification_email(
+            email=current_user.email,
+            verification_url=(
+                build_email_verification_url(
+                    raw_token,
+                )
+            ),
+        )
+    except Exception as error:
+        print(f"Не удалось отправить письмо: {error!r}")
+
+        raise HTTPException(
+            status_code=(
+                status.HTTP_503_SERVICE_UNAVAILABLE
+            ),
+            detail=(
+                "Не удалось отправить письмо. "
+                "Попробуйте позже."
+            ),
+        ) from error
 
     return EmailVerificationResponse(
         message=(
-            "Новая ссылка подтверждения создана"
+            "Письмо со ссылкой отправлено"
         ),
         email_verified=False,
     )
@@ -1397,4 +1443,203 @@ def reset_blitz_progress(
 
     return ProgressResetResponse(
         message="Прогресс по блицу сброшен",
+    )
+
+
+@app.post(
+    "/password-reset/request",
+    response_model=PasswordResetResponse,
+)
+def request_password_reset(
+    reset_request: PasswordResetRequest,
+    request: Request,
+    database: DatabaseSession,
+) -> PasswordResetResponse:
+    email_normalized = (
+        str(reset_request.email).casefold()
+    )
+
+    ip_key = (
+        "reset-ip:"
+        + get_client_ip(request)
+    )
+    email_key = "reset-email:" + email_normalized
+
+    ensure_not_limited(
+        database,
+        ip_key,
+        PASSWORD_RESETS_PER_IP,
+    )
+
+    ensure_not_limited(
+        database,
+        email_key,
+        PASSWORD_RESETS_PER_EMAIL,
+    )
+
+    record_attempt(
+        database,
+        ip_key,
+        email_key,
+    )
+
+    user = database.scalar(
+        select(User).where(
+            User.email_normalized
+            == email_normalized,
+        ),
+    )
+
+    # Ответ одинаковый, есть аккаунт или нет:
+    # по нему нельзя узнать, кто зарегистрирован.
+    if user is None:
+        return PasswordResetResponse(
+            message=PASSWORD_RESET_GENERIC_MESSAGE,
+        )
+
+    database.execute(
+        delete(
+            PasswordResetToken,
+        ).where(
+            PasswordResetToken.user_id
+            == user.id,
+        ),
+    )
+
+    raw_token = (
+        generate_email_verification_token()
+    )
+
+    database.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=(
+                hash_email_verification_token(
+                    raw_token,
+                )
+            ),
+            expires_at=(
+                utc_now()
+                + timedelta(
+                    minutes=(
+                        PASSWORD_RESET_TOKEN_MINUTES
+                    ),
+                )
+            ),
+        ),
+    )
+
+    database.commit()
+
+    try:
+        send_password_reset_email(
+            email=user.email,
+            login=user.login,
+            reset_url=build_password_reset_url(
+                raw_token,
+            ),
+            valid_minutes=(
+                PASSWORD_RESET_TOKEN_MINUTES
+            ),
+        )
+    except Exception as error:
+        print(f"Не удалось отправить письмо: {error!r}")
+
+        raise HTTPException(
+            status_code=(
+                status.HTTP_503_SERVICE_UNAVAILABLE
+            ),
+            detail=(
+                "Не удалось отправить письмо. "
+                "Попробуйте позже."
+            ),
+        ) from error
+
+    return PasswordResetResponse(
+        message=PASSWORD_RESET_GENERIC_MESSAGE,
+    )
+
+
+@app.post(
+    "/password-reset/confirm",
+    response_model=PasswordResetResponse,
+)
+def confirm_password_reset(
+    confirmation: PasswordResetConfirm,
+    database: DatabaseSession,
+) -> PasswordResetResponse:
+    now = utc_now()
+
+    token_record = database.scalar(
+        select(
+            PasswordResetToken,
+        ).where(
+            PasswordResetToken.token_hash
+            == hash_email_verification_token(
+                confirmation.token,
+            ),
+
+            PasswordResetToken.used_at
+            .is_(None),
+        ),
+    )
+
+    if (
+        token_record is None
+        or token_record.expires_at <= now
+    ):
+        raise HTTPException(
+            status_code=(
+                status.HTTP_400_BAD_REQUEST
+            ),
+            detail=(
+                "Ссылка недействительна или "
+                "устарела. Запросите новую."
+            ),
+        )
+
+    user = database.get(
+        User,
+        token_record.user_id,
+    )
+
+    if user is None:
+        raise HTTPException(
+            status_code=(
+                status.HTTP_400_BAD_REQUEST
+            ),
+            detail=(
+                "Ссылка недействительна или "
+                "устарела. Запросите новую."
+            ),
+        )
+
+    user.password_hash = hash_password(
+        confirmation.password,
+    )
+
+    # Ссылка пришла на эту почту, значит
+    # адрес заодно подтверждён.
+    if user.email_verified_at is None:
+        user.email_verified_at = now
+
+    token_record.used_at = now
+
+    database.execute(
+        delete(
+            PasswordResetToken,
+        ).where(
+            PasswordResetToken.user_id
+            == user.id,
+
+            PasswordResetToken.id
+            != token_record.id,
+        ),
+    )
+
+    database.commit()
+
+    return PasswordResetResponse(
+        message="Пароль изменён",
+        login=user.login,
     )

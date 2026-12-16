@@ -206,6 +206,57 @@ class EmailVerificationResponse(BaseModel):
     email_verified: bool
 
 
+class PasswordResetRequest(BaseModel):
+    email: EmailStr = Field(
+        max_length=320,
+    )
+
+    @field_validator(
+        "email",
+        mode="before",
+    )
+    @classmethod
+    def normalize_email_input(
+        cls,
+        value: Any,
+    ) -> Any:
+        if isinstance(value, str):
+            return value.strip()
+
+        return value
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(
+        min_length=32,
+        max_length=512,
+    )
+
+    password: str = Field(
+        min_length=8,
+        max_length=128,
+    )
+
+    password_repeat: str = Field(
+        min_length=8,
+        max_length=128,
+    )
+
+    @model_validator(mode="after")
+    def validate_password_repeat(self) -> Self:
+        if self.password != self.password_repeat:
+            raise ValueError(
+                "Пароли не совпадают",
+            )
+
+        return self
+
+
+class PasswordResetResponse(BaseModel):
+    message: str
+    login: str | None = None
+
+
 # Верхняя граница счётчиков ответов: защищает
 # от переполнения INTEGER в PostgreSQL.
 MAX_ANSWER_COUNT = 1_000_000

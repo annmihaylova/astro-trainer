@@ -18,6 +18,8 @@ LOGIN_FAILURES_PER_USER = (10, 15 * 60)
 LOGIN_FAILURES_PER_IP = (30, 15 * 60)
 REGISTRATIONS_PER_IP = (5, 60 * 60)
 VERIFICATION_REQUESTS_PER_USER = (3, 60 * 60)
+PASSWORD_RESETS_PER_IP = (5, 60 * 60)
+PASSWORD_RESETS_PER_EMAIL = (3, 60 * 60)
 
 # Старше этого записи больше не нужны ни одному лимиту.
 ATTEMPT_RETENTION = timedelta(days=1)

@@ -261,8 +261,8 @@ function ProfilePage() {
 
             setVerificationMessage(
                 responseMessage
-                + '. В локальном режиме '
-                + 'ссылка показана в терминале backend.',
+                + '. Проверьте почту, '
+                + 'в том числе папку «Спам».',
             )
         } catch (error) {
             setVerificationError(true)

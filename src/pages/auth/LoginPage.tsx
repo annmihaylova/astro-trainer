@@ -152,12 +152,21 @@ function LoginPage() {
                     </button>
                 </form>
 
-                <Link
-                    className="auth-back-link"
-                    to="/register"
-                >
-                    Нет аккаунта? Создать
-                </Link>
+                <div className="auth-links">
+                    <Link
+                        className="auth-back-link"
+                        to="/forgot-password"
+                    >
+                        Забыли пароль или логин?
+                    </Link>
+
+                    <Link
+                        className="auth-back-link"
+                        to="/register"
+                    >
+                        Нет аккаунта? Создать
+                    </Link>
+                </div>
             </section>
         </main>
     )
