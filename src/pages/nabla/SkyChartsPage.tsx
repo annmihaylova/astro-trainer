@@ -12,6 +12,10 @@ import {
 } from '../../features/skycharts/answerLayers'
 import SkyChartStarTaskPanel from '../../features/skycharts/SkyChartStarTaskPanel'
 import {
+    TaskItemCorrection,
+    TaskItemMark,
+} from '../../features/skycharts/TaskItemResult'
+import {
     normalizeConstellationId,
     projectEvaluatedConstellationBoundaries,
 } from '../../features/skycharts/constellationBoundaries'
@@ -28,6 +32,7 @@ import type {
 } from '../../features/skycharts/evaluateSkyChart'
 import {
     evaluateSkyChartExercise,
+    taskItemEvaluations,
 } from '../../features/skycharts/exerciseEvaluation'
 import type {
     SkyChartExerciseEvaluationResult,
@@ -239,6 +244,12 @@ function SkyChartsPage() {
         )
     }, [boundReference, chartCatalog, session])
 
+    // Отметки ✓ / ½ / ✗ у строк списка активного задания.
+    const activeTaskResults = useMemo(
+        () => taskItemEvaluations(exerciseEvaluation, activeTask?.id),
+        [activeTask?.id, exerciseEvaluation],
+    )
+
     const evaluation = useMemo<SkyChartEvaluation | null>(() => {
         if (exerciseEvaluation) {
             return exerciseEvaluation.asterismEvaluation
@@ -355,6 +366,16 @@ function SkyChartsPage() {
 
         activateTask(task.id)
         resetTaskUiState(task)
+    }
+
+    function activateTaskById(taskId: string) {
+        const task = session?.exercise.tasks.find(
+            (currentTask) => currentTask.id === taskId,
+        )
+
+        if (task) {
+            activateExerciseTask(task)
+        }
     }
 
     function selectPointTarget(targetId: string) {
@@ -739,6 +760,7 @@ function SkyChartsPage() {
                             ),
                         }))}
                         activeTargetId={activePointTargetId}
+                        results={activeTaskResults}
                         onSelect={selectPointTarget}
                         onToggleAbsent={(pointId) => (
                             handleReferenceAbsentToggle(
@@ -767,6 +789,7 @@ function SkyChartsPage() {
                                     (marker) => marker.targetId === targetId,
                                 ),
                             ).length
+                            const result = activeTaskResults?.get(group.id)
 
                             return (
                                 <button
@@ -781,11 +804,20 @@ function SkyChartsPage() {
                                     onClick={() => selectPointTarget(group.id)}
                                 >
                                     <span>{group.label}</span>
-                                    <span>{markedCount} / 2</span>
+                                    <span className="skychart-target-count">
+                                        {markedCount} / 2
+                                        {result && (
+                                            <TaskItemMark status={result.status} />
+                                        )}
+                                    </span>
+                                    <TaskItemCorrection item={result} />
                                 </button>
                             )
                         })}
                     </div>
+                    <p className="skychart-task-note">
+                        Порядок двух точек в паре не учитывается.
+                    </p>
                 </div>
             )
         }
@@ -800,6 +832,7 @@ function SkyChartsPage() {
                     answer={activeAnswer}
                     starDeckById={starDeckById}
                     editingMarkerId={editingStarMarkerId}
+                    results={activeTaskResults}
                     onEditMarker={(marker) => {
                         setEditingStarMarkerId(marker.id)
                         setSelectedStarId(marker.catalogStarId)
@@ -834,6 +867,7 @@ function SkyChartsPage() {
                             ),
                         }))}
                         activeTargetId={activePointTargetId}
+                        results={activeTaskResults}
                         onSelect={selectPointTarget}
                         onToggleAbsent={(targetId) => (
                             handleMessierAbsentToggle(Number(targetId))
@@ -873,6 +907,7 @@ function SkyChartsPage() {
             return (
                 <OrientationPanel
                     answer={activeAnswer}
+                    results={activeTaskResults}
                     onChange={updateOrientation}
                 />
             )
@@ -962,28 +997,11 @@ function SkyChartsPage() {
                                 canCheck={Boolean(boundReference)}
                                 generatorOpen={generatorOpen}
                                 evaluation={exerciseEvaluation}
+                                activeTaskId={session.activeTaskId}
                                 onCheckAll={checkAllAnswers}
                                 onOpenGenerator={() => setGeneratorOpen(true)}
+                                onSelectTask={activateTaskById}
                             />
-
-                            <div className="skychart-current-values">
-                                <span>
-                                    Seed
-                                    <strong>{session.exercise.seed}</strong>
-                                </span>
-                                <span>
-                                    Звёзд на карте
-                                    <strong>{projectedStars.length}</strong>
-                                </span>
-                                <span>
-                                    Кликабельных звёзд
-                                    <strong>{selectableStars.length}</strong>
-                                </span>
-                                <span>
-                                    Сохранение
-                                    <strong>автоматически</strong>
-                                </span>
-                            </div>
                         </>
                     )}
                 </aside>

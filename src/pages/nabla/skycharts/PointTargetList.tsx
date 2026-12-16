@@ -1,3 +1,11 @@
+import {
+    TaskItemCorrection,
+    TaskItemMark,
+} from '../../../features/skycharts/TaskItemResult'
+import type {
+    SkyChartTaskItemEvaluation,
+} from '../../../features/skycharts/exerciseEvaluation'
+
 export type PointTarget = {
     id: string
     labels: readonly string[]
@@ -8,6 +16,8 @@ export type PointTarget = {
 type PointTargetListProps = {
     targets: readonly PointTarget[]
     activeTargetId: string | null
+    // Итоги проверки по id цели; null — проверки ещё не было.
+    results: ReadonlyMap<string, SkyChartTaskItemEvaluation> | null
     onSelect: (targetId: string) => void
     onToggleAbsent: (targetId: string) => void
 }
@@ -16,51 +26,61 @@ type PointTargetListProps = {
 function PointTargetList({
     targets,
     activeTargetId,
+    results,
     onSelect,
     onToggleAbsent,
 }: PointTargetListProps) {
     return (
         <div className="skychart-target-list">
-            {targets.map((target) => (
-                <div
-                    className="skychart-target-row"
-                    key={target.id}
-                >
-                    <button
-                        type="button"
-                        className={[
-                            'skychart-target-button',
-                            activeTargetId === target.id
-                                ? 'skychart-target-button--active'
-                                : '',
-                        ].filter(Boolean).join(' ')}
-                        onClick={() => onSelect(target.id)}
+            {targets.map((target) => {
+                const result = results?.get(target.id)
+
+                return (
+                    <div
+                        className="skychart-target-row"
+                        key={target.id}
                     >
-                        {target.labels.map((label, index) => (
-                            <span key={index}>{label}</span>
-                        ))}
-                        <span className={
-                            target.marked
-                                ? 'skychart-target-status skychart-target-status--marked'
-                                : 'skychart-target-status'
-                        }>
-                            {target.marked ? '✓' : target.absent ? 'нет' : ''}
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        className={
-                            target.absent
-                                ? 'btn skychart-absent-button skychart-absent-button--active'
-                                : 'btn skychart-absent-button'
-                        }
-                        aria-pressed={target.absent}
-                        onClick={() => onToggleAbsent(target.id)}
-                    >
-                        Нет на карте
-                    </button>
-                </div>
-            ))}
+                        <button
+                            type="button"
+                            className={[
+                                'skychart-target-button',
+                                activeTargetId === target.id
+                                    ? 'skychart-target-button--active'
+                                    : '',
+                            ].filter(Boolean).join(' ')}
+                            onClick={() => onSelect(target.id)}
+                        >
+                            {target.labels.map((label, index) => (
+                                <span key={index}>{label}</span>
+                            ))}
+                            {result ? (
+                                <TaskItemMark status={result.status} />
+                            ) : (
+                                <span className={
+                                    target.marked
+                                        ? 'skychart-target-status skychart-target-status--marked'
+                                        : 'skychart-target-status'
+                                }>
+                                    {target.marked ? '✓' : target.absent ? 'нет' : ''}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            className={
+                                target.absent
+                                    ? 'btn skychart-absent-button skychart-absent-button--active'
+                                    : 'btn skychart-absent-button'
+                            }
+                            aria-pressed={target.absent}
+                            onClick={() => onToggleAbsent(target.id)}
+                        >
+                            Нет на карте
+                        </button>
+                        <TaskItemCorrection item={result} />
+                    </div>
+                )
+            })}
         </div>
     )
 }

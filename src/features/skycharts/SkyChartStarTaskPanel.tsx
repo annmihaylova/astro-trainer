@@ -12,6 +12,13 @@ import type {
     StarsAnswer,
     StarsTask,
 } from './exercise'
+import type {
+    SkyChartTaskItemEvaluation,
+} from './exerciseEvaluation'
+import {
+    TaskItemCorrection,
+    TaskItemMark,
+} from './TaskItemResult'
 
 
 type StarMarkerPatch = Partial<Pick<
@@ -25,6 +32,8 @@ type SkyChartStarTaskPanelProps = {
     answer: StarsAnswer
     starDeckById: ReadonlyMap<string, Star>
     editingMarkerId: string | null
+    // Итоги проверки по id звезды; null — проверки ещё не было.
+    results: ReadonlyMap<string, SkyChartTaskItemEvaluation> | null
     onEditMarker: (marker: StarMarkerAnswer) => void
     onToggleAbsent: (starId: string) => void
     onUpdateMarker: (patch: StarMarkerPatch) => void
@@ -38,6 +47,7 @@ function SkyChartStarTaskPanel({
     answer,
     starDeckById,
     editingMarkerId,
+    results,
     onEditMarker,
     onToggleAbsent,
     onUpdateMarker,
@@ -193,6 +203,7 @@ function SkyChartStarTaskPanel({
                         ),
                     )
                     const absent = answer.absentStarIds.includes(starId)
+                    const result = results?.get(starId)
 
                     return (
                         <div
@@ -210,17 +221,21 @@ function SkyChartStarTaskPanel({
                                 }}
                             >
                                 <span>{deckStar.name}</span>
-                                <span className={
-                                    marker
-                                        ? 'skychart-target-status skychart-target-status--marked'
-                                        : 'skychart-target-status'
-                                }>
-                                    {marker
-                                        ? '✓ отмечено'
-                                        : absent
-                                            ? 'нет на карте'
-                                            : '—'}
-                                </span>
+                                {result ? (
+                                    <TaskItemMark status={result.status} />
+                                ) : (
+                                    <span className={
+                                        marker
+                                            ? 'skychart-target-status skychart-target-status--marked'
+                                            : 'skychart-target-status'
+                                    }>
+                                        {marker
+                                            ? '✓ отмечено'
+                                            : absent
+                                                ? 'нет на карте'
+                                                : '—'}
+                                    </span>
+                                )}
                             </button>
 
                             <button
@@ -238,6 +253,7 @@ function SkyChartStarTaskPanel({
                             >
                                 Нет на карте
                             </button>
+                            <TaskItemCorrection item={result} />
                         </div>
                     )
                 })}

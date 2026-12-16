@@ -1,6 +1,9 @@
 import type {
     SkyChartEvaluation,
 } from '../../../features/skycharts/evaluateSkyChart'
+import {
+    TaskItemMark,
+} from '../../../features/skycharts/TaskItemResult'
 import ToolSwitch from './ToolSwitch'
 
 type AsterismPanelProps = {
@@ -35,6 +38,14 @@ function AsterismPanel({
     onReset,
     onCheck,
 }: AsterismPanelProps) {
+    // Сначала незасчитанные созвездия, внутри — по алфавиту.
+    const constellationResults = evaluation
+        ? [...evaluation.constellations].sort((first, second) => (
+            Number(first.isCorrect) - Number(second.isCorrect)
+            || first.name.localeCompare(second.name)
+        ))
+        : []
+
     return (
         <div className="skychart-drawing-panel">
             <strong>
@@ -99,6 +110,11 @@ function AsterismPanel({
                 </button>
             </div>
 
+            <p className="skychart-task-note">
+                Одна лишняя ветка допускается, больше — созвездие
+                не засчитывается.
+            </p>
+
             {evaluation && (
                 <div className={[
                     'skychart-evaluation',
@@ -126,6 +142,23 @@ function AsterismPanel({
                     <span>
                         Не дорисовано: {evaluation.missingLineCount}
                     </span>
+
+                    {constellationResults.length > 0 && (
+                        <ul className="skychart-constellation-results">
+                            {constellationResults.map((constellation) => (
+                                <li key={constellation.iau}>
+                                    <TaskItemMark
+                                        status={
+                                            constellation.isCorrect
+                                                ? 'correct'
+                                                : 'incorrect'
+                                        }
+                                    />
+                                    <span>{constellation.name}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
             )}
         </div>

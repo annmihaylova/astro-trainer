@@ -7,7 +7,6 @@ import {
 } from './bayer'
 import {
     BOUNDARY_CROSSING_GROUPS,
-    REFERENCE_POINT_LABELS,
 } from './exerciseLabels'
 import type {
     BoundaryCrossingsAnswer,
@@ -59,6 +58,18 @@ export type SkyChartMarkerEvaluationStatus = (
 )
 
 
+// Итог по одной строке списка в панели задания. key совпадает
+// с id строки: id опорной точки, id группы пересечений (E / Γ / ε),
+// id звезды колоды, номер Мессье строкой, IAU-код созвездия,
+// 'latitude' / 'sidereal-time' для ориентации.
+export type SkyChartTaskItemEvaluation = {
+    key: string
+    status: SkyChartMarkerEvaluationStatus
+    // Правильный ответ коротко; есть только у неверных строк.
+    correctText?: string
+}
+
+
 export type SkyChartTaskEvaluationResult = {
     taskId: string
     kind: SkyChartTaskKind
@@ -66,7 +77,7 @@ export type SkyChartTaskEvaluationResult = {
     earnedScore: number
     maxScore: number
     scorePercent: number
-    details: readonly string[]
+    items: readonly SkyChartTaskItemEvaluation[]
 }
 
 
@@ -93,10 +104,14 @@ function roundedScore(value: number) {
 }
 
 
-function formatScore(value: number) {
-    return Number.isInteger(value)
-        ? String(value)
-        : String(roundedScore(value))
+function itemResult(
+    key: string,
+    status: SkyChartMarkerEvaluationStatus,
+    correctText: string,
+): SkyChartTaskItemEvaluation {
+    return status === 'correct'
+        ? { key, status }
+        : { key, status, correctText }
 }
 
 
@@ -104,7 +119,7 @@ function taskResult(
     task: SkyChartExerciseTask,
     earnedScore: number,
     maxScore: number,
-    details: readonly string[],
+    items: readonly SkyChartTaskItemEvaluation[],
 ): SkyChartTaskEvaluationResult {
     return {
         taskId: task.id,
@@ -121,13 +136,7 @@ function taskResult(
                 * 100,
             )
             : 100,
-        details: [
-            (
-                `Баллы: ${formatScore(earnedScore)}`
-                + ` / ${formatScore(maxScore)}`
-            ),
-            ...details,
-        ],
+        items,
     }
 }
 
@@ -209,7 +218,7 @@ function evaluateReferencePoints(
 ) {
     let earned = 0
     let maximum = 0
-    const correctAnswers: string[] = []
+    const items: SkyChartTaskItemEvaluation[] = []
 
     for (const pointId of task.pointIds) {
         const expected = projectReferencePoint(
@@ -230,57 +239,61 @@ function evaluateReferencePoints(
 
         if (expected) {
             maximum += 1
-            correctAnswers.push(
-                `${REFERENCE_POINT_LABELS[pointId]} — на карте`,
+
+            const correct = Boolean(
+                marker
+                && pointDistance(
+                    marker.point,
+                    expected,
+                )
+                <= POINT_TOLERANCE,
             )
 
             if (marker) {
-                const correct = (
-                    pointDistance(
-                        marker.point,
-                        expected,
-                    )
-                    <= POINT_TOLERANCE
-                )
-
                 markerStatuses[marker.id] = (
                     correct
                         ? 'correct'
                         : 'incorrect'
                 )
-
-                if (correct) {
-                    earned += 1
-                }
             }
+
+            if (correct) {
+                earned += 1
+            }
+
+            items.push(itemResult(
+                pointId,
+                correct ? 'correct' : 'incorrect',
+                'на карте',
+            ))
 
             continue
         }
 
         maximum += 0.5
-        correctAnswers.push(
-            `${REFERENCE_POINT_LABELS[pointId]} — нет на карте`,
-        )
 
-        if (!marker && absent) {
+        const correct = !marker && absent
+
+        if (correct) {
             earned += 0.5
         } else if (marker) {
             markerStatuses[marker.id] = (
                 'incorrect'
             )
         }
+
+        items.push(itemResult(
+            pointId,
+            correct ? 'correct' : 'incorrect',
+            'нет на карте',
+        ))
     }
 
     return taskResult(
         task,
         earned,
         maximum,
-        [
-            (
-                'Правильные ответы: '
-                + correctAnswers.join(', ')
-            ),
-        ],
+        items,
     )
 }
 
@@ -426,7 +439,7 @@ function evaluateBoundaryCrossings(
 ) {
     let earned = 0
     let maximum = 0
-    const correctAnswers: string[] = []
+    const items: SkyChartTaskItemEvaluation[] = []
 
     for (
         const group
@@ -467,16 +480,13 @@ function evaluateBoundaryCrossings(
             ))
 
         maximum += expected.length
-        correctAnswers.push(
-            expected.length > 0
-                ? (
-                    `${group.label} — `
-                    + `${expected.length} точки`
-                )
-                : (
-                    `${group.label} — `
-                    + 'нет пересечений'
-                ),
+
+        const expectedText = (
+            expected.length === 0
+                ? 'нет пересечений'
+                : expected.length === 1
+                    ? '1 точка'
+                    : `${expected.length} точки`
         )
 
         if (expected.length === 0) {
@@ -485,8 +495,17 @@ function evaluateBoundaryCrossings(
                     'incorrect'
                 )
             })
+            items.push(itemResult(
+                group.id,
+                markers.length === 0
+                    ? 'correct'
+                    : 'incorrect',
+                expectedText,
+            ))
             continue
         }
+
+        let groupEarned = 0
 
         const assignments = (
             bestBoundaryAssignment(
@@ -519,6 +538,7 @@ function evaluateBoundaryCrossings(
 
             if (correct) {
                 earned += 1
+                groupEarned += 1
             }
         }
 
@@ -536,22 +556,28 @@ function evaluateBoundaryCrossings(
                 )
             }
         })
+
+        // Лишняя точка не отнимает баллы, но строка
+        // тогда не считается полностью верной.
+        items.push(itemResult(
+            group.id,
+            (
+                groupEarned === expected.length
+                && markers.length === expected.length
+            )
+                ? 'correct'
+                : groupEarned > 0
+                    ? 'partial'
+                    : 'incorrect',
+            expectedText,
+        ))
     }
 
     return taskResult(
         task,
         earned,
         maximum,
-        [
-            (
-                'Порядок двух точек '
-                + 'в паре не учитывается'
-            ),
-            (
-                'Правильные ответы: '
-                + correctAnswers.join(', ')
-            ),
-        ],
+        items,
     )
 }
 
@@ -588,11 +614,7 @@ function evaluateStars(
 
     let earned = 0
     let maximum = 0
-    let identificationCorrect = 0
-    let bayerCorrect = 0
-    let absentCorrect = 0
-
-    const correctAnswers: string[] = []
+    const items: SkyChartTaskItemEvaluation[] = []
 
     for (const starId of task.starIds) {
         const trueCatalogId = (
@@ -623,36 +645,38 @@ function evaluateStars(
 
         if (!visible) {
             maximum += 0.5
-            correctAnswers.push(
-                (
-                    `${deckStar.name} — `
-                    + `${deckStar.designation} — `
-                    + 'нет на карте'
-                ),
-            )
 
-            if (!marker && absent) {
+            const correct = !marker && absent
+
+            if (correct) {
                 earned += 0.5
-                absentCorrect += 1
             } else if (marker) {
                 markerStatuses[marker.id] = (
                     'incorrect'
                 )
             }
 
+            items.push(itemResult(
+                starId,
+                correct ? 'correct' : 'incorrect',
+                'нет на карте',
+            ))
+
             continue
         }
 
         maximum += 1
-        correctAnswers.push(
-            (
-                `${deckStar.name} — `
-                + `${deckStar.designation} — `
-                + 'на карте'
-            ),
+
+        const visibleText = (
+            `${deckStar.designation}, на карте`
         )
 
         if (!marker) {
+            items.push(itemResult(
+                starId,
+                'incorrect',
+                visibleText,
+            ))
             continue
         }
 
@@ -669,15 +693,13 @@ function evaluateStars(
 
         if (nameCorrect) {
             earned += 0.5
-            identificationCorrect += 1
         }
 
         if (designationCorrect) {
             earned += 0.5
-            bayerCorrect += 1
         }
 
-        markerStatuses[marker.id] = (
+        const status: SkyChartMarkerEvaluationStatus = (
             nameCorrect && designationCorrect
                 ? 'correct'
                 : (
@@ -687,6 +709,13 @@ function evaluateStars(
                     ? 'partial'
                     : 'incorrect'
         )
+
+        markerStatuses[marker.id] = status
+        items.push(itemResult(
+            starId,
+            status,
+            visibleText,
+        ))
     }
 
     answer.markers
@@ -705,21 +734,7 @@ function evaluateStars(
         task,
         earned,
         maximum,
-        [
-            (
-                `Распознано звёзд: `
-                + identificationCorrect
-            ),
-            `Правильный Байер: ${bayerCorrect}`,
-            (
-                'Верно отмечено отсутствие: '
-                + absentCorrect
-            ),
-            (
-                'Правильные ответы: '
-                + correctAnswers.join('; ')
-            ),
-        ],
+        items,
     )
 }
 
@@ -738,8 +753,7 @@ function evaluateMessier(
 ) {
     let earned = 0
     let maximum = 0
-    let absentCorrect = 0
-    const correctAnswers: string[] = []
+    const items: SkyChartTaskItemEvaluation[] = []
 
     for (
         const number
@@ -761,66 +775,65 @@ function evaluateMessier(
             )
         )
 
+        const key = String(number)
+
         if (!expected) {
             maximum += 0.5
-            correctAnswers.push(
-                `M${number} — нет на карте`,
-            )
 
-            if (!marker && absent) {
+            const correct = !marker && absent
+
+            if (correct) {
                 earned += 0.5
-                absentCorrect += 1
             } else if (marker) {
                 markerStatuses[marker.id] = (
                     'incorrect'
                 )
             }
 
+            items.push(itemResult(
+                key,
+                correct ? 'correct' : 'incorrect',
+                'нет на карте',
+            ))
+
             continue
         }
 
         maximum += 1
-        correctAnswers.push(
-            `M${number} — на карте`,
-        )
 
-        if (!marker) {
-            continue
-        }
-
-        const correct = (
-            pointDistance(
+        const correct = Boolean(
+            marker
+            && pointDistance(
                 marker.point,
                 expected,
             )
-            <= MESSIER_TOLERANCE
+            <= MESSIER_TOLERANCE,
         )
 
-        markerStatuses[marker.id] = (
-            correct
-                ? 'correct'
-                : 'incorrect'
-        )
+        if (marker) {
+            markerStatuses[marker.id] = (
+                correct
+                    ? 'correct'
+                    : 'incorrect'
+            )
+        }
 
         if (correct) {
             earned += 1
         }
+
+        items.push(itemResult(
+            key,
+            correct ? 'correct' : 'incorrect',
+            'на карте',
+        ))
     }
 
     return taskResult(
         task,
         earned,
         maximum,
-        [
-            (
-                'Верно отмечено отсутствие: '
-                + absentCorrect
-            ),
-            (
-                'Правильные ответы: '
-                + correctAnswers.join(', ')
-            ),
-        ],
+        items,
     )
 }
 
@@ -844,14 +857,13 @@ function evaluateOrientation(
             task,
             0,
             0,
-            ['Для этой карты задание не применяется'],
+            [],
         )
     }
 
     let earned = 0
     let maximum = 0
-    const details: string[] = []
-    const correctAnswers: string[] = []
+    const items: SkyChartTaskItemEvaluation[] = []
 
     if (task.askLatitude) {
         maximum += 1
@@ -868,15 +880,14 @@ function evaluateOrientation(
             earned += 1
         }
 
-        details.push(
-            `Широта: ${correct ? 'верно' : 'неверно'}`,
-        )
-        correctAnswers.push(
+        items.push(itemResult(
+            'latitude',
+            correct ? 'correct' : 'incorrect',
             (
-                `широта ${parameters.latitudeDeg}°`
+                `${parameters.latitudeDeg.toFixed(1)}°`
                 + ` (±${LATITUDE_TOLERANCE_DEG}°)`
             ),
-        )
+        ))
     }
 
     if (task.askSiderealTime) {
@@ -895,32 +906,21 @@ function evaluateOrientation(
             earned += 1
         }
 
-        details.push(
+        items.push(itemResult(
+            'sidereal-time',
+            correct ? 'correct' : 'incorrect',
             (
-                `Звёздное время: `
-                + (correct ? 'верно' : 'неверно')
-            ),
-        )
-        correctAnswers.push(
-            (
-                'звёздное время '
-                + `${parameters.siderealTimeHours} ч`
+                `${parameters.siderealTimeHours.toFixed(1)} ч`
                 + ` (±${SIDEREAL_TIME_TOLERANCE_HOURS} ч)`
             ),
-        )
+        ))
     }
 
     return taskResult(
         task,
         earned,
         maximum,
-        [
-            ...details,
-            (
-                'Правильные ответы: '
-                + correctAnswers.join(', ')
-            ),
-        ],
+        items,
     )
 }
 
@@ -1046,33 +1046,16 @@ export function evaluateSkyChartExercise(
                         asterismEvaluation
                             .checkedConstellationCount
                     ),
-                    [
-                        (
-                            'Правильных созвездий: '
-                            + (
-                                asterismEvaluation
-                                    .correctConstellationCount
-                            )
-                            + ' / '
-                            + (
-                                asterismEvaluation
-                                    .checkedConstellationCount
-                            )
-                        ),
-                        (
-                            'Лишних линий: '
-                            + asterismEvaluation
-                                .extraLineCount
-                        ),
-                        (
-                            'Одна лишняя ветка допускается, '
-                            + 'больше — созвездие не засчитывается'
-                        ),
-                        (
-                            'Эталонные недостающие линии '
-                            + 'показаны на карте'
-                        ),
-                    ],
+                    // Недостающие эталонные линии
+                    // показаны на карте, текст не нужен.
+                    asterismEvaluation.constellations.map(
+                        (constellation) => ({
+                            key: constellation.iau,
+                            status: constellation.isCorrect
+                                ? 'correct'
+                                : 'incorrect',
+                        }),
+                    ),
                 ),
             )
 
@@ -1122,4 +1105,20 @@ export function evaluateSkyChartExercise(
         markerStatuses,
         asterismEvaluation,
     }
+}
+
+
+// Итоги строк одного задания по key — для отметок в его панели.
+// Без проверки (или для задания без итога) отметок нет.
+export function taskItemEvaluations(
+    evaluation: SkyChartExerciseEvaluationResult | null,
+    taskId: string | undefined,
+): ReadonlyMap<string, SkyChartTaskItemEvaluation> | null {
+    const taskEvaluation = evaluation?.tasks.find(
+        (currentTask) => currentTask.taskId === taskId,
+    )
+
+    return taskEvaluation
+        ? new Map(taskEvaluation.items.map((item) => [item.key, item]))
+        : null
 }

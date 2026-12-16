@@ -7,18 +7,28 @@ type ExerciseResultsProps = {
     canCheck: boolean
     generatorOpen: boolean
     evaluation: SkyChartExerciseEvaluationResult | null
+    activeTaskId: string | null
     onCheckAll: () => void
     onOpenGenerator: () => void
+    onSelectTask: (taskId: string) => void
 }
 
-// Кнопка общей проверки и итог по всем заданиям.
+// Баллы с половинками: 8, 2.5.
+function formatScore(value: number) {
+    return String(Math.round(value * 100) / 100)
+}
+
+// Кнопка общей проверки и короткий итог по заданиям.
+// Подробности (что именно неверно) — в списке каждого задания.
 function ExerciseResults({
     checked,
     canCheck,
     generatorOpen,
     evaluation,
+    activeTaskId,
     onCheckAll,
     onOpenGenerator,
+    onSelectTask,
 }: ExerciseResultsProps) {
     return (
         <div className="skychart-global-check">
@@ -51,9 +61,13 @@ function ExerciseResults({
                     </div>
 
                     {evaluation.tasks.map((taskEvaluation) => (
-                        <div
+                        <button
+                            type="button"
                             className={[
                                 'skychart-global-result-row',
+                                taskEvaluation.taskId === activeTaskId
+                                    ? 'skychart-global-result-row--active'
+                                    : '',
                                 taskEvaluation.scorePercent === 100
                                     ? 'skychart-global-result-row--correct'
                                     : '',
@@ -62,16 +76,38 @@ function ExerciseResults({
                                     : '',
                             ].filter(Boolean).join(' ')}
                             key={taskEvaluation.taskId}
+                            aria-current={
+                                taskEvaluation.taskId === activeTaskId
+                                    ? 'true'
+                                    : undefined
+                            }
+                            onClick={() => onSelectTask(taskEvaluation.taskId)}
                         >
-                            <div>
-                                <span>{taskEvaluation.title}</span>
-                                <small>
-                                    {taskEvaluation.details.join(' · ')}
-                                </small>
-                            </div>
+                            <span className="skychart-global-result-title">
+                                {taskEvaluation.title}
+                            </span>
+                            <span className="skychart-global-result-score">
+                                {formatScore(taskEvaluation.earnedScore)}
+                                {' из '}
+                                {formatScore(taskEvaluation.maxScore)}
+                            </span>
+                            <span
+                                className="skychart-global-result-bar"
+                                aria-hidden="true"
+                            >
+                                <span
+                                    style={{
+                                        width: `${taskEvaluation.scorePercent}%`,
+                                    }}
+                                />
+                            </span>
                             <strong>{taskEvaluation.scorePercent}%</strong>
-                        </div>
+                        </button>
                     ))}
+
+                    <p className="skychart-global-result-note">
+                        Ошибки отмечены в списке каждого задания и на карте
+                    </p>
                 </div>
             )}
         </div>

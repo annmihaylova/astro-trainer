@@ -340,39 +340,64 @@
 .skychart-global-result-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-3);
-    padding-block: var(--space-2);
-    align-items: baseline;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    width: 100%;
+    padding: var(--space-2);
+    align-items: center;
     border-bottom: 1px solid var(--border);
+    text-align: left;
+    transition: background-color 120ms ease;
 }
 
-.skychart-global-result-row:last-child {
-    border-bottom: 0;
+.skychart-global-result-row:hover {
+    background: var(--surface-raised);
 }
 
-.skychart-global-result-row > div {
-    display: grid;
-    gap: 2px;
+.skychart-global-result-row--active,
+.skychart-global-result-row--active:hover {
+    background: var(--accent-soft);
+}
+
+.skychart-global-result-title {
     min-width: 0;
-}
-
-.skychart-global-result-row span {
+    overflow: hidden;
     color: var(--text);
     font-size: var(--text-sm);
     font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.skychart-global-result-row small {
+.skychart-global-result-score {
     color: var(--text-muted);
     font-size: var(--text-xs);
-    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.skychart-global-result-bar {
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--border);
+}
+
+.skychart-global-result-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
 }
 
 .skychart-global-result-row > strong {
+    min-width: 3.5ch;
     color: var(--text);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 .skychart-global-result-row--correct > strong {
@@ -381,6 +406,108 @@
 
 .skychart-global-result-row--incorrect > strong {
     color: var(--danger-text);
+}
+
+.skychart-global-result-note {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+
+
+/* Итоги по строкам заданий после проверки: ✓ / ½ / ✗. */
+.skychart-item-mark {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    justify-self: end;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1;
+}
+
+/* Двойной класс — чтобы цвет не перебивали `.skychart-field span`
+   и подобные правила панелей. */
+.skychart-item-mark.skychart-item-mark--correct {
+    color: var(--success-text);
+}
+
+.skychart-item-mark.skychart-item-mark--partial {
+    color: var(--text-muted);
+}
+
+.skychart-item-mark.skychart-item-mark--incorrect {
+    color: var(--danger-text);
+}
+
+.skychart-item-correction {
+    grid-column: 1 / -1;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* В строках со списком подсказка встаёт под кнопками. */
+.skychart-target-row > .skychart-item-correction,
+.skychart-star-status-row > .skychart-item-correction {
+    margin-top: calc(-1 * var(--space-1));
+    padding: 0 var(--space-2) var(--space-2);
+}
+
+.skychart-target-count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.skychart-field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+/* Короткое правило проверки внутри панели задания. */
+.skychart-task-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+
+.skychart-constellation-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: var(--space-1) var(--space-2);
+    max-height: 200px;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-2) 0 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    list-style: none;
+}
+
+.skychart-constellation-results li {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-xs);
+}
+
+.skychart-constellation-results li > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 

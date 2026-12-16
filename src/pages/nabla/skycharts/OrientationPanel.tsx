@@ -1,9 +1,18 @@
 import type {
     OrientationAnswer,
 } from '../../../features/skycharts/exercise'
+import type {
+    SkyChartTaskItemEvaluation,
+} from '../../../features/skycharts/exerciseEvaluation'
+import {
+    TaskItemCorrection,
+    TaskItemMark,
+} from '../../../features/skycharts/TaskItemResult'
 
 type OrientationPanelProps = {
     answer: OrientationAnswer
+    // Итоги проверки: 'latitude' и 'sidereal-time'; null — проверки не было.
+    results: ReadonlyMap<string, SkyChartTaskItemEvaluation> | null
     onChange: (patch: Partial<Omit<OrientationAnswer, 'kind'>>) => void
 }
 
@@ -14,13 +23,22 @@ function optionalNumber(value: string) {
 // Ответ на вопрос о широте и звёздном времени карты.
 function OrientationPanel({
     answer,
+    results,
     onChange,
 }: OrientationPanelProps) {
+    const latitudeResult = results?.get('latitude')
+    const siderealTimeResult = results?.get('sidereal-time')
+
     return (
         <div className="skychart-task-panel">
             <strong>Определите параметры карты</strong>
             <label className="skychart-field">
-                <span>Широта, °</span>
+                <span className="skychart-field-label">
+                    Широта, °
+                    {latitudeResult && (
+                        <TaskItemMark status={latitudeResult.status} />
+                    )}
+                </span>
                 <input
                     type="number"
                     min="-90"
@@ -31,9 +49,15 @@ function OrientationPanel({
                         latitudeDeg: optionalNumber(event.target.value),
                     })}
                 />
+                <TaskItemCorrection item={latitudeResult} />
             </label>
             <label className="skychart-field">
-                <span>Звёздное время, ч</span>
+                <span className="skychart-field-label">
+                    Звёздное время, ч
+                    {siderealTimeResult && (
+                        <TaskItemMark status={siderealTimeResult.status} />
+                    )}
+                </span>
                 <input
                     type="number"
                     min="0"
@@ -44,6 +68,7 @@ function OrientationPanel({
                         siderealTimeHours: optionalNumber(event.target.value),
                     })}
                 />
+                <TaskItemCorrection item={siderealTimeResult} />
             </label>
         </div>
     )
