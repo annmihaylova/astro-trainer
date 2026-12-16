@@ -1,7 +1,9 @@
 import {
+    useEffect,
     useMemo,
     useState,
 } from 'react'
+import { ArrowUp } from 'lucide-react'
 
 import {
     blitzFormulaCategories,
@@ -95,9 +97,130 @@ function BlitzFormulaList() {
                 .filter(
                     (section) =>
                         section.formulas.length > 0,
+                )
+                .map(
+                    (section) => ({
+                        ...section,
+                        lineCount:
+                            section.formulas.reduce(
+                                (sum, formula) =>
+                                    sum
+                                    + formula.formulas.length,
+                                0,
+                            ),
+                    }),
                 ),
             [selectedLevels],
         )
+
+    /*
+     * Раздел, который сейчас на экране: его
+     * показывает панель «Раздел» при прокрутке.
+     */
+    const [
+        activeAnchor,
+        setActiveAnchor,
+    ] = useState('')
+
+    useEffect(
+        () => {
+            let frame = 0
+
+            function updateActiveSection() {
+                frame = 0
+
+                /*
+                 * Раздел считается текущим, когда его
+                 * начало ушло под шапку и панель
+                 * (примерно 140 px от верха окна).
+                 */
+                let current = sections[0]?.anchor ?? ''
+
+                for (const section of sections) {
+                    const element =
+                        document.getElementById(
+                            section.anchor,
+                        )
+
+                    if (
+                        element
+                        && element.getBoundingClientRect().top
+                            <= 140
+                    ) {
+                        current = section.anchor
+                    }
+                }
+
+                setActiveAnchor(current)
+            }
+
+            function handleScroll() {
+                if (frame === 0) {
+                    frame = window.requestAnimationFrame(
+                        updateActiveSection,
+                    )
+                }
+            }
+
+            updateActiveSection()
+            window.addEventListener(
+                'scroll',
+                handleScroll,
+                { passive: true },
+            )
+
+            return () => {
+                window.removeEventListener(
+                    'scroll',
+                    handleScroll,
+                )
+
+                if (frame !== 0) {
+                    window.cancelAnimationFrame(frame)
+                }
+            }
+        },
+        [sections],
+    )
+
+
+    function scrollToSection(
+        anchor: string,
+    ) {
+        const element =
+            document.getElementById(anchor)
+
+        if (!element) {
+            return
+        }
+
+        element.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+        })
+        window.history.replaceState(
+            null,
+            '',
+            '#' + anchor,
+        )
+    }
+
+
+    function scrollToSectionList() {
+        document
+            .getElementById(
+                'blitz-catalog-navigation',
+            )
+            ?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            })
+        window.history.replaceState(
+            null,
+            '',
+            window.location.pathname,
+        )
+    }
 
     const levelCounts =
         useMemo(
@@ -223,21 +346,79 @@ function BlitzFormulaList() {
                     Выбери хотя бы один уровень.
                 </p>
             ) : (
-                <nav
-                    aria-label="Разделы списка формул"
-                    className="blitz-catalog-navigation"
-                >
-                    {sections.map(
-                        ({ category, anchor }) => (
-                            <a
-                                href={'#' + anchor}
-                                key={category}
+                <>
+                    <nav
+                        aria-label="Разделы списка формул"
+                        className="blitz-catalog-navigation"
+                        id="blitz-catalog-navigation"
+                    >
+                        {sections.map(
+                            ({ category, anchor, lineCount }) => (
+                                <a
+                                    href={'#' + anchor}
+                                    key={category}
+                                    onClick={(event) => {
+                                        event.preventDefault()
+                                        scrollToSection(anchor)
+                                    }}
+                                >
+                                    <span>
+                                        {category}
+                                    </span>
+
+                                    <small>
+                                        {lineCount}
+                                    </small>
+                                </a>
+                            ),
+                        )}
+                    </nav>
+
+                    {/*
+                      * Панель прилипает под шапкой сайта:
+                      * с неё можно перейти в любой раздел,
+                      * не прокручивая список наверх.
+                      */}
+                    <div className="blitz-catalog-jump">
+                        <label className="blitz-catalog-jump-select">
+                            <span>
+                                Раздел
+                            </span>
+
+                            <select
+                                onChange={(event) => {
+                                    scrollToSection(
+                                        event.target.value,
+                                    )
+                                }}
+                                value={activeAnchor}
                             >
-                                {category}
-                            </a>
-                        ),
-                    )}
-                </nav>
+                                {sections.map(
+                                    ({ category, anchor }) => (
+                                        <option
+                                            key={anchor}
+                                            value={anchor}
+                                        >
+                                            {category}
+                                        </option>
+                                    ),
+                                )}
+                            </select>
+                        </label>
+
+                        <button
+                            className="blitz-catalog-jump-top"
+                            onClick={scrollToSectionList}
+                            type="button"
+                        >
+                            <ArrowUp
+                                aria-hidden="true"
+                                size={16}
+                            />
+                            Все разделы
+                        </button>
+                    </div>
+                </>
             )}
 
             <div className="blitz-catalog-sections">
