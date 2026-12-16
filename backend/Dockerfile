@@ -14,7 +14,13 @@ RUN pip install \
 
 COPY app ./app
 
-RUN mkdir -p /data
+# Приложение работает не от root: так ошибка в коде
+# не даёт прав на весь контейнер.
+RUN useradd --system --uid 10001 --no-create-home app \
+    && mkdir -p /data \
+    && chown app:app /data
+
+USER app
 
 EXPOSE 8000
 

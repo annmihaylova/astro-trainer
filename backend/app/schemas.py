@@ -206,6 +206,10 @@ class EmailVerificationResponse(BaseModel):
     email_verified: bool
 
 
+# Верхняя граница счётчиков ответов: защищает
+# от переполнения INTEGER в PostgreSQL.
+MAX_ANSWER_COUNT = 1_000_000
+
 MESSIER_REQUIRED_STREAK = 16
 MESSIER_OBJECTS_COUNT = 110
 
@@ -263,10 +267,12 @@ class MessierProgressItem(BaseModel):
 
     correct_answers: int = Field(
         ge=0,
+        le=MAX_ANSWER_COUNT,
     )
 
     wrong_answers: int = Field(
         ge=0,
+        le=MAX_ANSWER_COUNT,
     )
 
     learned: bool
@@ -432,10 +438,12 @@ class StarsProgressItem(BaseModel):
 
     correct_answers: int = Field(
         ge=0,
+        le=MAX_ANSWER_COUNT,
     )
 
     wrong_answers: int = Field(
         ge=0,
+        le=MAX_ANSWER_COUNT,
     )
 
     learned: bool
@@ -555,6 +563,12 @@ class StarsProgressResetRequest(BaseModel):
         max_length=STARS_ALL_COUNT,
     )
 
+    # Новое состояние режима после сброса. Если оно
+    # передано, сброс и сохранение выполняются одной
+    # транзакцией, и очередь не может потеряться
+    # между двумя запросами.
+    progress: StarsProgressWrite | None = None
+
     @field_validator("item_ids")
     @classmethod
     def validate_item_ids(
@@ -576,7 +590,7 @@ class StarsProgressResetRequest(BaseModel):
 
 
 BLITZ_MAX_CARDS = 1000
-BLITZ_MAX_ANSWERS = 1_000_000
+BLITZ_MAX_ANSWERS = MAX_ANSWER_COUNT
 
 # Id карточки блица: "<id группы>--<хэш формулы>",
 # например "kepler-third--1x9k2ab" или "...--1x9k2ab-2".

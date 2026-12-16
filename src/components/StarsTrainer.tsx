@@ -1136,15 +1136,13 @@ function StarsTrainer() {
             await saveChainRef.current
                 .catch(() => undefined)
 
+            // Сброс и новое состояние сохраняются
+            // одним запросом: раньше при ошибке
+            // второго запроса очередь терялась.
             await clearStarsProgress(
                 token,
                 studyMode,
                 itemIds,
-            )
-
-            await saveStarsProgress(
-                token,
-                studyMode,
                 {
                     items:
                         progressMapToServerItems(

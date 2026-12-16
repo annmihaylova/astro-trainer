@@ -29,5 +29,6 @@ backend/__pycache__/
 backend/**/*.pyc
 backend/.env
 backend/astro_trainer.db
+backend/data/
 # Python bytecode (api/ for Vercel)
 __pycache__/

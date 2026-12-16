@@ -84,3 +84,12 @@ ALLOWED_ORIGINS = [
     for origin in allowed_origins_raw.split(",")
     if origin.strip()
 ]
+
+
+# /docs, /redoc и /openapi.json: включены локально,
+# выключены на Vercel. Можно переопределить
+# переменной ENABLE_API_DOCS=1 или 0.
+ENABLE_API_DOCS = getenv(
+    "ENABLE_API_DOCS",
+    "0" if getenv("VERCEL") else "1",
+) == "1"

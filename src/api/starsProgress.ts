@@ -67,10 +67,16 @@ export function saveStarsProgress(
 }
 
 
+/*
+ * Сбрасывает выбранные звёзды и, если передан
+ * progress, в той же транзакции сохраняет новое
+ * состояние режима.
+ */
 export function clearStarsProgress(
     token: string,
     mode: StarsStudyMode,
     itemIds: readonly string[],
+    progress?: StarsProgressWrite,
 ): Promise<StarsProgressResetResponse> {
     return apiRequest<StarsProgressResetResponse>(
         `/progress/stars/${mode}/reset`,
@@ -79,6 +85,7 @@ export function clearStarsProgress(
             token,
             body: {
                 item_ids: itemIds,
+                progress,
             },
         },
     )

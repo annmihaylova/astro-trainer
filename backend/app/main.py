@@ -7,6 +7,7 @@ from fastapi import (
     Depends,
     FastAPI,
     HTTPException,
+    Request,
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
@@ -57,6 +58,7 @@ from app.schemas import (
     UserLogin,
     UserRead,
     UserRegistration,
+    STARS_ALL_COUNT,
     StarsProgressItem,
     StarsProgressRead,
     StarsProgressWrite,
@@ -66,11 +68,21 @@ from app.schemas import (
 
 from app.config import (
     ALLOWED_ORIGINS,
+    ENABLE_API_DOCS,
     EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS,
     FRONTEND_URL,
 )
 from app.email_service import (
     send_verification_email_dev,
+)
+from app.rate_limit import (
+    LOGIN_FAILURES_PER_IP,
+    LOGIN_FAILURES_PER_USER,
+    REGISTRATIONS_PER_IP,
+    VERIFICATION_REQUESTS_PER_USER,
+    ensure_not_limited,
+    get_client_ip,
+    record_attempt,
 )
 
 
@@ -90,6 +102,10 @@ app = FastAPI(
     description="Backend для сайта подготовки по астрономии",
     version="0.1.0",
     lifespan=lifespan,
+    # В продакшене описание API не публикуем.
+    docs_url="/docs" if ENABLE_API_DOCS else None,
+    redoc_url="/redoc" if ENABLE_API_DOCS else None,
+    openapi_url="/openapi.json" if ENABLE_API_DOCS else None,
 )
 
 
@@ -97,9 +113,10 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # Вход по токену в заголовке, cookies не нужны.
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -171,6 +188,25 @@ STARS_QUEUE_DECKS = {
     "all": "stars-all",
 }
 
+def as_utc(
+    value: datetime,
+) -> datetime:
+    """
+    SQLite возвращает время без часового пояса.
+    Это UTC, и браузер должен получать его с
+    пометкой Z, иначе он прочитает его как
+    местное время.
+    """
+    if value.tzinfo is None:
+        return value.replace(
+            tzinfo=timezone.utc,
+        )
+
+    return value.astimezone(
+        timezone.utc,
+    )
+
+
 def user_to_read(
     user: User,
 ) -> UserRead:
@@ -183,7 +219,7 @@ def user_to_read(
         email_verified=(
             user.email_verified_at is not None
         ),
-        created_at=user.created_at,
+        created_at=as_utc(user.created_at),
     )
 
 def learning_progress_to_messier_item(
@@ -328,8 +364,25 @@ def health_check() -> dict[str, str]:
 )
 def register_user(
     registration: UserRegistration,
+    request: Request,
     database: DatabaseSession,
 ) -> AuthResponse:
+    registration_key = (
+        "register-ip:"
+        + get_client_ip(request)
+    )
+
+    ensure_not_limited(
+        database,
+        registration_key,
+        REGISTRATIONS_PER_IP,
+    )
+
+    record_attempt(
+        database,
+        registration_key,
+    )
+
     email = str(registration.email)
     email_normalized = email.casefold()
 
@@ -426,10 +479,29 @@ def register_user(
 )
 def login_user(
     credentials: UserLogin,
+    request: Request,
     database: DatabaseSession,
 ) -> AuthResponse:
     login_normalized = (
         credentials.login.casefold()
+    )
+
+    # Неудачные попытки считаются и по логину
+    # (подбор пароля к одному аккаунту), и по
+    # IP (перебор многих аккаунтов).
+    user_key = "login-user:" + login_normalized
+    ip_key = "login-ip:" + get_client_ip(request)
+
+    ensure_not_limited(
+        database,
+        user_key,
+        LOGIN_FAILURES_PER_USER,
+    )
+
+    ensure_not_limited(
+        database,
+        ip_key,
+        LOGIN_FAILURES_PER_IP,
     )
 
     user = database.scalar(
@@ -449,6 +521,12 @@ def login_user(
     )
 
     if user is None or not password_is_valid:
+        record_attempt(
+            database,
+            user_key,
+            ip_key,
+        )
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Неверный логин или пароль",
@@ -492,6 +570,22 @@ def request_email_verification(
             ),
             email_verified=True,
         )
+
+    verification_key = (
+        "verification-user:"
+        + str(current_user.id)
+    )
+
+    ensure_not_limited(
+        database,
+        verification_key,
+        VERIFICATION_REQUESTS_PER_USER,
+    )
+
+    record_attempt(
+        database,
+        verification_key,
+    )
 
     raw_token = (
         create_email_verification_record(
@@ -819,7 +913,7 @@ def get_stars_progress(
 
     progress_rows.sort(
         key=lambda progress:
-            progress.item_id,
+            star_sort_key(progress.item_id),
     )
 
     training_state = database.scalar(
@@ -853,38 +947,33 @@ def get_stars_progress(
     )
 
 
-@app.put(
-    "/progress/stars/{mode}",
-    response_model=StarsProgressRead,
-)
-def save_stars_progress(
+def apply_stars_progress(
+    user_id: int,
     mode: StarsStudyMode,
     saved_progress: StarsProgressWrite,
-    current_user: CurrentUser,
-    database: DatabaseSession,
-) -> StarsProgressRead:
+    database: Session,
+) -> None:
+    """
+    Записывает прогресс звёзд и очередь режима
+    в текущую транзакцию, не коммитя её.
+    """
     queue_deck = STARS_QUEUE_DECKS[
         mode
     ]
 
-    existing_progress_rows = list(
-        database.scalars(
+    existing_progress_by_item_id = {
+        progress.item_id: progress
+        for progress in database.scalars(
             select(
                 LearningProgress,
             ).where(
                 LearningProgress.user_id
-                == current_user.id,
+                == user_id,
 
                 LearningProgress.deck
                 == STARS_PROGRESS_DECK,
             ),
-        ).all(),
-    )
-
-    existing_progress_by_item_id = {
-        progress.item_id: progress
-        for progress
-        in existing_progress_rows
+        ).all()
     }
 
     for item in saved_progress.items:
@@ -895,20 +984,9 @@ def save_stars_progress(
 
         if progress_row is None:
             progress_row = LearningProgress(
-                user_id=current_user.id,
+                user_id=user_id,
                 deck=STARS_PROGRESS_DECK,
                 item_id=item.item_id,
-                streak=item.streak,
-                correct_answers=(
-                    item.correct_answers
-                ),
-                wrong_answers=(
-                    item.wrong_answers
-                ),
-                learned=item.learned,
-                next_prompt_kind=(
-                    item.next_prompt_kind
-                ),
             )
 
             database.add(
@@ -918,33 +996,43 @@ def save_stars_progress(
             existing_progress_by_item_id[
                 item.item_id
             ] = progress_row
-        else:
-            progress_row.streak = (
-                item.streak
-            )
 
-            progress_row.correct_answers = (
-                item.correct_answers
-            )
+        progress_row.streak = item.streak
+        progress_row.correct_answers = (
+            item.correct_answers
+        )
+        progress_row.wrong_answers = (
+            item.wrong_answers
+        )
+        progress_row.learned = item.learned
+        progress_row.next_prompt_kind = (
+            item.next_prompt_kind
+        )
 
-            progress_row.wrong_answers = (
-                item.wrong_answers
-            )
-
-            progress_row.learned = (
-                item.learned
-            )
-
-            progress_row.next_prompt_kind = (
-                item.next_prompt_kind
-            )
+    # Строки прогресса только добавляются и
+    # обновляются, поэтому без этой проверки
+    # повторные запросы с новыми id могли бы
+    # раздувать таблицу без конца.
+    if (
+        len(existing_progress_by_item_id)
+        > STARS_ALL_COUNT
+    ):
+        raise HTTPException(
+            status_code=(
+                status.HTTP_422_UNPROCESSABLE_CONTENT
+            ),
+            detail=(
+                "Слишком много звёзд в прогрессе: "
+                f"в колоде всего {STARS_ALL_COUNT}"
+            ),
+        )
 
     training_state = database.scalar(
         select(
             TrainingState,
         ).where(
             TrainingState.user_id
-            == current_user.id,
+            == user_id,
 
             TrainingState.deck
             == queue_deck,
@@ -952,22 +1040,24 @@ def save_stars_progress(
     )
 
     if training_state is None:
-        training_state = TrainingState(
-            user_id=current_user.id,
-            deck=queue_deck,
-            queue=list(
-                saved_progress.queue,
-            ),
-        )
-
         database.add(
-            training_state,
+            TrainingState(
+                user_id=user_id,
+                deck=queue_deck,
+                queue=list(
+                    saved_progress.queue,
+                ),
+            ),
         )
     else:
         training_state.queue = list(
             saved_progress.queue,
         )
 
+
+def commit_stars_progress(
+    database: Session,
+) -> None:
     try:
         database.commit()
     except IntegrityError as error:
@@ -983,7 +1073,42 @@ def save_stars_progress(
             ),
         ) from error
 
-    progress_rows = list(
+
+def star_sort_key(
+    item_id: str,
+) -> int:
+    # star-2 должна идти раньше star-10.
+    return int(
+        item_id.removeprefix("star-"),
+    )
+
+
+@app.put(
+    "/progress/stars/{mode}",
+    response_model=StarsProgressRead,
+)
+def save_stars_progress(
+    mode: StarsStudyMode,
+    saved_progress: StarsProgressWrite,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> StarsProgressRead:
+    try:
+        apply_stars_progress(
+            current_user.id,
+            mode,
+            saved_progress,
+            database,
+        )
+    except HTTPException:
+        database.rollback()
+        raise
+
+    commit_stars_progress(
+        database,
+    )
+
+    progress_rows = sorted(
         database.scalars(
             select(
                 LearningProgress,
@@ -995,11 +1120,8 @@ def save_stars_progress(
                 == STARS_PROGRESS_DECK,
             ),
         ).all(),
-    )
-
-    progress_rows.sort(
         key=lambda progress:
-            progress.item_id,
+            star_sort_key(progress.item_id),
     )
 
     return StarsProgressRead(
@@ -1043,6 +1165,10 @@ def reset_stars_progress(
         ),
     )
 
+    # Сброшенные звёзды могут стоять в очередях
+    # обоих режимов, поэтому очереди удаляются
+    # обе и при следующем открытии строятся
+    # заново из прогресса.
     database.execute(
         delete(
             TrainingState,
@@ -1059,7 +1185,21 @@ def reset_stars_progress(
         ),
     )
 
-    database.commit()
+    if reset_request.progress is not None:
+        try:
+            apply_stars_progress(
+                current_user.id,
+                mode,
+                reset_request.progress,
+                database,
+            )
+        except HTTPException:
+            database.rollback()
+            raise
+
+    commit_stars_progress(
+        database,
+    )
 
     mode_label = (
         "основным звёздам"

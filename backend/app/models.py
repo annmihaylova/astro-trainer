@@ -233,3 +233,33 @@ class TrainingState(Base):
         onupdate=func.now(),
         nullable=False,
     )
+
+
+class AuthAttempt(Base):
+    """
+    Попытки входа, регистрации и запроса письма.
+
+    По ним считается ограничение частоты запросов.
+    Хранится в базе, а не в памяти: на Vercel
+    одновременно может работать несколько копий
+    функции, и у каждой своя память.
+    """
+
+    __tablename__ = "auth_attempts"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+    )
+
+    # Например "login-user:anna" или "register-ip:1.2.3.4".
+    key: Mapped[str] = mapped_column(
+        String(200),
+        index=True,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(),
+        index=True,
+        nullable=False,
+    )
