@@ -32,3 +32,11 @@ backend/astro_trainer.db
 backend/data/
 # Python bytecode (api/ for Vercel)
 __pycache__/
+
+# Prak solutions: downloaded task data (python praks/get_data.py)
+praks/data/
+praks/**/.ipynb_checkpoints/
+praks/pdf/
+# local working notes
+praks/REVIEW.md
+praks/STYLE.md

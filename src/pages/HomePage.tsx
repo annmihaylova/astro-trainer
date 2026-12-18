@@ -84,14 +84,10 @@ const homeSections: readonly HomeSection[] = [
         title: 'Праки',
         subtitle: 'практический тур',
         description:
-            'Решения прошлых практических туров и шпаргалка по Python, Astropy и SciPy.',
+            'Решения прошлых практических туров в Jupyter: с графиками и файлами для скачивания.',
         path: '/practice',
-        isReady: false,
+        isReady: true,
         topics: [
-            {
-                title: 'Справочник по Python',
-                path: '/practice',
-            },
             {
                 title: 'Решения прошлых туров',
                 path: '/practice',

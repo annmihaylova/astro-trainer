@@ -5,7 +5,7 @@
     ],
     "functions": {
         "api/index.py": {
-            "excludeFiles": "{node_modules/**,public/**,src/**,dist/**,scripts/**,backend/.venv/**,backend/data/**,backend/*.db,**/__pycache__/**}"
+            "excludeFiles": "{node_modules/**,public/**,src/**,dist/**,scripts/**,praks/**,backend/.venv/**,backend/data/**,backend/*.db,**/__pycache__/**}"
         }
     },
     "rewrites": [

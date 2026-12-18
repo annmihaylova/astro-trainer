@@ -28,6 +28,8 @@ import MessierPage from './pages/nabla/MessierPage'
 import TheoryPage from './pages/nabla/TheoryPage'
 import SkyChartsPage from './pages/nabla/SkyChartsPage'
 import ProfilePage from './pages/ProfilePage'
+import PracticeListPage from './pages/practice/PracticeListPage'
+import PracticeTaskPage from './pages/practice/PracticeTaskPage'
 
 
 function App() {
@@ -81,12 +83,12 @@ function App() {
 
                 <Route
                     path="/practice"
-                    element={
-                        <SectionPlaceholderPage
-                            title="Практический тур"
-                            description="Здесь появятся решения практических туров и справочник по Python-библиотекам."
-                        />
-                    }
+                    element={<PracticeListPage />}
+                />
+
+                <Route
+                    path="/practice/:taskId"
+                    element={<PracticeTaskPage />}
                 />
 
                 <Route

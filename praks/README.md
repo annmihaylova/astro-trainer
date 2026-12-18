@@ -1,0 +1,34 @@
+# Праки: решения практических туров отбора
+
+Здесь решения практических туров квалификационных тестов сборной России
+по астрономии за 2023–2027 годы, серии Q23S1–Q27S1. Условия и данные взяты
+с [astroedu.ru](https://astroedu.ru/hq/problems/).
+
+## Как запустить
+
+1. Поставить библиотеки:
+   ```
+   python -m pip install numpy pandas scipy matplotlib astropy jupyter openpyxl
+   ```
+2. Скачать условия и данные (около 130 МБ, в git они не хранятся):
+   ```
+   python get_data.py
+   ```
+3. Открыть нужный ноутбук, например `Q24S1/D1.ipynb`, в Jupyter или VS Code.
+
+## PDF для чтения
+
+`python tools/make_pdf.py` собирает в `pdf/` по файлу на задачу: сначала страницы
+условия этой задачи, потом решение. Ноутбук экспортируется так же, как
+«Save and Export as → PDF» в Jupyter (через LaTeX), только со шрифтами с кириллицей.
+Нужны xelatex (MiKTeX), pandoc (`python -m pip install pypandoc_binary`) и `pypdf`.
+Папка `pdf/` в git не хранится.
+
+## Что где лежит
+
+- `QxxSy/Dn.ipynb`: готовые решения с графиками.
+- `src/`: исходники решений, из них собираются ноутбуки.
+- `tools/py2nb.py`: собирает и прогоняет ноутбук из исходника.
+- `tools/make_pdf.py`: делает PDF «условие + решение».
+- `tools/build_site.py`: собирает решения для сайта в `public/praks/`.
+- `get_data.py`: скачивает данные в `data/`.

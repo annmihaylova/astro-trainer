@@ -54,6 +54,15 @@
 
     --warning-text: #e6c06a;
 
+    /* Подсветка кода в решениях праков */
+    --code-keyword: #b8a4ec;
+    --code-string: #9ccb7a;
+    --code-number: #e6c06a;
+    --code-comment: #7c8288;
+    --code-function: #7aa2f7;
+    /* Графики matplotlib рисуются на белом */
+    --code-figure-bg: #ffffff;
+
     /* Непрозрачные подсветки поверх карточки
        (для свайпа: сквозь карточку не видно фона) */
     --success-tint: #293532;

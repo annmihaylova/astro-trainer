@@ -1,0 +1,284 @@
+/*
+ * Праки: список задач, страница задачи
+ * и решение из тетрадки (ячейки, код,
+ * вывод, графики).
+ */
+
+.practice-error {
+    color: var(--danger-text);
+}
+
+.practice-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.practice-group h2 {
+    margin-bottom: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.practice-task-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-2);
+}
+
+.practice-task-link {
+    display: flex;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-3);
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 120ms ease;
+}
+
+.practice-task-link:hover {
+    border-color: var(--border-strong);
+}
+
+.practice-task-code {
+    color: var(--section-practice);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/*
+ * Страница задачи.
+ */
+.practice-task-page {
+    max-width: 860px;
+}
+
+.practice-back {
+    display: inline-flex;
+    margin-bottom: var(--space-4);
+    gap: var(--space-1);
+    align-items: center;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-decoration: none;
+}
+
+.practice-back:hover {
+    color: var(--text);
+}
+
+.practice-task-series {
+    color: var(--section-practice);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.practice-block {
+    margin-bottom: var(--space-6);
+}
+
+.practice-block > h2 {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.practice-links {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: var(--space-3);
+    gap: var(--space-4);
+}
+
+.practice-links a {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    color: var(--accent);
+    font-size: var(--text-sm);
+    text-decoration: none;
+}
+
+.practice-links a:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+}
+
+.practice-downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.practice-downloads .btn {
+    gap: var(--space-2);
+    text-decoration: none;
+}
+
+.practice-note {
+    margin: var(--space-2) 0 var(--space-4);
+    color: var(--text-faint);
+    font-size: var(--text-sm);
+}
+
+
+/*
+ * Решение из тетрадки.
+ */
+.notebook {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.nb-markdown {
+    line-height: 1.6;
+}
+
+.nb-markdown p,
+.nb-markdown ul,
+.nb-markdown ol {
+    margin: 0 0 var(--space-2);
+}
+
+.nb-markdown ul,
+.nb-markdown ol {
+    padding-left: var(--space-5);
+}
+
+.nb-markdown h2,
+.nb-markdown h3 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: var(--text-lg);
+}
+
+.nb-markdown code {
+    padding: 1px 4px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sunken);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+}
+
+.nb-markdown table {
+    margin: var(--space-2) 0;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.nb-markdown th,
+.nb-markdown td {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border);
+}
+
+.nb-math--display {
+    display: block;
+    margin: var(--space-2) 0;
+    overflow-x: auto;
+}
+
+.nb-code-cell {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    overflow: hidden;
+}
+
+.nb-code,
+.nb-output {
+    margin: 0;
+    padding: var(--space-3);
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+.nb-code {
+    color: var(--text);
+}
+
+.nb-output {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+}
+
+.nb-output-html {
+    font-family: var(--font);
+}
+
+.nb-output-html table {
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.nb-output-html th,
+.nb-output-html td {
+    padding: 2px var(--space-2);
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+}
+
+.nb-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    padding: var(--space-3);
+    border-top: 1px solid var(--border);
+    background: var(--code-figure-bg);
+}
+
+
+/*
+ * Подсветка Python (классы Pygments).
+ */
+.nb-code .k,
+.nb-code .kn,
+.nb-code .kc,
+.nb-code .kd,
+.nb-code .ow {
+    color: var(--code-keyword);
+}
+
+.nb-code .s,
+.nb-code .s1,
+.nb-code .s2,
+.nb-code .sa,
+.nb-code .se,
+.nb-code .si,
+.nb-code .sd {
+    color: var(--code-string);
+}
+
+.nb-code .mi,
+.nb-code .mf,
+.nb-code .mh {
+    color: var(--code-number);
+}
+
+.nb-code .c,
+.nb-code .c1,
+.nb-code .ch,
+.nb-code .cm {
+    color: var(--code-comment);
+    font-style: italic;
+}
+
+.nb-code .nb,
+.nb-code .bp,
+.nb-code .nf,
+.nb-code .fm {
+    color: var(--code-function);
+}
