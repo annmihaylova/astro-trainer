@@ -228,16 +228,24 @@
     font-size: var(--text-sm);
 }
 
+/*
+ * Какую именно формулу темы нужно вспомнить.
+ */
 .blitz-card-target {
     margin: var(--space-2) 0 0;
-    color: var(--accent);
-    font-size: var(--text-base);
+    color: var(--text);
+    font-size: var(--text-xl);
     font-weight: 500;
+    line-height: 1.35;
+}
+
+.blitz-card-target span {
+    color: var(--text-muted);
+    font-weight: 400;
 }
 
 .blitz-card-target--answer {
-    margin-top: var(--space-1);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
 }
 
 .blitz-formula-note {

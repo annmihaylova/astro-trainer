@@ -1071,6 +1071,8 @@ function BlitzFormulaTrainer() {
 
                         {currentCard.label ? (
                             <p className="blitz-card-target">
+                                <span>Какая формула:</span>
+                                {' '}
                                 {currentCard.label}
                             </p>
                         ) : null}
@@ -1096,6 +1098,8 @@ function BlitzFormulaTrainer() {
 
                             {currentCard.label ? (
                                 <p className="blitz-card-target blitz-card-target--answer">
+                                    <span>Какая формула:</span>
+                                    {' '}
                                     {currentCard.label}
                                 </p>
                             ) : null}

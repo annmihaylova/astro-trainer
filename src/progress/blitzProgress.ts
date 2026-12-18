@@ -130,8 +130,18 @@ export const blitzStudyCards:
                             formula.level,
                         title:
                             formula.title,
+                        /*
+                         * В теме несколько формул, а у этой
+                         * нет подписи — значит, она главная.
+                         * Иначе непонятно, что вспоминать.
+                         */
                         label:
-                            formulaLine.label,
+                            formulaLine.label
+                            ?? (
+                                formula.formulas.length > 1
+                                    ? 'Основная'
+                                    : undefined
+                            ),
                         tex:
                             formulaLine.tex,
                         note:

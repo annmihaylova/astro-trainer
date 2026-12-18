@@ -4804,9 +4804,11 @@ export const blitzFormulas: readonly BlitzFormula[] = [
         "title": "Из функции масс в функцию светимости",
         "formulas": [
             {
+                "label": "Равенство чисел звёзд",
                 "tex": "\\Phi(L)\\,dL=\\xi(M)\\,dM"
             },
             {
+                "label": "Через производную dM/dL",
                 "tex": "\\Phi(L)=\\xi(M)\\left|\\frac{dM}{dL}\\right|"
             }
         ]
