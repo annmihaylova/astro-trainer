@@ -191,6 +191,45 @@ export function getAnsweredProgress(
 
 
 /*
+ * Интервал после правильного ответа:
+ * gaps[серия - 1], дальше — последний.
+ */
+export function getReviewGap(
+    gaps: readonly number[],
+    streak: number,
+): number {
+    return gaps[
+        Math.min(
+            streak - 1,
+            gaps.length - 1,
+        )
+    ]
+}
+
+
+/*
+ * Вставляет карточку так, чтобы перед ней
+ * было gap карточек (или в конец, если
+ * очередь короче).
+ */
+export function insertAfterGap<T>(
+    queue: readonly T[],
+    item: T,
+    gap: number,
+): T[] {
+    const result = [...queue]
+
+    result.splice(
+        Math.min(gap, result.length),
+        0,
+        item,
+    )
+
+    return result
+}
+
+
+/*
  * Убирает первую карточку очереди и, если
  * она ещё не выучена, возвращает её
  * на позицию, зависящую от серии.
@@ -209,25 +248,16 @@ export function rescheduleQueueHead<T>(
         return remainingQueue
     }
 
-    const gap = knowsAnswer
-        ? REVIEW_GAPS[
-              Math.min(
-                  answered.streak - 1,
-                  REVIEW_GAPS.length - 1,
-              )
-          ]
-        : WRONG_ANSWER_GAP
-
-    remainingQueue.splice(
-        Math.min(
-            gap,
-            remainingQueue.length,
-        ),
-        0,
+    return insertAfterGap(
+        remainingQueue,
         head,
+        knowsAnswer
+            ? getReviewGap(
+                  REVIEW_GAPS,
+                  answered.streak,
+              )
+            : WRONG_ANSWER_GAP,
     )
-
-    return remainingQueue
 }
 
 

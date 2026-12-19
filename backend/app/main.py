@@ -188,7 +188,10 @@ CurrentUser = Annotated[
 ]
 
 MESSIER_DECK = "messier"
-BLITZ_DECK = "blitz"
+# Под ключом "blitz" остались строки старого правила
+# (одно «знаю» = выучено). Прогресс сброшен сменой
+# ключа: старые строки больше не читаются.
+BLITZ_DECK = "blitz-v2"
 STARS_PROGRESS_DECK = "stars"
 STARS_QUEUE_DECKS = {
     "main": "stars-main",
@@ -1329,6 +1332,7 @@ def get_blitz_progress(
         items=[
             BlitzProgressItem(
                 item_id=progress.item_id,
+                streak=progress.streak,
                 correct_answers=(
                     progress.correct_answers
                 ),
@@ -1378,11 +1382,7 @@ def save_blitz_progress(
                 user_id=current_user.id,
                 deck=BLITZ_DECK,
                 item_id=item.item_id,
-                # В блице нет серий: карточка
-                # выучена после ответа «знаю».
-                streak=(
-                    1 if item.learned else 0
-                ),
+                streak=item.streak,
                 correct_answers=(
                     item.correct_answers
                 ),

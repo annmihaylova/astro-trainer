@@ -6,6 +6,7 @@ import type {
 
 export type BlitzProgressItem = {
     item_id: string
+    streak: number
     correct_answers: number
     wrong_answers: number
     learned: boolean

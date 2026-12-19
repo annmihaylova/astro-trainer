@@ -10,6 +10,19 @@ import {
 import type {
     BlitzLevel,
 } from '../data/blitzFormulas'
+import {
+    BLITZ_REQUIRED_STREAK,
+} from './blitzRepetition'
+import type {
+    BlitzProgressMap,
+} from './blitzRepetition'
+import {
+    buildDeckOverview,
+    indexProgressItems,
+} from './deckOverview'
+import type {
+    DeckProgressOverview,
+} from './deckOverview'
 
 
 export type BlitzStudyCard = {
@@ -22,29 +35,6 @@ export type BlitzStudyCard = {
     tex: string
     note?: string
     details?: string[]
-}
-
-
-export type BlitzCardProgress = {
-    correctAnswers: number
-    wrongAnswers: number
-    learned: boolean
-}
-
-
-export type BlitzProgressMap = Record<
-    string,
-    BlitzCardProgress
->
-
-
-export type BlitzProgressOverview = {
-    total: number
-    learned: number
-    inProgress: number
-    notStarted: number
-    requiredStreak: number
-    inProgressStreakCounts: number[]
 }
 
 
@@ -217,25 +207,20 @@ const LIST_LEVELS_STORAGE_KEY =
 
 
 /*
- * Прежние версии хранили весь прогресс
- * блица только в localStorage:
- * v2 — одна карточка на группу формул (id группы);
- * v3 — карточка на строку: "<группа>--<номер строки>";
- * v4 — карточка на строку: "<группа>--<хэш формулы>".
+ * Прежние версии хранили отметки «знаю»
+ * в localStorage. По новым правилам прогресс
+ * начат с нуля, поэтому отметки оттуда больше
+ * не читаются: из старых ключей берём только
+ * выбор разделов, затем ключи удаляются.
  */
-const LEGACY_STORAGE_KEYS = {
-    v2: 'astro-trainer:blitz-formulas:v2',
-    v3: 'astro-trainer:blitz-formulas:v3',
-    v4: 'astro-trainer:blitz-formulas:v4',
-} as const
-
-
-type LegacyVersion =
-    keyof typeof LEGACY_STORAGE_KEYS
+const LEGACY_STORAGE_KEYS = [
+    'astro-trainer:blitz-formulas:v2',
+    'astro-trainer:blitz-formulas:v3',
+    'astro-trainer:blitz-formulas:v4',
+] as const
 
 
 type LegacyStoredState = {
-    mastered?: unknown
     categories?: unknown
 }
 
@@ -278,76 +263,9 @@ function toStringArray(
 }
 
 
-function legacyIdToCardIds(
-    version: LegacyVersion,
-    legacyId: string,
-): string[] {
-    if (version === 'v2') {
-        /*
-         * Выучена целая группа формул.
-         */
-        return lineIdsByFormulaId.get(
-            legacyId,
-        ) ?? []
-    }
-
-    if (version === 'v3') {
-        /*
-         * "<группа>--<номер строки>".
-         */
-        const match =
-            /^(.+)--(\d+)$/.exec(legacyId)
-
-        const lineId = match
-            ? lineIdsByFormulaId.get(
-                  match[1],
-              )?.[Number(match[2])]
-            : undefined
-
-        return lineId ? [lineId] : []
-    }
-
-    return blitzCardIdSet.has(legacyId)
-        ? [legacyId]
-        : []
-}
-
-
-/*
- * Собирает карточки, отмеченные как
- * известные в старых локальных версиях,
- * в виде id текущих карточек.
- */
-export function readLegacyLearnedCardIds():
-    string[] {
-    const learned = new Set<string>()
-
-    for (const [version, key] of Object.entries(
-        LEGACY_STORAGE_KEYS,
-    ) as [LegacyVersion, string][]) {
-        const state = readLegacyState(key)
-
-        for (const legacyId of toStringArray(
-            state?.mastered,
-        )) {
-            for (const cardId of legacyIdToCardIds(
-                version,
-                legacyId,
-            )) {
-                learned.add(cardId)
-            }
-        }
-    }
-
-    return [...learned]
-}
-
-
 export function clearLegacyBlitzStorage():
     void {
-    for (const key of Object.values(
-        LEGACY_STORAGE_KEYS,
-    )) {
+    for (const key of LEGACY_STORAGE_KEYS) {
         try {
             window.localStorage.removeItem(key)
         } catch {
@@ -428,9 +346,9 @@ export function loadBlitzCategories():
     }
 
     for (
-        const key of Object.values(
-            LEGACY_STORAGE_KEYS,
-        ).reverse()
+        const key of [
+            ...LEGACY_STORAGE_KEYS,
+        ].reverse()
     ) {
         const categories = toStringArray(
             readLegacyState(key)?.categories,
@@ -443,9 +361,9 @@ export function loadBlitzCategories():
                 )
 
             /*
-             * Старые ключи удаляются после переноса
-             * прогресса, поэтому разделы сразу
-             * сохраняются под новым ключом.
+             * Старые ключи удаляются после первого
+             * сохранения прогресса, поэтому разделы
+             * сразу сохраняются под новым ключом.
              */
             saveBlitzCategories(normalized)
 
@@ -590,6 +508,7 @@ export function serverItemsToBlitzProgress(
         }
 
         progress[item.item_id] = {
+            streak: item.streak,
             correctAnswers:
                 item.correct_answers,
             wrongAnswers:
@@ -608,6 +527,7 @@ export function blitzProgressToServerItems(
     return Object.entries(progress).map(
         ([itemId, cardProgress]) => ({
             item_id: itemId,
+            streak: cardProgress.streak,
             correct_answers:
                 cardProgress.correctAnswers,
             wrong_answers:
@@ -618,42 +538,19 @@ export function blitzProgressToServerItems(
 }
 
 
+/*
+ * Сводка для полосы прогресса в профиле:
+ * вся колода блица, без учёта выбранных
+ * разделов и уровней.
+ */
 export function getBlitzProgressOverview(
     items: readonly BlitzProgressItem[],
-): BlitzProgressOverview {
-    const progress =
-        serverItemsToBlitzProgress(items)
-
-    let learned = 0
-    let inProgress = 0
-
-    for (const cardProgress of Object.values(
-        progress,
-    )) {
-        if (cardProgress.learned) {
-            learned += 1
-        } else if (
-            cardProgress.correctAnswers > 0
-            || cardProgress.wrongAnswers > 0
-        ) {
-            inProgress += 1
-        }
-    }
-
-    const total = blitzStudyCards.length
-
-    return {
-        total,
-        learned,
-        inProgress,
-        notStarted:
-            total - learned - inProgress,
-        /*
-         * В блице карточка выучена после
-         * первого «знаю», поэтому у «в процессе»
-         * один уровень: карточки с ошибками.
-         */
-        requiredStreak: 2,
-        inProgressStreakCounts: [inProgress],
-    }
+): DeckProgressOverview {
+    return buildDeckOverview(
+        blitzStudyCards.map(
+            (card) => card.id,
+        ),
+        indexProgressItems(items),
+        BLITZ_REQUIRED_STREAK,
+    )
 }

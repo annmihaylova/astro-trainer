@@ -640,6 +640,7 @@ class StarsProgressResetRequest(BaseModel):
         return values
 
 
+BLITZ_REQUIRED_STREAK = 8
 BLITZ_MAX_CARDS = 1000
 BLITZ_MAX_ANSWERS = MAX_ANSWER_COUNT
 
@@ -672,6 +673,11 @@ class BlitzProgressItem(BaseModel):
         max_length=100,
     )
 
+    streak: int = Field(
+        ge=0,
+        le=BLITZ_REQUIRED_STREAK,
+    )
+
     correct_answers: int = Field(
         ge=0,
         le=BLITZ_MAX_ANSWERS,
@@ -693,6 +699,32 @@ class BlitzProgressItem(BaseModel):
         return validate_blitz_item_id(
             value,
         )
+
+    @model_validator(mode="after")
+    def validate_learning_state(
+        self,
+    ) -> Self:
+        expected_learned = (
+            self.streak
+            >= BLITZ_REQUIRED_STREAK
+        )
+
+        if self.learned != expected_learned:
+            raise ValueError(
+                "learned должен быть true только "
+                "при streak, равном 8",
+            )
+
+        if (
+            self.correct_answers
+            < self.streak
+        ):
+            raise ValueError(
+                "Количество правильных ответов "
+                "не может быть меньше streak",
+            )
+
+        return self
 
 
 class BlitzProgressWrite(BaseModel):
