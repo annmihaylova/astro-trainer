@@ -12,6 +12,9 @@ import {
  * - карточка выучена после
  *   BLITZ_REQUIRED_STREAK «знаю» подряд
  *   и тогда уходит из очереди;
+ * - «знаю» на новой карточке сразу даёт
+ *   серию BLITZ_FAST_START_STREAK: время
+ *   уходит на то, чего ещё не знаешь;
  * - «знаю» ставит карточку в очередь
  *   на место BLITZ_REVIEW_GAPS[серия - 1]:
  *   интервалы растут медленнее, чем
@@ -107,6 +110,13 @@ export const BLITZ_CHECK_INTERVAL = 10
 export const BLITZ_FAILED_CHECK_STREAK = 3
 
 
+/*
+ * Совпадает с BLITZ_FAST_START_STREAK
+ * в backend/app/schemas.py.
+ */
+export const BLITZ_FAST_START_STREAK = 4
+
+
 export function isBlitzCardLearned(
     progress: BlitzProgressMap,
     cardId: string,
@@ -124,7 +134,9 @@ export function getAnsweredBlitzProgress(
 
     let streak: number
 
-    if (knowsFormula) {
+    if (!current && knowsFormula) {
+        streak = BLITZ_FAST_START_STREAK
+    } else if (knowsFormula) {
         streak = Math.min(
             previousStreak + 1,
             BLITZ_REQUIRED_STREAK,

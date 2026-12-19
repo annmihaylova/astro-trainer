@@ -641,6 +641,8 @@ class StarsProgressResetRequest(BaseModel):
 
 
 BLITZ_REQUIRED_STREAK = 8
+# «Знаю» на новой формуле сразу даёт эту серию.
+BLITZ_FAST_START_STREAK = 4
 BLITZ_MAX_CARDS = 1000
 BLITZ_MAX_ANSWERS = MAX_ANSWER_COUNT
 
@@ -715,13 +717,17 @@ class BlitzProgressItem(BaseModel):
                 "при streak, равном 8",
             )
 
+        # Быстрый старт засчитывает первый
+        # правильный ответ за несколько.
         if (
             self.correct_answers
+            + BLITZ_FAST_START_STREAK
+            - 1
             < self.streak
         ):
             raise ValueError(
-                "Количество правильных ответов "
-                "не может быть меньше streak",
+                "Слишком мало правильных ответов "
+                "для такой серии",
             )
 
         return self

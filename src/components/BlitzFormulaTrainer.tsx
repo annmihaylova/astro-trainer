@@ -915,14 +915,20 @@ function BlitzFormulaTrainer() {
         deck.progress[currentCard.id]
             ?.streak ?? 0
 
+    const isNewCard =
+        currentCard !== null
+        && !(currentCard.id in deck.progress)
+
     const cardStatus = (
         <p className="blitz-card-status">
             {isCheck
                 ? 'Проверка выученной формулы'
-                : (
-                    `Серия ${currentStreak} `
-                    + `из ${BLITZ_REQUIRED_STREAK}`
-                )}
+                : isNewCard
+                    ? 'Новая формула'
+                    : (
+                        `Серия ${currentStreak} `
+                        + `из ${BLITZ_REQUIRED_STREAK}`
+                    )}
         </p>
     )
 
