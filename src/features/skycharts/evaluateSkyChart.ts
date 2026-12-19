@@ -73,6 +73,8 @@ const OPTIONAL_LINE_HIP_PAIRS: Readonly<
         [25336, 22449],
         [22449, 22549],
         [22549, 22730],
+        [22730, 23123],
+        // Тот же отрезок щита в новых версиях Stellarium.
         [22730, 22797],
         [22797, 23123],
         [22449, 22509],
@@ -114,12 +116,12 @@ function buildLine(firstStarId: string, secondStarId: string): SkyChartLine {
 }
 
 function buildVisibleConstellationLines(
-    constellation: BoundStellariumConstellation,
+    polylines: BoundStellariumConstellation['lines'],
     visibleStarIds: ReadonlySet<string>,
 ) {
     const referenceLines = new Map<string, SkyChartLine>()
 
-    for (const polyline of constellation.lines) {
+    for (const polyline of polylines) {
         for (
             let starIndex = 1;
             starIndex < polyline.length;
@@ -294,6 +296,33 @@ function missingLinesFrom(
     return referenceLines.filter((line) => !userLineIds.has(line.id))
 }
 
+/*
+ * Линия привычного рисунка, которую в новой версии ведут через
+ * промежуточную звезду, считается нарисованной, если её концы
+ * соединены линиями новой версии.
+ */
+function isCoveredByPath(
+    line: SkyChartLine,
+    pathLines: readonly SkyChartLine[],
+) {
+    const reached = new Set([line.startStarId])
+    let hasGrown = true
+
+    while (hasGrown && !reached.has(line.endStarId)) {
+        hasGrown = false
+
+        for (const { startStarId, endStarId } of pathLines) {
+            if (reached.has(startStarId) !== reached.has(endStarId)) {
+                reached.add(startStarId)
+                reached.add(endStarId)
+                hasGrown = true
+            }
+        }
+    }
+
+    return reached.has(line.endStarId)
+}
+
 function completionRatio(
     referenceLines: readonly SkyChartLine[],
     missingLines: readonly SkyChartLine[],
@@ -386,6 +415,9 @@ export function evaluateSkyChart(
         constellation: BoundStellariumConstellation
         fullReferenceLines: readonly SkyChartLine[]
         alternativeLines: readonly SkyChartLine[] | null
+        // Рисунки из новых версий Stellarium: засчитываются
+        // наравне с привычным, но в ответах не показываются.
+        newerVersions: readonly (readonly SkyChartLine[])[]
     }[] = []
 
     function addLineOwner(lineId: string, iau: string) {
@@ -400,9 +432,20 @@ export function evaluateSkyChart(
 
     for (const constellation of constellations) {
         const fullReferenceLines = buildVisibleConstellationLines(
-            constellation,
+            constellation.lines,
             visibleStarIds,
         )
+        const newerVersions = constellation.alternatives
+            .map((lines) => buildVisibleConstellationLines(
+                lines,
+                visibleStarIds,
+            ))
+            .filter((lines) => lines.length > 0)
+
+        for (const line of newerVersions.flat()) {
+            validReferenceLineIds.add(line.id)
+            addLineOwner(line.id, constellation.iau)
+        }
 
         if (fullReferenceLines.length === 0) {
             continue
@@ -425,6 +468,7 @@ export function evaluateSkyChart(
             constellation,
             fullReferenceLines,
             alternativeLines,
+            newerVersions,
         })
     }
 
@@ -444,16 +488,33 @@ export function evaluateSkyChart(
         constellation,
         fullReferenceLines,
         alternativeLines,
+        newerVersions,
     } of constellationReferences) {
+        const fullLineIds = new Set(
+            fullReferenceLines.map((line) => line.id),
+        )
+        const newerLineIds = new Set(
+            newerVersions.flat().map((line) => line.id),
+        )
+        const drawnNewerLines = userLines.filter((line) => (
+            newerLineIds.has(line.id) && !fullLineIds.has(line.id)
+        ))
         const optionalLineIds = buildOptionalLineIds(
             constellation.iau,
             starIdByHip,
         )
         // Пропуск необязательной линии ошибкой не считается.
-        const fullMissingLines = missingLinesFrom(
+        const undrawnLines = missingLinesFrom(
             fullReferenceLines,
             userLineIds,
         ).filter((line) => !optionalLineIds.has(line.id))
+        const fullMissingLines = undrawnLines.filter(
+            (line) => !isCoveredByPath(line, drawnNewerLines),
+        )
+        const newerComplete = newerVersions.some((lines) => (
+            missingLinesFrom(lines, userLineIds)
+                .every((line) => optionalLineIds.has(line.id))
+        ))
         const alternativeMissingLines = alternativeLines
             ? missingLinesFrom(alternativeLines, userLineIds)
             : []
@@ -484,7 +545,8 @@ export function evaluateSkyChart(
         // уже лишние.
         const allowedLineIds = new Set([
             ...selectedVariant.referenceLines.map((line) => line.id),
-            ...fullReferenceLines.map((line) => line.id),
+            ...fullLineIds,
+            ...newerLineIds,
         ])
         // Лишняя ветка — все лишние отрезки, связанные с фигурой
         // напрямую или через другие лишние отрезки. Иначе длинная
@@ -497,7 +559,12 @@ export function evaluateSkyChart(
                 constellation.iau,
             )
         ))
-        const reachedStarIds = new Set(constellationStarIdSet)
+        const reachedStarIds = new Set([
+            ...constellationStarIdSet,
+            ...newerVersions.flat().flatMap(
+                (line) => [line.startStarId, line.endStarId],
+            ),
+        ])
         const extraLineIds = new Set<string>()
         let hasGrown = true
 
@@ -520,7 +587,7 @@ export function evaluateSkyChart(
             }
         }
         const isCorrect = (
-            (fullComplete || alternativeComplete)
+            (fullComplete || alternativeComplete || newerComplete)
             && isSingleExtraBranch(
                 userLines.filter((line) => extraLineIds.has(line.id)),
             )
@@ -530,7 +597,7 @@ export function evaluateSkyChart(
             constellationExtraLineIds.add(lineId)
         })
         const matchedLineIds = new Set(
-            selectedVariant.referenceLines
+            [...selectedVariant.referenceLines, ...drawnNewerLines]
                 .filter((line) => userLineIds.has(line.id))
                 .map((line) => line.id),
         )
@@ -542,7 +609,13 @@ export function evaluateSkyChart(
             correctConstellationIds.add(constellation.iau)
         } else {
             incorrectConstellationIds.add(constellation.iau)
-            selectedVariant.missingLines.forEach((line) => {
+            // В ответе показываем привычную фигуру целиком, даже если
+            // часть её нарисована через звёзды новой версии.
+            const shownLines = alternativeLines
+                ? selectedVariant.missingLines
+                : undrawnLines
+
+            shownLines.forEach((line) => {
                 missingLinesById.set(line.id, line)
             })
         }
@@ -557,7 +630,7 @@ export function evaluateSkyChart(
             extraLineIds,
             isCorrect,
             matchedByAlternative: (
-                alternativeComplete
+                (alternativeComplete || newerComplete)
                 && !fullComplete
             ) || selectedVariant.matchedByAlternative,
         })

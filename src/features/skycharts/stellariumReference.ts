@@ -3,8 +3,11 @@ import { clamp, DEG_TO_RAD, dotProduct, vectorFromRaDec } from './math'
 import type { Vector3 } from './math'
 import type { CatalogStar } from './types'
 
-// Эталон зафиксирован на Stellarium v26.2 (культура modern) и звёздах
-// Hipparcos из d3-celestial. Компактный файл готовит скрипт
+// Эталон зафиксирован на Stellarium v25.1 (культура modern): рисунок тот
+// же, что в 24.4. В 25.2 перерисовали Гидру, Единорога, Орион, Рыб и Змею.
+// Новые рисунки (26.2 и 26.3) лежат рядом как варианты: они тоже
+// засчитываются в проверке, но в ответах всегда привычный рисунок.
+// Координаты звёзд — Hipparcos из d3-celestial. Компактный файл готовит скрипт
 // scripts/build_skychart_reference.py, поэтому рисунок созвездий не
 // меняется сам по себе и страница работает без GitHub.
 const STELLARIUM_REFERENCE_URL = '/skycharts/stellarium-modern.json'
@@ -26,6 +29,8 @@ export type StellariumConstellation = {
     iau: string
     name: string
     lines: readonly (readonly number[])[]
+    // Рисунки того же созвездия из новых версий Stellarium.
+    alternatives: readonly (readonly (readonly number[])[])[]
 }
 
 export type StellariumWesternReference = {
@@ -38,6 +43,7 @@ export type BoundStellariumConstellation = {
     iau: string
     name: string
     lines: readonly (readonly string[])[]
+    alternatives: readonly (readonly (readonly string[])[])[]
 }
 
 export type BoundStellariumReference = {
@@ -70,11 +76,43 @@ function isFiniteNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value)
 }
 
-function parseConstellations(value: unknown) {
+function parseLines(value: readonly unknown[]) {
+    return value.filter(
+        (line): line is number[] => (
+            Array.isArray(line)
+            && line.length >= 2
+            && line.every(isPositiveInteger)
+        ),
+    )
+}
+
+function parseAlternatives(value: unknown) {
+    const alternativesByIau = new Map<string, number[][][]>()
+
+    for (const item of Array.isArray(value) ? value : []) {
+        if (
+            !isRecord(item)
+            || typeof item.iau !== 'string'
+            || !Array.isArray(item.lines)
+        ) {
+            continue
+        }
+
+        alternativesByIau.set(item.iau, [
+            ...(alternativesByIau.get(item.iau) ?? []),
+            parseLines(item.lines),
+        ])
+    }
+
+    return alternativesByIau
+}
+
+function parseConstellations(value: unknown, alternatives: unknown) {
     if (!Array.isArray(value)) {
         throw new Error('В данных Stellarium нет списка созвездий.')
     }
 
+    const alternativesByIau = parseAlternatives(alternatives)
     const constellations: StellariumConstellation[] = []
 
     for (const rawConstellation of value) {
@@ -87,13 +125,7 @@ function parseConstellations(value: unknown) {
             continue
         }
 
-        const lines = rawConstellation.lines.filter(
-            (line): line is number[] => (
-                Array.isArray(line)
-                && line.length >= 2
-                && line.every(isPositiveInteger)
-            ),
-        )
+        const lines = parseLines(rawConstellation.lines)
 
         if (!rawConstellation.iau || lines.length === 0) {
             continue
@@ -103,6 +135,7 @@ function parseConstellations(value: unknown) {
             iau: rawConstellation.iau,
             name: rawConstellation.name,
             lines,
+            alternatives: alternativesByIau.get(rawConstellation.iau) ?? [],
         })
     }
 
@@ -170,15 +203,21 @@ export function parseStellariumWesternReference(
         throw new Error('В данных Stellarium нет списка созвездий.')
     }
 
-    const constellations = parseConstellations(value.constellations)
+    const constellations = parseConstellations(
+        value.constellations,
+        value.alternatives,
+    )
     const requiredHipIds = new Set<number>()
 
     // Порядок важен: вершины привязываются к каталогу жадно,
-    // в порядке созвездий и линий.
-    for (const constellation of constellations) {
-        for (const line of constellation.lines) {
-            line.forEach((hip) => requiredHipIds.add(hip))
-        }
+    // в порядке созвездий и линий. Варианты — после основных.
+    for (const line of [
+        ...constellations.flatMap(({ lines }) => lines),
+        ...constellations.flatMap(
+            ({ alternatives }) => alternatives.flat(),
+        ),
+    ]) {
+        line.forEach((hip) => requiredHipIds.add(hip))
     }
 
     return {
@@ -369,14 +408,18 @@ export function bindStellariumReferenceToCatalog(
         starIdByHip.set(hip, syntheticId)
     }
 
-    const constellations = reference.constellations.map((constellation) => ({
-        iau: constellation.iau,
-        name: constellation.name,
-        lines: constellation.lines.map((line) => (
+    const bindLines = (lines: readonly (readonly number[])[]) => (
+        lines.map((line) => (
             line
                 .map((hip) => starIdByHip.get(hip))
                 .filter((starId): starId is string => Boolean(starId))
-        )).filter((line) => line.length >= 2),
+        )).filter((line) => line.length >= 2)
+    )
+    const constellations = reference.constellations.map((constellation) => ({
+        iau: constellation.iau,
+        name: constellation.name,
+        lines: bindLines(constellation.lines),
+        alternatives: constellation.alternatives.map(bindLines),
     }))
     const requiredStarIds = new Set(starIdByHip.values())
 

@@ -32,12 +32,21 @@ from typing import Any
 
 
 # Pinned sources: the constellation figures must not change by themselves
-# when upstream is updated.
+# when upstream is updated. v25.1 is the last release with the familiar
+# figures (identical to 24.4, which the owner uses); 25.2 redrew Hya, Mon,
+# Ori, Psc and Ser.
 STELLARIUM_MODERN_URL = (
     "https://raw.githubusercontent.com/"
     "Stellarium/stellarium/"
-    "v26.2/skycultures/modern/index.json"
+    "v25.1/skycultures/modern/index.json"
 )
+# Newer figures are accepted by the grader as well, but never drawn.
+STELLARIUM_ALTERNATIVE_URLS = [
+    "https://raw.githubusercontent.com/"
+    "Stellarium/stellarium/"
+    f"{version}/skycultures/modern/index.json"
+    for version in ("v26.2", "v26.3")
+]
 D3_CELESTIAL_COMMIT = "7e720a3de062059d4c5400a379146a601d9010e0"
 HIPPARCOS_STARS_URL = (
     "https://raw.githubusercontent.com/"
@@ -57,8 +66,9 @@ IAU_ID_PATTERN = re.compile(r"CON\s+\S+\s+([A-Za-z0-9]{3})")
 
 
 def download_json(url: str, cache_dir: Path | None) -> Any:
+    # The whole URL: different Stellarium versions share the file name.
     cache_path = (
-        cache_dir / url.rsplit("/", 1)[-1]
+        cache_dir / re.sub(r"[^\w.-]+", "_", url)
         if cache_dir is not None
         else None
     )
@@ -254,19 +264,60 @@ def parse_hipparcos_stars(
     return stars
 
 
+def line_segments(lines: list[list[int]]) -> set[frozenset[int]]:
+    return {
+        frozenset(pair)
+        for line in lines
+        for pair in zip(line, line[1:])
+        if pair[0] != pair[1]
+    }
+
+
+def build_alternatives(
+    constellations: list[dict[str, Any]],
+    cache_dir: Path | None,
+) -> list[dict[str, Any]]:
+    """Figures of newer Stellarium versions that differ from the main ones."""
+    known = {
+        item["iau"]: [line_segments(item["lines"])]
+        for item in constellations
+    }
+    alternatives: list[dict[str, Any]] = []
+
+    for url in STELLARIUM_ALTERNATIVE_URLS:
+        for item in parse_constellations(download_json(url, cache_dir)):
+            segments = line_segments(item["lines"])
+            seen = known.setdefault(item["iau"], [])
+
+            if segments not in seen:
+                seen.append(segments)
+                alternatives.append({
+                    "iau": item["iau"],
+                    "lines": item["lines"],
+                })
+
+    return alternatives
+
+
 def build_stellarium_reference(cache_dir: Path | None) -> dict[str, Any]:
     constellations = parse_constellations(
         download_json(STELLARIUM_MODERN_URL, cache_dir),
     )
-    required = required_hip_ids(constellations)
+    alternatives = build_alternatives(constellations, cache_dir)
+    required = required_hip_ids(constellations + alternatives)
     stars = parse_hipparcos_stars(
         download_json(HIPPARCOS_STARS_URL, cache_dir),
         set(required),
     )
 
     return {
-        "sources": [STELLARIUM_MODERN_URL, HIPPARCOS_STARS_URL],
+        "sources": [
+            STELLARIUM_MODERN_URL,
+            *STELLARIUM_ALTERNATIVE_URLS,
+            HIPPARCOS_STARS_URL,
+        ],
         "constellations": constellations,
+        "alternatives": alternatives,
         # [hip, raDeg, decDeg, magnitude]
         "stars": [stars[hip] for hip in sorted(stars)],
     }
