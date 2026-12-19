@@ -31,4 +31,6 @@
 - `tools/py2nb.py`: собирает и прогоняет ноутбук из исходника.
 - `tools/make_pdf.py`: делает PDF «условие + решение».
 - `tools/build_site.py`: собирает решения для сайта в `public/praks/`.
+- `src/cheatsheet.py`: шпаргалка по Python. После правки: `python tools/py2nb.py src/cheatsheet.py cheatsheet.ipynb`,
+  потом `python tools/build_site.py cheatsheet`.
 - `get_data.py`: скачивает данные в `data/`.

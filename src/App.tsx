@@ -28,6 +28,8 @@ import MessierPage from './pages/nabla/MessierPage'
 import TheoryPage from './pages/nabla/TheoryPage'
 import SkyChartsPage from './pages/nabla/SkyChartsPage'
 import ProfilePage from './pages/ProfilePage'
+import PracticeCheatsheetPage from './pages/practice/PracticeCheatsheetPage'
+import PracticeLayout from './pages/practice/PracticeLayout'
 import PracticeListPage from './pages/practice/PracticeListPage'
 import PracticeTaskPage from './pages/practice/PracticeTaskPage'
 
@@ -83,8 +85,18 @@ function App() {
 
                 <Route
                     path="/practice"
-                    element={<PracticeListPage />}
-                />
+                    element={<PracticeLayout />}
+                >
+                    <Route
+                        index
+                        element={<PracticeListPage />}
+                    />
+
+                    <Route
+                        path="cheatsheet"
+                        element={<PracticeCheatsheetPage />}
+                    />
+                </Route>
 
                 <Route
                     path="/practice/:taskId"

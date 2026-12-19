@@ -56,6 +56,21 @@ export type PrakSolution = {
 }
 
 
+// Шпаргалка: разделы с карточками
+export type CheatCard = {
+    id: string
+    title: string
+    cells: PrakCell[]
+}
+
+
+export type CheatSection = {
+    id: string
+    title: string
+    cards: CheatCard[]
+}
+
+
 export function prakFileUrl(
     taskId: string,
     file: string,
@@ -84,6 +99,21 @@ export async function loadPrakSolution(
 
     if (!response.ok) {
         throw new Error('Не удалось загрузить решение')
+    }
+
+    return response.json()
+}
+
+
+export async function loadCheatsheet(): Promise<{
+    sections: CheatSection[]
+}> {
+    const response = await fetch(
+        prakFileUrl('cheatsheet', 'cheatsheet.json'),
+    )
+
+    if (!response.ok) {
+        throw new Error('Не удалось загрузить шпаргалку')
     }
 
     return response.json()

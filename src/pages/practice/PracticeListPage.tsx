@@ -37,7 +37,7 @@ function PracticeListPage() {
     }, [tasks])
 
     return (
-        <main className="page">
+        <>
             <header className="page-header">
                 <h1>Практический тур</h1>
 
@@ -82,7 +82,7 @@ function PracticeListPage() {
                     </section>
                 ))}
             </div>
-        </main>
+        </>
     )
 }
 

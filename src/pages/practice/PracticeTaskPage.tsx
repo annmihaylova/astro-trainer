@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, Download, ExternalLink } from 'lucide-react'
 
+import NotebookCells from '../../components/NotebookCells'
 import NotebookHtml from '../../components/NotebookHtml'
 import {
     loadPrakIndex,
@@ -19,81 +20,6 @@ const fileLabels: Record<string, string> = {
     ipynb: 'Тетрадка .ipynb',
     py: 'Код .py',
     pdf: 'PDF',
-}
-
-
-function SolutionView({
-    taskId,
-    solution,
-}: {
-    taskId: string
-    solution: PrakSolution
-}) {
-    return (
-        <div className="notebook">
-            {solution.cells.map((cell, index) =>
-                cell.kind === 'markdown' ? (
-                    <NotebookHtml
-                        className="nb-markdown"
-                        html={cell.html}
-                        key={index}
-                    />
-                ) : (
-                    <div
-                        className="nb-code-cell"
-                        key={index}
-                    >
-                        <pre
-                            className="nb-code"
-                            dangerouslySetInnerHTML={{
-                                __html: cell.html,
-                            }}
-                        />
-
-                        {cell.outputs.map((output, outIndex) => {
-                            if (output.kind === 'text') {
-                                return (
-                                    <pre
-                                        className="nb-output"
-                                        key={outIndex}
-                                    >
-                                        {output.text}
-                                    </pre>
-                                )
-                            }
-
-                            if (output.kind === 'html') {
-                                return (
-                                    <div
-                                        className="nb-output nb-output-html"
-                                        dangerouslySetInnerHTML={{
-                                            __html: output.html,
-                                        }}
-                                        key={outIndex}
-                                    />
-                                )
-                            }
-
-                            return (
-                                <img
-                                    alt="График"
-                                    className="nb-image"
-                                    key={outIndex}
-                                    loading="lazy"
-                                    src={prakFileUrl(taskId, output.src)}
-                                    style={
-                                        output.width
-                                            ? { width: output.width }
-                                            : undefined
-                                    }
-                                />
-                            )
-                        })}
-                    </div>
-                ),
-            )}
-        </div>
-    )
 }
 
 
@@ -241,9 +167,9 @@ function PracticeTaskPage() {
                         ) : null}
 
                         {solution ? (
-                            <SolutionView
-                                solution={solution}
-                                taskId={task.id}
+                            <NotebookCells
+                                cells={solution.cells}
+                                folder={task.id}
                             />
                         ) : null}
                     </section>

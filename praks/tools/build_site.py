@@ -1,6 +1,7 @@
 """Export solved notebooks for the site: public/praks/<id>/ + public/praks/index.json.
 
 Usage: python tools/build_site.py [Q25S1/D2 ...]   (no args = every notebook)
+       python tools/build_site.py cheatsheet       (only the Python cheat sheet)
 """
 import base64
 import html
@@ -29,7 +30,9 @@ EXTRA_LINKS = {
 }
 
 md = mistune.create_markdown(plugins=["table"])
-math_re = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
+# inline code goes first: a $ inside it is not a formula
+math_re = re.compile(r"(?P<code>`[^`\n]+`)|\$\$(.+?)\$\$|\$([^$\n]+?)\$", re.S)
+task_re = re.compile(r"\b(Q\d\dS\d) (D\d+)\b")
 
 
 def md_html(text):
@@ -37,13 +40,15 @@ def md_html(text):
     formulas = []
 
     def stash(m):
+        if m["code"]:
+            return m[0]
         formulas.append(m)
         return f"MATHTOKEN{len(formulas) - 1}X"
 
     out = md(math_re.sub(stash, text))
     for i, m in enumerate(formulas):
-        tex = html.escape(m.group(1) or m.group(2))
-        if m.group(1) is not None:
+        tex = html.escape(m.group(2) or m.group(3))
+        if m.group(2) is not None:
             tag = f'<span class="nb-math nb-math--display" data-tex="{tex}"></span>'
         else:
             tag = f'<span class="nb-math" data-tex="{tex}"></span>'
@@ -142,9 +147,64 @@ def export(task_id):
     }
 
 
+
+def cheat_html(text):
+    out = md_html(text)
+    # names of tasks become links to their pages
+    out = task_re.sub(r'<a href="/practice/\1_\2">\1 \2</a>', out)
+    out = out.replace("<p><strong>Встречалось:", '<p class="cheat-seen"><strong>Встречалось:')
+    out = out.replace("<p><em>Продолжение", '<p class="cheat-seen"><em>Продолжение')
+    return out.replace("<p><strong>Частая ошибка.", '<p class="cheat-warning"><strong>Частая ошибка.')
+
+
+def export_cheatsheet():
+    """cheatsheet.ipynb -> sections (##) with cards (###)."""
+    nb_path = ROOT / "cheatsheet.ipynb"
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    folder = SITE / "cheatsheet"
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+
+    sections, fig_no = [], 0
+    for c in nb["cells"]:
+        src = "".join(c["source"])
+        if c["cell_type"] == "code":
+            outs, fig_no = outputs(c, folder, fig_no)
+            sections[-1]["cards"][-1]["cells"].append(
+                {"kind": "code", "html": code_html(src), "outputs": outs})
+            continue
+        # one markdown cell may close a card and open the next one
+        for part in re.split(r"^(?=#{1,3} )", src, flags=re.M):
+            head, _, body = part.partition("\n")
+            if head.startswith("# "):
+                continue  # the page has its own title and lead
+            if head.startswith("## "):
+                sections.append({"id": f"s{len(sections) + 1}", "title": head[3:], "cards": []})
+            elif head.startswith("### "):
+                cards = sections[-1]["cards"]
+                cards.append({"id": f"{sections[-1]['id']}-{len(cards) + 1}", "title": head[4:], "cells": []})
+            else:
+                body = part
+            if body.strip():
+                sections[-1]["cards"][-1]["cells"].append({"kind": "markdown", "html": cheat_html(body)})
+    (folder / "cheatsheet.json").write_text(
+        json.dumps({"sections": sections}, ensure_ascii=False), encoding="utf-8")
+
+    shutil.copy(nb_path, folder / "cheatsheet.ipynb")
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf = Path(tmp) / "cheatsheet.pdf"
+        render_solution(nb_path, pdf)
+        shutil.copy(pdf, folder / "cheatsheet.pdf")
+    print("cheatsheet ok:", len(sections), "sections,", sum(len(s["cards"]) for s in sections), "cards")
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     pandoc_on_path()
+    if sys.argv[1:] == ["cheatsheet"]:
+        export_cheatsheet()
+        sys.exit()
     ids = sys.argv[1:] or sorted(
         f"{p.parent.name}/{p.stem}" for p in ROOT.glob("Q*/D*.ipynb"))
     index_path = SITE / "index.json"

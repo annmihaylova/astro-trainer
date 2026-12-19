@@ -1,0 +1,223 @@
+/*
+ * Шпаргалка по Python: оглавление с поиском
+ * слева, карточки с примерами справа.
+ * Ячейки тетрадки — в practice-page.css.
+ */
+
+.cheat-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.cheat-header h1 {
+    margin-bottom: var(--space-2);
+}
+
+.cheat-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+}
+
+
+/*
+ * Оглавление: едет вместе с экраном.
+ */
+.cheat-side {
+    position: sticky;
+    top: calc(56px + var(--space-4));
+    display: flex;
+    max-height: calc(100vh - 56px - var(--space-6));
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.cheat-search {
+    display: flex;
+    min-height: 38px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    color: var(--text-faint);
+}
+
+.cheat-search:focus-within {
+    border-color: var(--accent);
+}
+
+/* классов много, чтобы перебить общий стиль полей ввода */
+.cheat-layout .cheat-side .cheat-search input.cheat-search-input[type='search'] {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-sm);
+}
+
+.cheat-toc {
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.cheat-toc button {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-sm);
+    line-height: 1.35;
+    text-align: left;
+}
+
+.cheat-toc button:hover {
+    color: var(--text);
+}
+
+.cheat-toc .cheat-toc-section {
+    padding: 6px var(--space-3);
+    border-left: 2px solid transparent;
+    font-weight: 500;
+}
+
+.cheat-toc .cheat-toc-section--active {
+    border-left-color: var(--accent);
+    color: var(--text);
+}
+
+.cheat-toc-cards {
+    padding: 2px 0 var(--space-2) var(--space-5);
+}
+
+.cheat-toc .cheat-toc-cards button {
+    padding: 3px 0;
+    font-size: var(--text-xs);
+}
+
+
+/*
+ * Карточки.
+ */
+.cheat-section {
+    scroll-margin-top: calc(56px + var(--space-4));
+}
+
+.cheat-section + .cheat-section {
+    margin-top: var(--space-7);
+}
+
+.cheat-section > h2 {
+    margin-bottom: var(--space-4);
+    font-size: var(--text-xl);
+}
+
+.cheat-card {
+    padding: var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    scroll-margin-top: calc(56px + var(--space-4));
+}
+
+.cheat-card + .cheat-card {
+    margin-top: var(--space-4);
+}
+
+.cheat-card > h3 {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.cheat-card .nb-output {
+    background: transparent;
+}
+
+.cheat-card .nb-markdown > :last-child {
+    margin-bottom: 0;
+}
+
+.cheat-card .nb-markdown table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.cheat-card .nb-markdown a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.cheat-card .nb-markdown a:hover {
+    text-decoration: underline;
+}
+
+.cheat-card .cheat-seen {
+    color: var(--text-faint);
+    font-size: var(--text-sm);
+}
+
+.cheat-card .cheat-seen strong {
+    font-weight: 500;
+}
+
+.cheat-card .cheat-warning {
+    padding: var(--space-2) var(--space-3);
+    border-left: 2px solid var(--warning-text);
+    background: var(--surface-sunken);
+}
+
+
+@media (max-width: 900px) {
+    .cheat-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-5);
+    }
+
+    .cheat-side {
+        position: static;
+        max-height: none;
+    }
+
+    /* на телефоне оглавление — строка разделов с прокруткой */
+    .cheat-toc {
+        display: flex;
+        gap: var(--space-2);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .cheat-toc > div {
+        flex-shrink: 0;
+    }
+
+    .cheat-toc .cheat-toc-section {
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        white-space: nowrap;
+    }
+
+    .cheat-toc-cards {
+        display: none;
+    }
+
+    .cheat-card {
+        padding: var(--space-4);
+    }
+}
