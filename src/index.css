@@ -68,6 +68,10 @@
     --success-tint: #293532;
     --danger-tint: #322c2e;
 
+    /* Полосы прогресса. */
+    --bar-height: 8px;
+    --bar-track: #3a3f45;
+
     /* Скругления */
     --radius-sm: 6px;
     --radius: 8px;

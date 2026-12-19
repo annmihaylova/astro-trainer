@@ -339,7 +339,8 @@
 
 .skychart-global-result-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Ширина счёта постоянная, чтобы полоски были одной длины. */
+    grid-template-columns: minmax(0, 1fr) 4rem;
     column-gap: var(--space-3);
     row-gap: var(--space-1);
     width: 100%;
@@ -373,15 +374,16 @@
     color: var(--text-muted);
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
+    text-align: right;
     white-space: nowrap;
 }
 
 .skychart-global-result-bar {
     display: block;
-    height: 4px;
+    height: 6px;
     overflow: hidden;
-    border-radius: 2px;
-    background: var(--border);
+    border-radius: 999px;
+    background: var(--bar-track);
 }
 
 .skychart-global-result-bar > span {
@@ -402,6 +404,10 @@
 
 .skychart-global-result-row--correct > strong {
     color: var(--success-text);
+}
+
+.skychart-global-result-row--correct .skychart-global-result-bar > span {
+    background: var(--success-text);
 }
 
 .skychart-global-result-row--incorrect > strong {

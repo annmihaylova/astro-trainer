@@ -24,129 +24,77 @@ type ProgressSection = {
 }
 
 
+/*
+ * Оттенок «в процессе» зависит от серии:
+ * 1/16 — приглушённый синий, 15/16 — полный
+ * акцентный цвет сайта. Если уровень всего
+ * один (блиц), берём полный акцент.
+ */
 function getInProgressColor(
     streak: number,
     requiredStreak: number,
 ): string {
-    const maximumStreak = Math.max(
-        1,
-        requiredStreak - 1,
-    )
+    const maximumStreak =
+        requiredStreak - 1
 
-    const normalizedProgress =
-        maximumStreak === 1
-            ? 0
-            : (
-                Math.min(
-                    maximumStreak,
-                    Math.max(1, streak),
-                ) - 1
-            ) / (
-                maximumStreak - 1
-            )
+    const share =
+        maximumStreak <= 1
+            ? 1
+            : (streak - 1) / (maximumStreak - 1)
 
-    /*
-     * 1/16 — светло-жёлтый.
-     * 15/16 — тёмно-оранжевый.
-     * Насыщенность приглушена под тёмную тему.
-     */
-    const hue =
-        46 - normalizedProgress * 22
-
-    const saturation =
-        68 - normalizedProgress * 6
-
-    const lightness =
-        70 - normalizedProgress * 28
+    const accentPercentage =
+        Math.round(40 + share * 60)
 
     return (
-        `hsl(${hue} `
-        + `${saturation}% `
-        + `${lightness}%)`
+        'color-mix(in srgb, '
+        + `var(--accent) ${accentPercentage}%, `
+        + 'var(--bar-track))'
     )
 }
 
 
-function buildInProgressGradient(
+/*
+ * Ровные ступени без размытия: ширина каждой —
+ * число карточек с такой серией. Длинные серии
+ * стоят слева, рядом с «Выучено».
+ */
+function buildInProgressBackground(
     streakCounts: readonly number[],
     requiredStreak: number,
 ): string {
-    const populatedStreaks =
-        streakCounts
-            .map((count, index) => ({
-                streak: index + 1,
-                count,
-            }))
-            .filter(
-                (entry) =>
-                    entry.count > 0,
-            )
+    const total = streakCounts.reduce(
+        (sum, count) => sum + count,
+        0,
+    )
 
-    const totalCount =
-        populatedStreaks.reduce(
-            (sum, entry) =>
-                sum + entry.count,
-            0,
-        )
-
-    if (
-        totalCount === 0
-        || populatedStreaks.length === 0
-    ) {
-        return (
-            'linear-gradient('
-            + '105deg, '
-            + getInProgressColor(
-                1,
-                requiredStreak,
-            )
-            + ', '
-            + getInProgressColor(
-                requiredStreak - 1,
-                requiredStreak,
-            )
-            + ')'
-        )
-    }
-
-    let completedCount = 0
+    let completed = 0
     const stops: string[] = []
 
-    for (const entry of populatedStreaks) {
-        const startPercentage =
-            completedCount
-            / totalCount
-            * 100
+    for (
+        let index = streakCounts.length - 1;
+        index >= 0;
+        index -= 1
+    ) {
+        const count = streakCounts[index]
 
-        completedCount += entry.count
+        if (count === 0) {
+            continue
+        }
 
-        const endPercentage =
-            completedCount
-            / totalCount
-            * 100
-
-        const color = getInProgressColor(
-            entry.streak,
-            requiredStreak,
-        )
+        const start = completed / total * 100
+        completed += count
+        const end = completed / total * 100
 
         stops.push(
-            `${color} `
-            + `${startPercentage.toFixed(2)}%`,
-        )
-
-        stops.push(
-            `${color} `
-            + `${endPercentage.toFixed(2)}%`,
+            getInProgressColor(
+                index + 1,
+                requiredStreak,
+            )
+            + ` ${start.toFixed(2)}% ${end.toFixed(2)}%`,
         )
     }
 
-    return (
-        'linear-gradient('
-        + '105deg, '
-        + stops.join(', ')
-        + ')'
-    )
+    return `linear-gradient(90deg, ${stops.join(', ')})`
 }
 
 
@@ -166,12 +114,6 @@ function DeckProgressStrip({
             : Math.round(
                   learned / total * 100,
               )
-
-    const inProgressGradient =
-        buildInProgressGradient(
-            inProgressStreakCounts,
-            requiredStreak,
-        )
 
     const sections: ProgressSection[] = [
         {
@@ -216,55 +158,55 @@ function DeckProgressStrip({
                     + `в процессе ${inProgress} из ${total}, `
                     + `не начато ${notStarted} из ${total}`
                 }
-                className="deck-progress-bar-shell"
+                className="deck-progress-bar"
                 role="group"
             >
-                <div className="deck-progress-bar">
-                    {sections.map((section) => {
-                        if (section.count === 0) {
-                            return null
-                        }
+                {sections.map((section) => {
+                    if (section.count === 0) {
+                        return null
+                    }
 
-                        const tooltip =
-                            `${section.label}: `
-                            + `${section.count} из ${total}`
+                    const tooltip =
+                        `${section.label}: `
+                        + `${section.count} из ${total}`
 
-                        return (
+                    return (
+                        <span
+                            aria-label={tooltip}
+                            className={
+                                'deck-progress-section '
+                                + `deck-progress-section--${section.key}`
+                            }
+                            key={section.key}
+                            role="img"
+                            style={{
+                                flexGrow:
+                                    section.count,
+
+                                background:
+                                    section.key
+                                    === 'in-progress'
+                                        ? buildInProgressBackground(
+                                            inProgressStreakCounts,
+                                            requiredStreak,
+                                        )
+                                        : undefined,
+                            }}
+                            tabIndex={0}
+                        >
                             <span
-                                aria-label={tooltip}
-                                className={
-                                    'deck-progress-section '
-                                    + `deck-progress-section--${section.key}`
-                                }
-                                key={section.key}
-                                role="img"
-                                style={{
-                                    flexGrow:
-                                        section.count,
-
-                                    background:
-                                        section.key
-                                        === 'in-progress'
-                                            ? inProgressGradient
-                                            : undefined,
-                                }}
-                                tabIndex={0}
-                                title={tooltip}
+                                aria-hidden="true"
+                                className="deck-progress-tooltip"
                             >
-                                <span
-                                    aria-hidden="true"
-                                    className="deck-progress-tooltip"
-                                >
-                                    {section.label}:{' '}
-                                    <strong>
-                                        {section.count}
-                                    </strong>{' '}
-                                    из {total}
-                                </span>
+                                {section.label}:{' '}
+                                <strong>
+                                    {section.count}
+                                </strong>{' '}
+                                из {total}
                             </span>
-                        )
-                    })}
-                </div>
+                        </span>
+                    )
+                })}
             </div>
 
             <div className="deck-progress-legend">
