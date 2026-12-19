@@ -19,7 +19,7 @@
     font-size: var(--text-sm);
 }
 
-.skychart-history-state .skychart-history-error {
+.deck-progress-card .skychart-history-error {
     color: var(--danger-text);
 }
 
@@ -77,8 +77,8 @@
 
 .skychart-history-results > li {
     display: grid;
-    grid-template-columns: 180px minmax(0, 1fr) 5ch;
-    align-items: baseline;
+    grid-template-columns: 180px minmax(0, 1fr) 5ch 32px;
+    align-items: center;
     gap: 2px var(--space-3);
     padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
@@ -89,7 +89,27 @@
     font-variant-numeric: tabular-nums;
 }
 
-.skychart-history-results + .btn {
+.skychart-history-delete {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    border-radius: var(--radius-sm);
+    transition: color 120ms ease;
+}
+
+.skychart-history-delete:hover {
+    color: var(--danger-text);
+}
+
+.skychart-history-delete:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.skychart-history-results ~ .btn {
     margin-top: var(--space-4);
 }
 
@@ -105,6 +125,10 @@
     .skychart-history-tasks > li,
     .skychart-history-results > li {
         grid-template-columns: minmax(0, 1fr) 5ch;
+    }
+
+    .skychart-history-results > li {
+        grid-template-columns: minmax(0, 1fr) 5ch 32px;
     }
 
     .skychart-history-tasks .skychart-history-bar,

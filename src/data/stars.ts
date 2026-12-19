@@ -383,7 +383,7 @@ export const stars: readonly Star[] = [
     {
         id: "star-1739642138675",
         name: "Полярная",
-        designation: "α Umi",
+        designation: "α UMi",
         image: "stars/star-042.webp",
         group: "main",
         questionCount: 24,

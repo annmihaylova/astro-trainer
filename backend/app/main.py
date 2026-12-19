@@ -1509,7 +1509,10 @@ def get_sky_chart_results(
             SkyChartResult.user_id
             == current_user.id,
         ).order_by(
-            SkyChartResult.checked_at.desc(),
+            # Время самой проверки, а не сохранения.
+            # Формат строки постоянный, поэтому
+            # порядок строк — это порядок времени.
+            SkyChartResult.session_checked_at.desc(),
             SkyChartResult.id.desc(),
         ).limit(
             SKY_CHART_HISTORY_LIMIT,
@@ -1585,7 +1588,8 @@ def save_sky_chart_result(
     try:
         database.flush()
 
-        # Храним только последние результаты.
+        # Храним только последние сохранённые
+        # результаты: новый удалиться не может.
         database.execute(
             delete(
                 SkyChartResult,
@@ -1600,8 +1604,6 @@ def save_sky_chart_result(
                         SkyChartResult.user_id
                         == user_id,
                     ).order_by(
-                        SkyChartResult
-                        .checked_at.desc(),
                         SkyChartResult.id.desc(),
                     ).limit(
                         SKY_CHART_RESULTS_LIMIT,
@@ -1661,6 +1663,45 @@ def reset_sky_chart_results(
 
     return ProgressResetResponse(
         message="История скайчартов очищена",
+    )
+
+
+@app.delete(
+    "/progress/skycharts/{result_id}",
+    response_model=ProgressResetResponse,
+)
+def delete_sky_chart_result(
+    result_id: int,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> ProgressResetResponse:
+    result = database.scalar(
+        select(
+            SkyChartResult,
+        ).where(
+            SkyChartResult.id
+            == result_id,
+
+            SkyChartResult.user_id
+            == current_user.id,
+        ),
+    )
+
+    # Чужой результат выглядит
+    # так же, как несуществующий.
+    if result is None:
+        raise HTTPException(
+            status_code=(
+                status.HTTP_404_NOT_FOUND
+            ),
+            detail="Результат не найден",
+        )
+
+    database.delete(result)
+    database.commit()
+
+    return ProgressResetResponse(
+        message="Результат удалён",
     )
 
 

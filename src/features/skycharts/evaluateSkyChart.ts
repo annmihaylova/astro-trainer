@@ -503,6 +503,16 @@ export function evaluateSkyChart(
             constellation.iau,
             starIdByHip,
         )
+
+        // У края карты бывают видны только необязательные линии
+        // (щит Ориона, нижняя ветка Волопаса). Рисовать тут нечего,
+        // поэтому такое созвездие в баллы не входит.
+        if (fullReferenceLines.every(
+            (line) => optionalLineIds.has(line.id),
+        )) {
+            continue
+        }
+
         // Пропуск необязательной линии ошибкой не считается.
         const undrawnLines = missingLinesFrom(
             fullReferenceLines,

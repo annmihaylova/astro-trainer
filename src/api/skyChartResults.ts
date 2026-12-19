@@ -52,6 +52,20 @@ export function getSkyChartResults(
 }
 
 
+export function deleteSkyChartResult(
+    token: string,
+    resultId: number,
+): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(
+        `/progress/skycharts/${resultId}`,
+        {
+            method: 'DELETE',
+            token,
+        },
+    )
+}
+
+
 export function saveSkyChartResult(
     token: string,
     result: SkyChartResultWrite,

@@ -166,6 +166,8 @@ function normalizedBayer(value: string) {
 }
 
 
+// У Эльната и Альфераца два обозначения через дефис
+// («β Tau - γ Aur»): подходит любое.
 function bayerMatches(
     answer: string,
     expected: string,
@@ -173,22 +175,62 @@ function bayerMatches(
     const normalizedAnswer = normalizedBayer(
         answer,
     )
-    const normalizedExpected = normalizedBayer(
-        expected,
-    )
 
-    return Boolean(
-        normalizedAnswer.greekLetter
-        && normalizedAnswer.constellation
-        && (
+    if (
+        !normalizedAnswer.greekLetter
+        || !normalizedAnswer.constellation
+    ) {
+        return false
+    }
+
+    return expected.split(' - ').some((designation) => {
+        const normalizedExpected = normalizedBayer(
+            designation,
+        )
+
+        return (
             normalizedAnswer.greekLetter
             === normalizedExpected.greekLetter
-        )
-        && (
-            normalizedAnswer.constellation
+            && normalizedAnswer.constellation
             === normalizedExpected.constellation
         )
-    )
+    })
+}
+
+
+// Объект есть на карте. Если отметка стоит, но не там,
+// одного «на карте» мало: непонятно, в чём ошибка.
+function onChartText(isMarked: boolean) {
+    return isMarked
+        ? 'на карте, но в другом месте'
+        : 'на карте'
+}
+
+
+function boundaryText(
+    expectedCount: number,
+    markerCount: number,
+    correctCount: number,
+) {
+    if (expectedCount === 0) {
+        return 'нет пересечений'
+    }
+
+    const countText = expectedCount === 1
+        ? '1 точка'
+        : `${expectedCount} точки`
+
+    if (markerCount < expectedCount) {
+        return countText
+    }
+
+    if (correctCount === 0) {
+        return `${countText}, но в другом месте`
+    }
+
+    return correctCount < expectedCount
+        ? `${countText}, одна не на месте`
+        : countText
 }
 
 
@@ -264,7 +306,7 @@ function evaluateReferencePoints(
             items.push(itemResult(
                 pointId,
                 correct ? 'correct' : 'incorrect',
-                'на карте',
+                onChartText(marker !== undefined),
             ))
 
             continue
@@ -481,14 +523,6 @@ function evaluateBoundaryCrossings(
 
         maximum += expected.length
 
-        const expectedText = (
-            expected.length === 0
-                ? 'нет пересечений'
-                : expected.length === 1
-                    ? '1 точка'
-                    : `${expected.length} точки`
-        )
-
         if (expected.length === 0) {
             markers.forEach((marker) => {
                 markerStatuses[marker.id] = (
@@ -500,7 +534,7 @@ function evaluateBoundaryCrossings(
                 markers.length === 0
                     ? 'correct'
                     : 'incorrect',
-                expectedText,
+                boundaryText(0, markers.length, 0),
             ))
             continue
         }
@@ -569,7 +603,11 @@ function evaluateBoundaryCrossings(
                 : groupEarned > 0
                     ? 'partial'
                     : 'incorrect',
-            expectedText,
+            boundaryText(
+                expected.length,
+                markers.length,
+                groupEarned,
+            ),
         ))
     }
 
@@ -714,7 +752,9 @@ function evaluateStars(
         items.push(itemResult(
             starId,
             status,
-            visibleText,
+            nameCorrect
+                ? visibleText
+                : `${deckStar.designation}, другая звезда на карте`,
         ))
     }
 
@@ -825,7 +865,7 @@ function evaluateMessier(
         items.push(itemResult(
             key,
             correct ? 'correct' : 'incorrect',
-            'на карте',
+            onChartText(marker !== undefined),
         ))
     }
 

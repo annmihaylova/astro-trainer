@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react'
 import {
     useEffect,
     useMemo,
@@ -5,6 +6,7 @@ import {
 } from 'react'
 
 import {
+    deleteSkyChartResult,
     getSkyChartResults,
 } from '../api/skyChartResults'
 import type {
@@ -51,17 +53,60 @@ type LoadResult = {
 type HistoryProps = {
     results: readonly SkyChartResultRead[]
     total: number
+    onDeleted: (resultId: number) => void
 }
 
 
 function SkyChartHistory({
     results,
     total,
+    onDeleted,
 }: HistoryProps) {
     const [
         isExpanded,
         setIsExpanded,
     ] = useState(false)
+
+    const [
+        deletingId,
+        setDeletingId,
+    ] = useState<number | null>(null)
+
+    const [
+        deleteError,
+        setDeleteError,
+    ] = useState('')
+
+    async function handleDelete(
+        result: SkyChartResultRead,
+    ) {
+        const shouldDelete = window.confirm(
+            'Удалить этот результат из истории?\n'
+            + describeSkyChart(result.parameters)
+            + `, ${getSkyChartResultPercent(result)}%`,
+        )
+
+        if (!shouldDelete) {
+            return
+        }
+
+        setDeletingId(result.id)
+        setDeleteError('')
+
+        try {
+            await deleteSkyChartResult(
+                getAccessToken() ?? '',
+                result.id,
+            )
+            onDeleted(result.id)
+        } catch (error) {
+            setDeleteError(
+                getProgressErrorMessage(error),
+            )
+        } finally {
+            setDeletingId(null)
+        }
+    }
 
     const overview = useMemo(
         () =>
@@ -155,12 +200,13 @@ function SkyChartHistory({
                         <li key={result.id}>
                             <time
                                 dateTime={
-                                    result.checked_at
+                                    result.session_checked_at
                                 }
                             >
                                 {dateFormat.format(
                                     new Date(
-                                        result.checked_at,
+                                        result
+                                            .session_checked_at,
                                     ),
                                 )}
                             </time>
@@ -176,10 +222,39 @@ function SkyChartHistory({
                                     result,
                                 )}%
                             </strong>
+
+                            <button
+                                aria-label="Удалить результат"
+                                className="skychart-history-delete"
+                                disabled={
+                                    deletingId !== null
+                                }
+                                onClick={() => {
+                                    void handleDelete(
+                                        result,
+                                    )
+                                }}
+                                title="Удалить результат"
+                                type="button"
+                            >
+                                <Trash2
+                                    aria-hidden="true"
+                                    size={16}
+                                />
+                            </button>
                         </li>
                     ),
                 )}
             </ul>
+
+            {deleteError ? (
+                <p
+                    className="skychart-history-error"
+                    role="alert"
+                >
+                    {deleteError}
+                </p>
+            ) : null}
 
             {results.length > SHORT_LIST_LENGTH ? (
                 <button
@@ -257,6 +332,26 @@ function SkyChartHistoryCard() {
     }, [requestVersion])
 
 
+    function handleDeleted(
+        resultId: number,
+    ) {
+        setLoadResult((current) =>
+            current?.data
+                ? {
+                    ...current,
+                    data: {
+                        items: current.data.items.filter(
+                            (item) =>
+                                item.id !== resultId,
+                        ),
+                        total: current.data.total - 1,
+                    },
+                }
+                : current,
+        )
+    }
+
+
     const isLoading =
         loadResult?.requestVersion
         !== requestVersion
@@ -267,6 +362,7 @@ function SkyChartHistoryCard() {
         return (
             <article className="deck-progress-card">
                 <SkyChartHistory
+                    onDeleted={handleDeleted}
                     results={data.items}
                     total={data.total}
                 />
