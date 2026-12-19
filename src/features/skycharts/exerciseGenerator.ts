@@ -42,13 +42,13 @@ export type BuildSkyChartExerciseOptions = {
     messierListSize?: number
 }
 
-type RandomSource = () => number
+export type RandomSource = () => number
 
 function normalizedSeed(seed: number) {
     return Math.abs(Math.trunc(seed)) >>> 0
 }
 
-function mulberry32(seed: number): RandomSource {
+export function mulberry32(seed: number): RandomSource {
     let state = normalizedSeed(seed)
 
     return () => {
@@ -60,7 +60,7 @@ function mulberry32(seed: number): RandomSource {
     }
 }
 
-function shuffle<T>(
+export function shuffle<T>(
     values: readonly T[],
     random: RandomSource,
 ) {

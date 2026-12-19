@@ -17,6 +17,7 @@ from fastapi.security import (
 )
 from sqlalchemy import (
     delete,
+    func,
     select,
     update,
 )
@@ -32,6 +33,7 @@ from app.models import (
     EmailVerificationToken,
     PasswordResetToken,
     LearningProgress,
+    SkyChartResult,
     TrainingState,
     User,
 )
@@ -59,6 +61,11 @@ from app.schemas import (
     MessierProgressRead,
     MessierProgressWrite,
     ProgressResetResponse,
+    SKY_CHART_HISTORY_LIMIT,
+    SKY_CHART_RESULTS_LIMIT,
+    SkyChartResultRead,
+    SkyChartResultsRead,
+    SkyChartResultWrite,
     UserLogin,
     UserRead,
     UserRegistration,
@@ -1443,6 +1450,217 @@ def reset_blitz_progress(
 
     return ProgressResetResponse(
         message="Прогресс по блицу сброшен",
+    )
+
+
+def sky_chart_result_to_read(
+    result: SkyChartResult,
+) -> SkyChartResultRead:
+    return SkyChartResultRead(
+        id=result.id,
+        exercise_id=result.exercise_id,
+        session_checked_at=(
+            result.session_checked_at
+        ),
+        seed=result.seed,
+        parameters=result.parameters,
+        earned_score=result.earned_score,
+        max_score=result.max_score,
+        tasks=result.tasks,
+        checked_at=as_utc(
+            result.checked_at,
+        ),
+    )
+
+
+def find_sky_chart_result(
+    user_id: int,
+    saved_result: SkyChartResultWrite,
+    database: Session,
+) -> SkyChartResult | None:
+    return database.scalar(
+        select(
+            SkyChartResult,
+        ).where(
+            SkyChartResult.user_id
+            == user_id,
+
+            SkyChartResult.exercise_id
+            == saved_result.exercise_id,
+
+            SkyChartResult.session_checked_at
+            == saved_result.session_checked_at,
+        ),
+    )
+
+
+@app.get(
+    "/progress/skycharts",
+    response_model=SkyChartResultsRead,
+)
+def get_sky_chart_results(
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> SkyChartResultsRead:
+    results = database.scalars(
+        select(
+            SkyChartResult,
+        ).where(
+            SkyChartResult.user_id
+            == current_user.id,
+        ).order_by(
+            SkyChartResult.checked_at.desc(),
+            SkyChartResult.id.desc(),
+        ).limit(
+            SKY_CHART_HISTORY_LIMIT,
+        ),
+    ).all()
+
+    total = database.scalar(
+        select(
+            func.count(SkyChartResult.id),
+        ).where(
+            SkyChartResult.user_id
+            == current_user.id,
+        ),
+    ) or 0
+
+    return SkyChartResultsRead(
+        items=[
+            sky_chart_result_to_read(result)
+            for result in results
+        ],
+        total=total,
+    )
+
+
+@app.post(
+    "/progress/skycharts",
+    response_model=SkyChartResultRead,
+)
+def save_sky_chart_result(
+    saved_result: SkyChartResultWrite,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> SkyChartResultRead:
+    """
+    Сохраняет итог проверенного скайчарта.
+
+    Повторный запрос с той же проверкой
+    возвращает уже сохранённую строку.
+    """
+    user_id = current_user.id
+
+    existing_result = find_sky_chart_result(
+        user_id,
+        saved_result,
+        database,
+    )
+
+    if existing_result is not None:
+        return sky_chart_result_to_read(
+            existing_result,
+        )
+
+    result = SkyChartResult(
+        user_id=user_id,
+        exercise_id=saved_result.exercise_id,
+        session_checked_at=(
+            saved_result.session_checked_at
+        ),
+        seed=saved_result.seed,
+        parameters=(
+            saved_result.parameters.model_dump()
+        ),
+        earned_score=saved_result.earned_score,
+        max_score=saved_result.max_score,
+        tasks=[
+            task.model_dump()
+            for task in saved_result.tasks
+        ],
+    )
+
+    database.add(result)
+
+    try:
+        database.flush()
+
+        # Храним только последние результаты.
+        database.execute(
+            delete(
+                SkyChartResult,
+            ).where(
+                SkyChartResult.user_id
+                == user_id,
+
+                SkyChartResult.id.not_in(
+                    select(
+                        SkyChartResult.id,
+                    ).where(
+                        SkyChartResult.user_id
+                        == user_id,
+                    ).order_by(
+                        SkyChartResult
+                        .checked_at.desc(),
+                        SkyChartResult.id.desc(),
+                    ).limit(
+                        SKY_CHART_RESULTS_LIMIT,
+                    ),
+                ),
+            ).execution_options(
+                synchronize_session=False,
+            ),
+        )
+
+        database.commit()
+    except IntegrityError as error:
+        database.rollback()
+
+        # Два одинаковых запроса пришли
+        # одновременно, и второй опоздал.
+        existing_result = find_sky_chart_result(
+            user_id,
+            saved_result,
+            database,
+        )
+
+        if existing_result is None:
+            raise HTTPException(
+                status_code=(
+                    status.HTTP_409_CONFLICT
+                ),
+                detail=(
+                    "Не удалось сохранить результат "
+                    "из-за конфликта данных"
+                ),
+            ) from error
+
+        result = existing_result
+
+    return sky_chart_result_to_read(result)
+
+
+@app.delete(
+    "/progress/skycharts",
+    response_model=ProgressResetResponse,
+)
+def reset_sky_chart_results(
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> ProgressResetResponse:
+    database.execute(
+        delete(
+            SkyChartResult,
+        ).where(
+            SkyChartResult.user_id
+            == current_user.id,
+        ),
+    )
+
+    database.commit()
+
+    return ProgressResetResponse(
+        message="История скайчартов очищена",
     )
 
 

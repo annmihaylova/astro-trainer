@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../../../auth/useAuth'
 import { projectSkyChart } from '../../../features/skycharts/astronomy'
 import {
     activateTask as activateSessionTask,
@@ -60,6 +61,7 @@ function buildSession(
 // Состояние упражнения: восстанавливается из localStorage и
 // автоматически сохраняется после каждого изменения.
 export function useSkyChartSession() {
+    const { user } = useAuth()
     const [session, setSession] = useState<SkyChartSessionState | null>(
         () => readStoredSession(),
     )
@@ -184,11 +186,26 @@ export function useSkyChartSession() {
                 ? {
                     ...currentSession,
                     checkedAt,
+                    checkedByUserId: user?.id,
                     updatedAt: checkedAt,
                 }
                 : currentSession
         ))
     }
+
+    // Пока шёл запрос, карту могли сменить, поэтому отметка
+    // ставится только той сессии, результат которой сохранён.
+    const markResultSaved = useCallback(
+        (exerciseId: string, checkedAt: string) => {
+            setSession((currentSession) => (
+                currentSession?.exercise.id === exerciseId
+                && currentSession.checkedAt === checkedAt
+                    ? { ...currentSession, resultSaved: true }
+                    : currentSession
+            ))
+        },
+        [],
+    )
 
     return {
         session,
@@ -198,5 +215,6 @@ export function useSkyChartSession() {
         activateTask,
         lockTask,
         markChecked,
+        markResultSaved,
     }
 }

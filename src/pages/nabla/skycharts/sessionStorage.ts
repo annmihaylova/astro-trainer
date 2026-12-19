@@ -301,6 +301,10 @@ function parseStoredSession(value: unknown): SkyChartSessionState | null {
         checkedAt: isString(value.checkedAt)
             ? value.checkedAt
             : undefined,
+        checkedByUserId: isFiniteNumber(value.checkedByUserId)
+            ? value.checkedByUserId
+            : undefined,
+        resultSaved: value.resultSaved === true,
         lockedTaskIds: isStringArray(value.lockedTaskIds)
             ? value.lockedTaskIds.filter((taskId) => taskIds.has(taskId))
             : [],

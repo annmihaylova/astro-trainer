@@ -28,6 +28,7 @@ import {
     getAccessToken,
 } from '../auth/tokenStorage'
 import DeckProgressStrip from '../components/DeckProgressStrip'
+import SkyChartHistoryCard from '../components/SkyChartHistoryCard'
 import {
     getBlitzProgressOverview,
 } from '../progress/blitzProgress'
@@ -543,6 +544,10 @@ function ProfilePage() {
                             />
                         </div>
                     )}
+
+                    {/* Загружается сама: её ошибка
+                        не мешает остальным карточкам. */}
+                    <SkyChartHistoryCard />
                 </section>
             </section>
         </main>

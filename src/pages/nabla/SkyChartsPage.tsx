@@ -68,6 +68,8 @@ import ExerciseResults from './skycharts/ExerciseResults'
 import GeneratorForm from './skycharts/GeneratorForm'
 import OrientationPanel from './skycharts/OrientationPanel'
 import PointTargetList from './skycharts/PointTargetList'
+import PrintVariantPanel from './skycharts/PrintVariantPanel'
+import ResultSaveNotice from './skycharts/ResultSaveNotice'
 import ToolSwitch from './skycharts/ToolSwitch'
 import {
     defaultPointTargetId,
@@ -91,6 +93,7 @@ import {
     randomParameters,
 } from './skycharts/chartParameters'
 import { useSkyChartData } from './skycharts/useSkyChartData'
+import { useSkyChartResultSave } from './skycharts/useSkyChartResultSave'
 import {
     activeChartOf,
     firstChartParameters,
@@ -109,6 +112,7 @@ function SkyChartsPage() {
         activateTask,
         lockTask,
         markChecked,
+        markResultSaved,
     } = useSkyChartSession()
     const {
         boundReference,
@@ -243,6 +247,13 @@ function SkyChartsPage() {
             boundReference.constellations,
         )
     }, [boundReference, chartCatalog, session])
+
+    // Итог проверки сохраняется в аккаунт для истории в профиле.
+    const resultSave = useSkyChartResultSave(
+        session,
+        exerciseEvaluation,
+        markResultSaved,
+    )
 
     // Отметки ✓ / ½ / ✗ у строк списка активного задания.
     const activeTaskResults = useMemo(
@@ -1002,6 +1013,7 @@ function SkyChartsPage() {
                                 onOpenGenerator={() => setGeneratorOpen(true)}
                                 onSelectTask={activateTaskById}
                             />
+                            <ResultSaveNotice {...resultSave} />
                         </>
                     )}
                 </aside>
@@ -1078,6 +1090,8 @@ function SkyChartsPage() {
                             </p>
                         </>
                     )}
+
+                    <PrintVariantPanel reference={boundReference} />
                 </div>
             </div>
         </section>

@@ -1,0 +1,115 @@
+/*
+ * История скайчартов в профиле. Карточка и
+ * заголовок — из DeckProgressStrip.css.
+ */
+
+/* Загрузка, ошибка и пустая история. */
+.skychart-history-state {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+}
+
+.skychart-history-state h3 {
+    font-size: var(--text-xl);
+}
+
+.skychart-history-state p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.skychart-history-state .skychart-history-error {
+    color: var(--danger-text);
+}
+
+.skychart-history-tasks,
+.skychart-history-results {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    font-size: var(--text-sm);
+    list-style: none;
+}
+
+.skychart-history-tasks strong,
+.skychart-history-results strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* Среднее по заданиям: название, полоса, процент. */
+.skychart-history-tasks {
+    gap: var(--space-2);
+}
+
+.skychart-history-tasks > li {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) 5ch;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+}
+
+.skychart-history-bar {
+    height: var(--bar-height);
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--bar-track);
+}
+
+.skychart-history-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+}
+
+.skychart-history-bar > .skychart-history-bar-full {
+    background: var(--success-text);
+}
+
+/* Последние результаты: дата, карта, процент. */
+.skychart-history-results {
+    margin-top: var(--space-5);
+    border-top: 1px solid var(--border);
+}
+
+.skychart-history-results > li {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) 5ch;
+    align-items: baseline;
+    gap: 2px var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.skychart-history-results time {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.skychart-history-results + .btn {
+    margin-top: var(--space-4);
+}
+
+/*
+ * На телефоне в две строки: сверху название
+ * и процент, снизу полоса или дата.
+ */
+@media (max-width: 700px) {
+    .skychart-history-tasks {
+        gap: var(--space-3);
+    }
+
+    .skychart-history-tasks > li,
+    .skychart-history-results > li {
+        grid-template-columns: minmax(0, 1fr) 5ch;
+    }
+
+    .skychart-history-tasks .skychart-history-bar,
+    .skychart-history-results time {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}

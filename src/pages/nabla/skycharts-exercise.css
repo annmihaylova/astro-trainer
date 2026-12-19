@@ -421,6 +421,17 @@
     line-height: 1.4;
 }
 
+/* Результат не удалось сохранить в аккаунт. */
+.skychart-save-notice {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+
 
 /* Итоги по строкам заданий после проверки: ✓ / ½ / ✗. */
 .skychart-item-mark {
@@ -535,3 +546,81 @@
     color: var(--danger-text);
 }
 
+
+/* Комплект «как на квале» в PDF — под картой. */
+.skychart-print {
+    display: flex;
+    width: 100%;
+    margin-top: var(--space-5);
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    align-items: flex-end;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.skychart-print h3,
+.skychart-print > p {
+    width: 100%;
+    margin: 0;
+}
+
+.skychart-print h3 {
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.skychart-print > p {
+    margin-top: calc(-1 * var(--space-2));
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+.skychart-print-number,
+.skychart-print-actions {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-end;
+}
+
+.skychart-print-actions {
+    margin-left: auto;
+}
+
+.skychart-print-number label {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+}
+
+.skychart-print-number input {
+    width: 104px;
+    height: 38px;
+    min-height: 0;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+}
+
+.skychart-print > .skychart-print-error {
+    margin-top: 0;
+    color: var(--danger-text);
+}
+
+@media (max-width: 560px) {
+    .skychart-print-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .skychart-print-actions .btn {
+        flex: 1;
+    }
+}

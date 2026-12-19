@@ -1,8 +1,10 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     JSON,
@@ -231,6 +233,89 @@ class TrainingState(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
+        nullable=False,
+    )
+
+
+class SkyChartResult(Base):
+    """
+    Итог одного проверенного скайчарта.
+
+    Повторная отправка той же проверки не создаёт
+    дубль: её узнаём по упражнению и времени
+    проверки в браузере (session_checked_at).
+    Если решить ту же карту заново, время будет
+    другим, и появится новая строка.
+    """
+
+    __tablename__ = "sky_chart_results"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "exercise_id",
+            "session_checked_at",
+            name=(
+                "uq_sky_chart_result_"
+                "user_exercise_session"
+            ),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "users.id",
+            ondelete="CASCADE",
+        ),
+        index=True,
+        nullable=False,
+    )
+
+    exercise_id: Mapped[str] = mapped_column(
+        String(120),
+        nullable=False,
+    )
+
+    # Строка из браузера, только для сравнения.
+    session_checked_at: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+    )
+
+    # До 2^32 - 1: в обычный INTEGER не помещается.
+    seed: Mapped[int] = mapped_column(
+        BigInteger,
+        nullable=False,
+    )
+
+    parameters: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    earned_score: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    max_score: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+    )
+
+    # Список {"kind", "earned", "max"}.
+    tasks: Mapped[list[dict]] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    checked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
         nullable=False,
     )
 

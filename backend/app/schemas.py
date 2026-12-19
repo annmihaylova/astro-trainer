@@ -1,11 +1,12 @@
 from datetime import datetime
 from re import fullmatch
 from string import ascii_letters, digits, punctuation
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from unicodedata import category, normalize
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     EmailStr,
     Field,
     field_validator,
@@ -799,3 +800,229 @@ class BlitzProgressRead(BaseModel):
     items: list[BlitzProgressItem]
     queue: list[str]
     has_saved_progress: bool
+
+
+# Сколько результатов скайчартов хранится
+# у пользователя и сколько отдаётся в историю.
+SKY_CHART_RESULTS_LIMIT = 200
+SKY_CHART_HISTORY_LIMIT = 50
+
+# Seed — беззнаковое 32-битное число.
+SKY_CHART_MAX_SEED = 2**32 - 1
+SKY_CHART_MAX_TASK_SCORE = 1000
+# Баллы округлены до сотых, поэтому сумма по
+# заданиям может чуть отличаться от итога.
+SKY_CHART_SCORE_TOLERANCE = 0.05
+
+SkyChartTaskKind = Literal[
+    "reference-points",
+    "boundary-crossings",
+    "stars",
+    "messier",
+    "asterisms",
+    "orientation",
+]
+
+SKY_CHART_TASK_KINDS_COUNT = 6
+
+
+class SkyChartModel(BaseModel):
+    """
+    Строгая проверка: без приведения типов,
+    лишних полей, NaN и бесконечностей.
+    """
+
+    model_config = ConfigDict(
+        strict=True,
+        extra="forbid",
+        allow_inf_nan=False,
+    )
+
+
+# Границы параметров те же, что у генератора
+# (normalizeParameters в chartParameters.ts).
+class VisibleHemisphereParameters(SkyChartModel):
+    mode: Literal["visible-hemisphere"]
+
+    latitudeDeg: float = Field(
+        ge=-90,
+        le=90,
+    )
+
+    siderealTimeHours: float = Field(
+        ge=0,
+        le=24,
+    )
+
+    limitingMagnitude: float = Field(
+        ge=-2,
+        le=8,
+    )
+
+
+class EquatorialFieldParameters(SkyChartModel):
+    mode: Literal["equatorial-field"]
+
+    centerRaHours: float = Field(
+        ge=0,
+        le=24,
+    )
+
+    centerDecDeg: float = Field(
+        ge=-90,
+        le=90,
+    )
+
+    angularDiameterDeg: float = Field(
+        ge=2,
+        le=180,
+    )
+
+    rotationDeg: float = Field(
+        ge=-180,
+        le=180,
+    )
+
+    limitingMagnitude: float = Field(
+        ge=-2,
+        le=8,
+    )
+
+
+SkyChartParameters = Annotated[
+    VisibleHemisphereParameters
+    | EquatorialFieldParameters,
+    Field(discriminator="mode"),
+]
+
+
+class SkyChartTaskScore(SkyChartModel):
+    kind: SkyChartTaskKind
+
+    earned: float = Field(
+        ge=0,
+        le=SKY_CHART_MAX_TASK_SCORE,
+    )
+
+    # Ноль возможен: на маленьком участке может
+    # не оказаться ни одного созвездия целиком.
+    max: float = Field(
+        ge=0,
+        le=SKY_CHART_MAX_TASK_SCORE,
+    )
+
+    @model_validator(mode="after")
+    def validate_score(
+        self,
+    ) -> Self:
+        if self.earned > self.max:
+            raise ValueError(
+                "Баллов за задание не может быть "
+                "больше максимума",
+            )
+
+        return self
+
+
+class SkyChartResultWrite(SkyChartModel):
+    exercise_id: str = Field(
+        max_length=120,
+        pattern=r"^skychart-[0-9A-Za-z.-]+$",
+    )
+
+    # session.checkedAt из браузера: вместе с
+    # exercise_id отличает одну проверку от другой.
+    session_checked_at: str = Field(
+        max_length=40,
+        pattern=(
+            r"^\d{4}-\d{2}-\d{2}"
+            r"T\d{2}:\d{2}:\d{2}\.\d{3}Z$"
+        ),
+    )
+
+    seed: int = Field(
+        ge=0,
+        le=SKY_CHART_MAX_SEED,
+    )
+
+    parameters: SkyChartParameters
+
+    earned_score: float = Field(
+        ge=0,
+    )
+
+    max_score: float = Field(
+        gt=0,
+    )
+
+    tasks: list[SkyChartTaskScore] = Field(
+        min_length=1,
+        max_length=SKY_CHART_TASK_KINDS_COUNT,
+    )
+
+    @model_validator(mode="after")
+    def validate_result(
+        self,
+    ) -> Self:
+        kinds = [
+            task.kind
+            for task in self.tasks
+        ]
+
+        if len(kinds) != len(set(kinds)):
+            raise ValueError(
+                "Одно задание не может дважды "
+                "присутствовать в результате",
+            )
+
+        if self.earned_score > self.max_score:
+            raise ValueError(
+                "Баллов не может быть больше "
+                "максимума",
+            )
+
+        earned_difference = abs(
+            sum(
+                task.earned
+                for task in self.tasks
+            )
+            - self.earned_score,
+        )
+
+        max_difference = abs(
+            sum(
+                task.max
+                for task in self.tasks
+            )
+            - self.max_score,
+        )
+
+        if (
+            max(earned_difference, max_difference)
+            > SKY_CHART_SCORE_TOLERANCE
+        ):
+            raise ValueError(
+                "Итог не совпадает с суммой "
+                "баллов за задания",
+            )
+
+        return self
+
+
+class SkyChartResultRead(BaseModel):
+    id: int
+    exercise_id: str
+    session_checked_at: str
+    seed: int
+    parameters: SkyChartParameters
+    earned_score: float
+    max_score: float
+    tasks: list[SkyChartTaskScore]
+    checked_at: datetime
+
+
+class SkyChartResultsRead(BaseModel):
+    # Последние результаты, новые сверху.
+    items: list[SkyChartResultRead]
+    # Сколько всего хранится результатов.
+    total: int
