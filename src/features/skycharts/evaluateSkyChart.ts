@@ -1,3 +1,8 @@
+import {
+    buildAsterismSky,
+    findStraightCover,
+    findTipLineIds,
+} from './asterismStructure'
 import { clamp } from './math'
 import type {
     BoundStellariumConstellation,
@@ -52,15 +57,19 @@ const BIG_DIPPER_HIP_IDS = {
 /*
  * Линии эталона Stellarium, без которых фигура
  * всё равно узнаваема. Решения владельца
- * проекта (калибровка 7 августа 2026):
- * - Орион засчитывается без головы и без щита;
+ * проекта (калибровка 7 августа 2026,
+ * дубина Ориона и Заяц — 19 декабря 2026):
+ * - Орион засчитывается без головы, щита
+ *   и дубины: хватает «песочных часов»;
+ * - Заяц — без перемычки α — β;
  * - Цефей — без внутренней диагонали «домика»;
  * - Волопас — без концевого отрезка
  *   (ζ — Арктур) или маленькой нижней ветки
  *   из двух отрезков (Арктур — η — υ).
  *
- * Пары заданы номерами HIP. Остальные
- * созвездия проверяются по всем линиям.
+ * Пары заданы номерами HIP. Общие для всех
+ * созвездий послабления (звёзды на одной
+ * прямой, кончики) — в asterismStructure.ts.
  */
 const OPTIONAL_LINE_HIP_PAIRS: Readonly<
     Record<string, readonly (readonly [number, number])[]>
@@ -79,6 +88,19 @@ const OPTIONAL_LINE_HIP_PAIRS: Readonly<
         [22797, 23123],
         [22449, 22509],
         [22509, 22845],
+        // Дубина над Бетельгейзе.
+        [27989, 28614],
+        [28614, 29038],
+        [28614, 29426],
+        [29038, 29426],
+        [29038, 27913],
+        [29426, 29434],
+        [29434, 28716],
+        [28716, 27913],
+    ],
+    LEP: [
+        // Перемычка α — β.
+        [25985, 25606],
     ],
     CEP: [
         // Внутренняя диагональ ι — β.
@@ -91,6 +113,18 @@ const OPTIONAL_LINE_HIP_PAIRS: Readonly<
         [69673, 67927],
         [67927, 67459],
     ],
+}
+
+/*
+ * Линии, которых нет в Stellarium, но так часто
+ * рисуют. Требовать их нельзя, но и лишними
+ * они не считаются.
+ */
+const FAMILIAR_LINE_HIP_PAIRS: Readonly<
+    Record<string, readonly (readonly [number, number])[]>
+> = {
+    // Плечи Ориона: Беллатрикс — Бетельгейзе.
+    ORI: [[25336, 27989]],
 }
 
 /*
@@ -179,26 +213,24 @@ function buildStarIdByHip(
     return starIdByHip
 }
 
-function buildOptionalLineIds(
-    iau: string,
+function buildHipLineIds(
+    hipPairs: readonly (readonly [number, number])[] = [],
     starIdByHip: ReadonlyMap<number, string>,
 ) {
-    const optionalLineIds = new Set<string>()
+    const lineIds = new Set<string>()
 
-    for (const [firstHip, secondHip] of (
-        OPTIONAL_LINE_HIP_PAIRS[iau.toUpperCase()] ?? []
-    )) {
+    for (const [firstHip, secondHip] of hipPairs) {
         const firstStarId = starIdByHip.get(firstHip)
         const secondStarId = starIdByHip.get(secondHip)
 
         if (firstStarId && secondStarId) {
-            optionalLineIds.add(
+            lineIds.add(
                 buildSkyChartLineId(firstStarId, secondStarId),
             )
         }
     }
 
-    return optionalLineIds
+    return lineIds
 }
 
 /*
@@ -406,6 +438,7 @@ export function evaluateSkyChart(
     const evaluatedConstellations: EvaluatedConstellation[] = []
     const missingLinesById = new Map<string, SkyChartLine>()
     const starIdByHip = buildStarIdByHip(visibleStars)
+    const sky = buildAsterismSky(visibleStars)
     const bigDipperAlternativeLines = buildBigDipperAlternativeLines(
         starIdByHip,
     )
@@ -418,6 +451,10 @@ export function evaluateSkyChart(
         // Рисунки из новых версий Stellarium: засчитываются
         // наравне с привычным, но в ответах не показываются.
         newerVersions: readonly (readonly SkyChartLine[])[]
+        familiarLineIds: ReadonlySet<string>
+        // Что нарисовано той же прямой, но через другие звёзды.
+        straightCoveredIds: ReadonlySet<string>
+        straightUsedIds: ReadonlySet<string>
     }[] = []
 
     function addLineOwner(lineId: string, iau: string) {
@@ -442,9 +479,17 @@ export function evaluateSkyChart(
             ))
             .filter((lines) => lines.length > 0)
 
-        for (const line of newerVersions.flat()) {
-            validReferenceLineIds.add(line.id)
-            addLineOwner(line.id, constellation.iau)
+        const familiarLineIds = buildHipLineIds(
+            FAMILIAR_LINE_HIP_PAIRS[constellation.iau.toUpperCase()],
+            starIdByHip,
+        )
+
+        for (const lineId of [
+            ...newerVersions.flat().map((line) => line.id),
+            ...familiarLineIds,
+        ]) {
+            validReferenceLineIds.add(lineId)
+            addLineOwner(lineId, constellation.iau)
         }
 
         if (fullReferenceLines.length === 0) {
@@ -464,11 +509,30 @@ export function evaluateSkyChart(
             addLineOwner(line.id, constellation.iau)
         }
 
+        const straightCovers = [
+            fullReferenceLines,
+            ...(alternativeLines ? [alternativeLines] : []),
+            ...newerVersions,
+        ].map((lines) => findStraightCover(lines, userLines, sky))
+        const straightUsedIds = new Set(
+            straightCovers.flatMap((cover) => [...cover.usedLineIds]),
+        )
+
+        for (const lineId of straightUsedIds) {
+            validReferenceLineIds.add(lineId)
+            addLineOwner(lineId, constellation.iau)
+        }
+
         constellationReferences.push({
             constellation,
             fullReferenceLines,
             alternativeLines,
             newerVersions,
+            familiarLineIds,
+            straightCoveredIds: new Set(
+                straightCovers.flatMap((cover) => [...cover.coveredLineIds]),
+            ),
+            straightUsedIds,
         })
     }
 
@@ -489,6 +553,9 @@ export function evaluateSkyChart(
         fullReferenceLines,
         alternativeLines,
         newerVersions,
+        familiarLineIds,
+        straightCoveredIds,
+        straightUsedIds,
     } of constellationReferences) {
         const fullLineIds = new Set(
             fullReferenceLines.map((line) => line.id),
@@ -499,10 +566,15 @@ export function evaluateSkyChart(
         const drawnNewerLines = userLines.filter((line) => (
             newerLineIds.has(line.id) && !fullLineIds.has(line.id)
         ))
-        const optionalLineIds = buildOptionalLineIds(
-            constellation.iau,
-            starIdByHip,
-        )
+        const optionalLineIds = new Set([
+            ...buildHipLineIds(
+                OPTIONAL_LINE_HIP_PAIRS[constellation.iau.toUpperCase()],
+                starIdByHip,
+            ),
+            ...[fullReferenceLines, ...newerVersions].flatMap(
+                (lines) => [...findTipLineIds(lines, sky)],
+            ),
+        ])
 
         // У края карты бывают видны только необязательные линии
         // (щит Ориона, нижняя ветка Волопаса). Рисовать тут нечего,
@@ -517,16 +589,23 @@ export function evaluateSkyChart(
         const undrawnLines = missingLinesFrom(
             fullReferenceLines,
             userLineIds,
-        ).filter((line) => !optionalLineIds.has(line.id))
+        ).filter((line) => (
+            !optionalLineIds.has(line.id)
+            && !straightCoveredIds.has(line.id)
+        ))
         const fullMissingLines = undrawnLines.filter(
             (line) => !isCoveredByPath(line, drawnNewerLines),
         )
         const newerComplete = newerVersions.some((lines) => (
             missingLinesFrom(lines, userLineIds)
-                .every((line) => optionalLineIds.has(line.id))
+                .every((line) => (
+                    optionalLineIds.has(line.id)
+                    || straightCoveredIds.has(line.id)
+                ))
         ))
         const alternativeMissingLines = alternativeLines
             ? missingLinesFrom(alternativeLines, userLineIds)
+                .filter((line) => !straightCoveredIds.has(line.id))
             : []
         const fullComplete = fullMissingLines.length === 0
         const alternativeComplete = (
@@ -557,6 +636,8 @@ export function evaluateSkyChart(
             ...selectedVariant.referenceLines.map((line) => line.id),
             ...fullLineIds,
             ...newerLineIds,
+            ...familiarLineIds,
+            ...straightUsedIds,
         ])
         // Лишняя ветка — все лишние отрезки, связанные с фигурой
         // напрямую или через другие лишние отрезки. Иначе длинная
