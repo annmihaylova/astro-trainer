@@ -4,7 +4,6 @@ import {
 } from 'react-router'
 
 import { defineText, useText } from '../../i18n/text'
-import RussianOnlyNote from './RussianOnlyNote'
 import './practice-page.css'
 
 
@@ -57,8 +56,6 @@ function PracticeLayout() {
                     {t.cheatsheet}
                 </NavLink>
             </nav>
-
-            <RussianOnlyNote />
 
             <Outlet />
         </main>

@@ -2,6 +2,8 @@
 
 Usage: python tools/build_site.py [Q25S1/D2 ...]   (no args = every notebook)
        python tools/build_site.py cheatsheet       (only the Python cheat sheet)
+Add --lang en to export the English notebooks (QxxSy/Dn.en.ipynb, cheatsheet.en.ipynb,
+sources in src/en) to public/praks/en/.
 """
 import base64
 import html
@@ -21,13 +23,28 @@ sys.path.insert(0, str(Path(__file__).parent))
 from make_pdf import pandoc_on_path, render_solution  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT.parent / "public" / "praks"
+SITE_RU = ROOT.parent / "public" / "praks"
 BASE = "https://astroedu.ru/assets/problems/hq"
 DATA_LINE = re.compile(r'^DATA = ".*"$', re.M)
 # extra sources named in the statement
 EXTRA_LINKS = {
-    "Q25S1_D3": [{"title": "Полосы Gaia DR3 (ESA)", "url": "https://www.cosmos.esa.int/web/gaia/dr3-passbands"}],
+    "ru": {
+        "Q25S1_D3": [{"title": "Полосы Gaia DR3 (ESA)", "url": "https://www.cosmos.esa.int/web/gaia/dr3-passbands"}],
+    },
+    "en": {
+        "Q25S1_D3": [{"title": "Gaia DR3 passbands (ESA)", "url": "https://www.cosmos.esa.int/web/gaia/dr3-passbands"}],
+    },
 }
+# per-language file names, links line and cheat-sheet markers
+LANG = {
+    "ru": {"suffix": "", "site": SITE_RU, "src": ROOT / "src", "statement": "[Условие",
+           "seen": "Встречалось:", "continued": "Продолжение", "warning": "Частая ошибка."},
+    "en": {"suffix": ".en", "site": SITE_RU / "en", "src": ROOT / "src" / "en", "statement": "[Statement",
+           "seen": "Seen in:", "continued": "Continued", "warning": "Common mistake."},
+}
+lang = "en" if "--lang" in sys.argv and sys.argv[sys.argv.index("--lang") + 1] == "en" else "ru"
+L = LANG[lang]
+SITE = L["site"]
 
 md = mistune.create_markdown(plugins=["table"])
 # inline code goes first: a $ inside it is not a formula
@@ -65,7 +82,7 @@ def split_intro(text):
     head, _, body = text.strip().partition("\n")
     title = re.sub(r"^#\s*\S+\s*·\s*D\d+\.\s*", "", head).strip()
     paragraphs = re.split(r"\n\s*\n", body.strip())
-    rest = [p for p in paragraphs if not p.startswith("[Условие")]
+    rest = [p for p in paragraphs if not p.startswith(L["statement"])]
     return title, "\n\n".join(rest).strip()
 
 
@@ -97,7 +114,7 @@ def outputs(cell, folder, fig_no):
 def export(task_id):
     series, task = task_id.split("/")
     slug = f"{series}_{task}"
-    nb_path = ROOT / series / f"{task}.ipynb"
+    nb_path = ROOT / series / f"{task}{L['suffix']}.ipynb"
     nb = json.loads(nb_path.read_text(encoding="utf-8"))
     folder = SITE / slug
     if folder.exists():
@@ -125,7 +142,7 @@ def export(task_id):
             c["source"] = DATA_LINE.sub('DATA = ""  # folder with the task files', "".join(c["source"]))
     (folder / f"{slug}.ipynb").write_text(
         json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
-    py = (ROOT / "src" / f"{slug}.py").read_text(encoding="utf-8")
+    py = (L["src"] / f"{slug}.py").read_text(encoding="utf-8")
     (folder / f"{slug}.py").write_text(
         DATA_LINE.sub('DATA = ""  # folder with the task files', py), encoding="utf-8")
     with tempfile.TemporaryDirectory() as tmp:
@@ -134,7 +151,7 @@ def export(task_id):
         shutil.copy(pdf, folder / f"{slug}.pdf")
 
     year = "20" + series[1:3]
-    return {
+    entry = {
         "id": slug,
         "series": series,
         "task": task,
@@ -142,9 +159,14 @@ def export(task_id):
         "gist": md_html(gist),
         "statementUrl": f"{BASE}/{year}/{series}D.pdf",
         "dataUrl": f"{BASE}/{year}/{series}D-files.zip" if has_data else None,
-        "extraLinks": EXTRA_LINKS.get(slug, []),
+        "extraLinks": EXTRA_LINKS[lang].get(slug, []),
         "files": [f"{slug}.ipynb", f"{slug}.py", f"{slug}.pdf"],
     }
+    if lang != "ru":
+        # official titles are Russian: the site shows them under the translation
+        ru_index = json.loads((SITE_RU / "index.json").read_text(encoding="utf-8"))
+        entry["originalTitle"] = next(t["title"] for t in ru_index if t["id"] == slug)
+    return entry
 
 
 
@@ -152,14 +174,14 @@ def cheat_html(text):
     out = md_html(text)
     # names of tasks become links to their pages
     out = task_re.sub(r'<a href="/practice/\1_\2">\1 \2</a>', out)
-    out = out.replace("<p><strong>Встречалось:", '<p class="cheat-seen"><strong>Встречалось:')
-    out = out.replace("<p><em>Продолжение", '<p class="cheat-seen"><em>Продолжение')
-    return out.replace("<p><strong>Частая ошибка.", '<p class="cheat-warning"><strong>Частая ошибка.')
+    out = out.replace(f"<p><strong>{L['seen']}", f'<p class="cheat-seen"><strong>{L["seen"]}')
+    out = out.replace(f"<p><em>{L['continued']}", f'<p class="cheat-seen"><em>{L["continued"]}')
+    return out.replace(f"<p><strong>{L['warning']}", f'<p class="cheat-warning"><strong>{L["warning"]}')
 
 
 def export_cheatsheet():
     """cheatsheet.ipynb -> sections (##) with cards (###)."""
-    nb_path = ROOT / "cheatsheet.ipynb"
+    nb_path = ROOT / f"cheatsheet{L['suffix']}.ipynb"
     nb = json.loads(nb_path.read_text(encoding="utf-8"))
     folder = SITE / "cheatsheet"
     if folder.exists():
@@ -191,7 +213,7 @@ def export_cheatsheet():
     (folder / "cheatsheet.json").write_text(
         json.dumps({"sections": sections}, ensure_ascii=False), encoding="utf-8")
 
-    shutil.copy(nb_path, folder / "cheatsheet.ipynb")
+    shutil.copy(nb_path, folder / "cheatsheet.ipynb")  # same download name in both languages
     with tempfile.TemporaryDirectory() as tmp:
         pdf = Path(tmp) / "cheatsheet.pdf"
         render_solution(nb_path, pdf)
@@ -202,11 +224,15 @@ def export_cheatsheet():
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     pandoc_on_path()
-    if sys.argv[1:] == ["cheatsheet"]:
+    args = [a for a in sys.argv[1:] if a not in ("--lang", lang)]
+    if args == ["cheatsheet"]:
         export_cheatsheet()
         sys.exit()
-    ids = sys.argv[1:] or sorted(
-        f"{p.parent.name}/{p.stem}" for p in ROOT.glob("Q*/D*.ipynb"))
+    # every task with a notebook in this language (Dn.ipynb or Dn.en.ipynb)
+    ids = args or sorted(
+        f"{p.parent.name}/{p.name.split('.')[0]}" for p in ROOT.glob(f"Q*/D*{L['suffix']}.ipynb")
+        if p.name.count(".") == L["suffix"].count(".") + 1)
+    SITE.mkdir(parents=True, exist_ok=True)
     index_path = SITE / "index.json"
     index = {}
     if index_path.exists():

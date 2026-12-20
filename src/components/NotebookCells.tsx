@@ -2,6 +2,7 @@ import { useRef } from 'react'
 
 import CopyButton from './CopyButton'
 import NotebookHtml from './NotebookHtml'
+import { useLanguage } from '../i18n/language'
 import { defineText, useText } from '../i18n/text'
 import {
     prakFileUrl,
@@ -31,6 +32,7 @@ function CellOutput({
     folder: string
 }) {
     const t = useText(text)
+    const language = useLanguage()
 
     if (output.kind === 'text') {
         return (
@@ -56,7 +58,7 @@ function CellOutput({
             alt={t.plot}
             className="nb-image"
             loading="lazy"
-            src={prakFileUrl(folder, output.src)}
+            src={prakFileUrl(folder, output.src, language)}
             style={
                 output.width
                     ? { width: output.width }

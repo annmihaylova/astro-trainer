@@ -12,8 +12,8 @@ import {
     type PrakTask,
 } from '../../data/praks'
 
+import { useLanguage } from '../../i18n/language'
 import { currentText, defineText, useText } from '../../i18n/text'
-import RussianOnlyNote from './RussianOnlyNote'
 import './practice-page.css'
 
 
@@ -29,6 +29,7 @@ const text = defineText({
         allTasks: 'Все задачи',
         gist: 'Условие коротко',
         statement: 'Полное условие (astroedu.ru)',
+        originalTitle: '',
         data: 'Данные (astroedu.ru, zip)',
         solution: 'Решение',
         dataNote: 'Чтобы запустить тетрадку, положите файлы '
@@ -45,7 +46,8 @@ const text = defineText({
         notFound: 'There is no such problem',
         allTasks: 'All problems',
         gist: 'The problem in brief',
-        statement: 'Full statement (astroedu.ru)',
+        statement: 'Full statement (astroedu.ru, in Russian)',
+        originalTitle: 'Official title:',
         data: 'Data (astroedu.ru, zip)',
         solution: 'Solution',
         dataNote: 'To run the notebook, put the files '
@@ -64,14 +66,30 @@ const text = defineText({
  */
 function PracticeTaskPage() {
     const t = useText(text)
+    const language = useLanguage()
     const { taskId = '' } = useParams()
-    const [task, setTask] = useState<PrakTask | null>(null)
-    const [solution, setSolution] = useState<PrakSolution | null>(null)
+    // задача и решение запоминаются вместе с языком,
+    // поэтому после переключения грузятся заново
+    const [loadedTask, setLoadedTask] = useState<{
+        key: string
+        task: PrakTask
+    } | null>(null)
+    const [loadedSolution, setLoadedSolution] = useState<{
+        key: string
+        solution: PrakSolution
+    } | null>(null)
     const [isOpen, setIsOpen] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const loadKey = language + '/' + taskId
+    const task = loadedTask?.key === loadKey
+        ? loadedTask.task
+        : null
+    const solution = loadedSolution?.key === loadKey
+        ? loadedSolution.solution
+        : null
 
     useEffect(() => {
-        loadPrakIndex()
+        loadPrakIndex(language)
             .then((tasks) => {
                 const found = tasks.find((item) => item.id === taskId)
 
@@ -79,18 +97,21 @@ function PracticeTaskPage() {
                     throw new Error(currentText(text).notFound)
                 }
 
-                setTask(found)
+                setLoadedTask({ key: language + '/' + taskId, task: found })
             })
             .catch((reason: Error) => setError(reason.message))
-    }, [taskId])
+    }, [language, taskId])
 
     useEffect(() => {
         if (isOpen && solution === null) {
-            loadPrakSolution(taskId)
-                .then(setSolution)
+            loadPrakSolution(taskId, language)
+                .then((data) => setLoadedSolution({
+                    key: language + '/' + taskId,
+                    solution: data,
+                }))
                 .catch((reason: Error) => setError(reason.message))
         }
-    }, [isOpen, solution, taskId])
+    }, [isOpen, language, solution, taskId])
 
     return (
         <main className="page practice-task-page">
@@ -101,8 +122,6 @@ function PracticeTaskPage() {
                 <ArrowLeft size={16} />
                 {t.allTasks}
             </Link>
-
-            <RussianOnlyNote />
 
             {error ? (
                 <p className="practice-error">{error}</p>
@@ -116,6 +135,14 @@ function PracticeTaskPage() {
                         </p>
 
                         <h1>{task.title}</h1>
+
+                        {task.originalTitle ? (
+                            <p className="practice-original-title">
+                                {t.originalTitle}
+                                {' '}
+                                <span lang="ru">{task.originalTitle}</span>
+                            </p>
+                        ) : null}
                     </header>
 
                     <section className="practice-block">
@@ -169,7 +196,7 @@ function PracticeTaskPage() {
                                 <a
                                     className="btn"
                                     download
-                                    href={prakFileUrl(task.id, file)}
+                                    href={prakFileUrl(task.id, file, language)}
                                     key={file}
                                 >
                                     <Download size={16} />

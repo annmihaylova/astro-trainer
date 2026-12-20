@@ -152,6 +152,7 @@ def build(task_id):
 if __name__ == "__main__":
     pandoc_on_path()
     ids = sys.argv[1:] or sorted(
-        f"{p.parent.name}/{p.stem}" for p in ROOT.glob("Q*/D*.ipynb"))
+        f"{p.parent.name}/{p.stem}" for p in ROOT.glob("Q*/D*.ipynb")
+        if p.name.count(".") == 1)  # skip the English D*.en.ipynb
     for t in ids:
         build(t)

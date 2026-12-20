@@ -6,6 +6,7 @@ import {
     type PrakTask,
 } from '../../data/praks'
 
+import { useLanguage } from '../../i18n/language'
 import { defineText, useText } from '../../i18n/text'
 import './practice-page.css'
 
@@ -34,14 +35,22 @@ const text = defineText({
  */
 function PracticeListPage() {
     const t = useText(text)
-    const [tasks, setTasks] = useState<PrakTask[] | null>(null)
+    const language = useLanguage()
+    // список запоминается вместе с языком, на котором загружен
+    const [loaded, setLoaded] = useState<{
+        language: string
+        tasks: PrakTask[]
+    } | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const tasks = loaded?.language === language
+        ? loaded.tasks
+        : null
 
     useEffect(() => {
-        loadPrakIndex()
-            .then(setTasks)
+        loadPrakIndex(language)
+            .then((list) => setLoaded({ language, tasks: list }))
             .catch((reason: Error) => setError(reason.message))
-    }, [])
+    }, [language])
 
     const groups = useMemo(() => {
         const bySeries = new Map<string, PrakTask[]>()

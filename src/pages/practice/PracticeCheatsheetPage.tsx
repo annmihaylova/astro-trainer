@@ -15,6 +15,7 @@ import {
     type CheatSection,
 } from '../../data/praks'
 
+import { useLanguage } from '../../i18n/language'
 import { defineText, useText } from '../../i18n/text'
 import './practice-page.css'
 import './cheatsheet.css'
@@ -85,17 +86,25 @@ function scrollToId(id: string): void {
  */
 function PracticeCheatsheetPage() {
     const t = useText(pageText)
+    const language = useLanguage()
     const navigate = useNavigate()
-    const [sections, setSections] = useState<CheatSection[] | null>(null)
+    // шпаргалка запоминается вместе с языком, на котором загружена
+    const [loaded, setLoaded] = useState<{
+        language: string
+        sections: CheatSection[]
+    } | null>(null)
+    const sections = loaded?.language === language
+        ? loaded.sections
+        : null
     const [error, setError] = useState<string | null>(null)
     const [query, setQuery] = useState('')
     const [activeId, setActiveId] = useState('s1')
 
     useEffect(() => {
-        loadCheatsheet()
-            .then((data) => setSections(data.sections))
+        loadCheatsheet(language)
+            .then((data) => setLoaded({ language, sections: data.sections }))
             .catch((reason: Error) => setError(reason.message))
-    }, [])
+    }, [language])
 
     const searchTexts = useMemo(() => {
         const texts = new Map<string, string>()
@@ -184,6 +193,7 @@ function PracticeCheatsheetPage() {
                             href={prakFileUrl(
                                 FOLDER,
                                 'cheatsheet.' + type,
+                                language,
                             )}
                             key={type}
                         >

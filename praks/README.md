@@ -34,3 +34,17 @@
 - `src/cheatsheet.py`: шпаргалка по Python. После правки: `python tools/py2nb.py src/cheatsheet.py cheatsheet.ipynb`,
   потом `python tools/build_site.py cheatsheet`.
 - `get_data.py`: скачивает данные в `data/`.
+
+## Английская версия
+
+Английские исходники лежат в `src/en/` под теми же именами. Код в них тот же, переведены
+только текст, подписи графиков и `print`. Если меняется русское решение, нужно поправить и английское.
+
+- Ноутбук: `python tools/py2nb.py src/en/Q24S1_D1.py Q24S1/D1.en.ipynb`.
+- Q23S3/D3 и Q26S3/D3 берут данные с серверов, которые сейчас недоступны. Их английские
+  ноутбуки собираются без запуска, с выводом русских: `python tools/reuse_outputs.py Q23S3/D3`.
+  Подписи на их графиках остаются русскими.
+- Шпаргалка: `python tools/py2nb.py src/en/cheatsheet.py cheatsheet.en.ipynb`.
+- Для сайта: `python tools/build_site.py --lang en` (решения) и
+  `python tools/build_site.py cheatsheet --lang en`. Всё попадает в `public/praks/en/`.
+  Русский `public/praks/index.json` должен быть уже собран: из него берутся официальные названия задач.

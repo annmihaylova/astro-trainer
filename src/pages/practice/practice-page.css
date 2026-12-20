@@ -4,17 +4,10 @@
  * вывод, графики).
  */
 
-.practice-language-note {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
+.practice-original-title {
+    margin-top: var(--space-1);
     color: var(--text-muted);
     font-size: var(--text-sm);
-}
-
-.practice-language-note svg {
-    flex-shrink: 0;
 }
 
 .practice-error {

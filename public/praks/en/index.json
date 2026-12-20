@@ -1,0 +1,663 @@
+[
+ {
+  "id": "Q23S1_D11",
+  "series": "Q23S1",
+  "task": "D11",
+  "title": "Ocean's Eleventh Circle",
+  "gist": "<p>For δ Sct variables in eclipsing binaries we have two estimates of the effective temperature:\nfrom TESS and from GAIA. We need the correlation coefficient between them and its significance\nfor the whole sample and for two temperature ranges, and in the 6000–9000 K range a straight line\nTeffGAIA = k · TeffTESS.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S1_D11.ipynb",
+   "Q23S1_D11.py",
+   "Q23S1_D11.pdf"
+  ],
+  "originalTitle": "Одиннадцатый круг Оушена"
+ },
+ {
+  "id": "Q23S1_D12",
+  "series": "Q23S1",
+  "task": "D12",
+  "title": "Black Humor",
+  "gist": "<p>We are given the temperature of the cosmic microwave background <span class=\"nb-math\" data-tex=\"T\"></span> with uncertainty <span class=\"nb-math\" data-tex=\"\\sigma\"></span> at different redshifts <span class=\"nb-math\" data-tex=\"z\"></span>.\nWe need to find the parameters <span class=\"nb-math\" data-tex=\"m\"></span> and <span class=\"nb-math\" data-tex=\"\\Omega_m\"></span> of the Gelo et al. (2022) model from a heat map of the sum\nof squared residuals <span class=\"nb-math\" data-tex=\"S^2\"></span> and compare this model with the simple <span class=\"nb-math\" data-tex=\"T = T_0(1+z)\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S1_D12.ipynb",
+   "Q23S1_D12.py",
+   "Q23S1_D12.pdf"
+  ],
+  "originalTitle": "Чёрный юмор"
+ },
+ {
+  "id": "Q23S1_D13",
+  "series": "Q23S1",
+  "task": "D13",
+  "title": "The Local Volume",
+  "gist": "<p>We are given a table of galaxy groups around the Local Group: galactic coordinates <span class=\"nb-math\" data-tex=\"l, b\"></span>, distance\nmodulus <span class=\"nb-math\" data-tex=\"\\mu\"></span>, extinction <span class=\"nb-math\" data-tex=\"A\"></span> and heliocentric radial velocity. We need the radius and volume\nof the region covered by these groups, and the Hubble constant with its uncertainty.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S1_D13.ipynb",
+   "Q23S1_D13.py",
+   "Q23S1_D13.pdf"
+  ],
+  "originalTitle": "Локальный объём"
+ },
+ {
+  "id": "Q23S1_D14",
+  "series": "Q23S1",
+  "task": "D14",
+  "title": "A Planet in Danger",
+  "gist": "<p>We are given a catalog of about 31 thousand near-Earth asteroids: absolute magnitude <span class=\"nb-math\" data-tex=\"H\"></span>,\norbital elements and MOID, the minimum distance between the orbits of the asteroid and the Earth. We need to find\nthe asteroid with the smallest MOID, analyze the <span class=\"nb-math\" data-tex=\"(e, a)\"></span> diagram, find the gaps in the distribution of semimajor\naxes and describe the distribution in <span class=\"nb-math\" data-tex=\"H\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S1_D14.ipynb",
+   "Q23S1_D14.py",
+   "Q23S1_D14.pdf"
+  ],
+  "originalTitle": "Планета опасносте"
+ },
+ {
+  "id": "Q23S2_D1",
+  "series": "Q23S2",
+  "task": "D1",
+  "title": "Everyone Runs, and It Just Shines",
+  "gist": "<p>We are given <span class=\"nb-math\" data-tex=\"V\"></span> and <span class=\"nb-math\" data-tex=\"B-V\"></span> for the stars of an open cluster at a distance of 4.3 kpc with <span class=\"nb-math\" data-tex=\"E(B-V) = 0.12\"></span>.\nWe need to build a &quot;temperature versus V-band luminosity&quot; diagram, and then, using the bolometric\ncorrection and the mass–luminosity relation, a histogram of the masses of stars with <span class=\"nb-math\" data-tex=\"L \\le 10 L_\\odot\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S2_D1.ipynb",
+   "Q23S2_D1.py",
+   "Q23S2_D1.pdf"
+  ],
+  "originalTitle": "Все бегут, а он им светит"
+ },
+ {
+  "id": "Q23S2_D2",
+  "series": "Q23S2",
+  "task": "D2",
+  "title": "I'll Stay a Distant Light",
+  "gist": "<p>A long-exposure photo of the night sky: the stars have left arc-shaped trails. The exposure started\non February 5 at 20:20 UT, and the frame edges are horizontal. We need to find the coordinates of the site\nand the exposure time.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S2_D2.ipynb",
+   "Q23S2_D2.py",
+   "Q23S2_D2.pdf"
+  ],
+  "originalTitle": "Останусь светом вдалеке"
+ },
+ {
+  "id": "Q23S2_D3",
+  "series": "Q23S2",
+  "task": "D3",
+  "title": "There You'll See Light in the Windows",
+  "gist": "<p>Two photos were taken at the same moment from a height of 40 m: the first shows the setting Moon and three distant buildings\nwith &quot;glowing&quot; windows, the second shows the sunrise and a power plant with three chimneys. We need the height of the chimneys,\nthe phase angle of the Moon, the fraction of glowing windows and the scatter of the window orientations in azimuth.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S2_D3.ipynb",
+   "Q23S2_D3.py",
+   "Q23S2_D3.pdf"
+  ],
+  "originalTitle": "Там увидишь в окнах свет"
+ },
+ {
+  "id": "Q23S2_D4",
+  "series": "Q23S2",
+  "task": "D4",
+  "title": "What spring is like on Mars",
+  "gist": "<p>We are given an ephemeris of Mars for 2023–2028: <span class=\"nb-math\" data-tex=\"\\alpha\"></span>, <span class=\"nb-math\" data-tex=\"\\delta\"></span>, magnitude, distances to the Earth <span class=\"nb-math\" data-tex=\"d\"></span>\nand to the Sun <span class=\"nb-math\" data-tex=\"r\"></span>. We need to find the Keplerian orbital elements of Mars on September 1, 2023\nand check whether the brightness of Mars is proportional to its phase.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S2_D4.ipynb",
+   "Q23S2_D4.py",
+   "Q23S2_D4.pdf"
+  ],
+  "originalTitle": "What spring is like on Mars"
+ },
+ {
+  "id": "Q23S3_D1",
+  "series": "Q23S3",
+  "task": "D1",
+  "title": "The Great Cleanup",
+  "gist": "<p>We are given part of the Wang et al. (2016) galaxy catalog: size and mass of the HI disk, distance,\n<span class=\"nb-math\" data-tex=\"M_B\"></span>, optical size <span class=\"nb-math\" data-tex=\"D_{25}\"></span> and more. We need the &quot;HI size versus HI mass&quot; relation,\nthe correlation of <span class=\"nb-math\" data-tex=\"M_B\"></span> with <span class=\"nb-math\" data-tex=\"\\lg D_{25}\"></span>, and whether <span class=\"nb-math\" data-tex=\"M_B\"></span> is related to distance.\nThe title hints that the table has to be cleaned first.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S3_D1.ipynb",
+   "Q23S3_D1.py",
+   "Q23S3_D1.pdf"
+  ],
+  "originalTitle": "Большая чистка"
+ },
+ {
+  "id": "Q23S3_D2",
+  "series": "Q23S3",
+  "task": "D2",
+  "title": "The Morning of January 1",
+  "gist": "<p>A lander has touched down on a planet orbiting an F5 V star. A horizontal sensor with an area of 10 cm² accumulates the energy\nof the star's radiation over each local day; the file gives the time (Earth days) and the energy per day (kJ).\nFrom the annual variation of this energy we need to find the tilt of the planet's equator to its orbit and the latitude\nof the landing site, and then estimate the mean temperature of the planet.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q23S3_D2.ipynb",
+   "Q23S3_D2.py",
+   "Q23S3_D2.pdf"
+  ],
+  "originalTitle": "Утро 1 января"
+ },
+ {
+  "id": "Q23S3_D3",
+  "series": "Q23S3",
+  "task": "D3",
+  "title": "What Did the Setup Look Like?",
+  "gist": "<p>A ray passes through a periscope of two mirrors, a thin prism (<span class=\"nb-math\" data-tex=\"n = 1.42\"></span>, <span class=\"nb-math\" data-tex=\"\\varphi = 20°\"></span>), a thin lens\n(<span class=\"nb-math\" data-tex=\"F = 150\"></span> mm) and hits a screen at <span class=\"nb-math\" data-tex=\"d_3 = 130\"></span> mm behind the lens. We can send a ray at height <span class=\"nb-math\" data-tex=\"y\"></span>\nand angle <span class=\"nb-math\" data-tex=\"\\theta\"></span> and get the height <span class=\"nb-math\" data-tex=\"y&#x27;\"></span> on the screen. We need the optical distance from the source\nto the screen, the distance from the prism to the lens and the size of the prism.</p>\n<p><strong>The jury's server is not responding at the moment</strong>, so below are the method, the query function and a short test\nof the method on a simulated black box with made-up parameters. All numbers refer to the simulation.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf",
+  "dataUrl": null,
+  "extraLinks": [],
+  "files": [
+   "Q23S3_D3.ipynb",
+   "Q23S3_D3.py",
+   "Q23S3_D3.pdf"
+  ],
+  "originalTitle": "Как выглядела схема?"
+ },
+ {
+  "id": "Q24S1_D1",
+  "series": "Q24S1",
+  "task": "D1",
+  "title": "A Cloud of Points",
+  "gist": "<p>We are given a series of radial velocities of one component of a binary star at different Julian dates.\nWe need to find the period, the orbital velocity of the component and the radial velocity of the system.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S1_D1.ipynb",
+   "Q24S1_D1.py",
+   "Q24S1_D1.pdf"
+  ],
+  "originalTitle": "Облако точек"
+ },
+ {
+  "id": "Q24S1_D2",
+  "series": "Q24S1",
+  "task": "D2",
+  "title": "Mr. Globular",
+  "gist": "<p>For 32 globular clusters we are given <span class=\"nb-math\" data-tex=\"\\alpha\"></span>, <span class=\"nb-math\" data-tex=\"\\delta\"></span>, radial velocities and two distance estimates\n(Harris 2010 and Zhou et al. 2023). We need to plot maps in Galactic coordinates, compare the\ndistances, check whether <span class=\"nb-math\" data-tex=\"V_r\"></span> depends on longitude, and find the clusters inside the bar, the thick disk and the thin disk.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S1_D2.ipynb",
+   "Q24S1_D2.py",
+   "Q24S1_D2.pdf"
+  ],
+  "originalTitle": "Шаровиков"
+ },
+ {
+  "id": "Q24S1_D3",
+  "series": "Q24S1",
+  "task": "D3",
+  "title": "Analemma",
+  "gist": "<p>We are given the initial coordinates (AU) and velocities (in units of the Earth's orbital velocity) of three bodies\nof mass <span class=\"nb-math\" data-tex=\"1\\,\\mathfrak{M}_\\odot\"></span> each. We need to integrate the motion over 10 years, check conservation\nof energy and angular momentum, and find what change in <span class=\"nb-math\" data-tex=\"v_y\"></span> of the first body noticeably changes the motion.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S1_D3.ipynb",
+   "Q24S1_D3.py",
+   "Q24S1_D3.pdf"
+  ],
+  "originalTitle": "Аналемма"
+ },
+ {
+  "id": "Q24S2_D1",
+  "series": "Q24S2",
+  "task": "D1",
+  "title": "The Aging Potion",
+  "gist": "<p>We are given a catalog of objects in the field of the open cluster M67: coordinates, membership probability,\nparallaxes and magnitudes. We need to find the center of the cluster, plot a map and a density\nprofile, estimate the distance and size from the parallaxes, and estimate the age from the <span class=\"nb-math\" data-tex=\"(J-H, J)\"></span> diagram\nand the isochrones in <code>iso.dat</code>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S2_D1.ipynb",
+   "Q24S2_D1.py",
+   "Q24S2_D1.pdf"
+  ],
+  "originalTitle": "Зелье старения"
+ },
+ {
+  "id": "Q24S2_D2",
+  "series": "Q24S2",
+  "task": "D2",
+  "title": "Open Sesame",
+  "gist": "<p>Five images of the globular cluster NGC 3201 with an RR Lyrae variable at the center\nof the given cutout. The calibration star (<span class=\"nb-math\" data-tex=\"m_0 = 14.81\"></span>) lies 80 pixels below it.\nWe need to measure the brightness of the variable, find the distance to the cluster for <span class=\"nb-math\" data-tex=\"M = 0.58\"></span>, <span class=\"nb-math\" data-tex=\"A = 0.25^m\"></span>,\nand say what happens without background subtraction.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S2_D2.ipynb",
+   "Q24S2_D2.py",
+   "Q24S2_D2.pdf"
+  ],
+  "originalTitle": "Откройся"
+ },
+ {
+  "id": "Q24S2_D3",
+  "series": "Q24S2",
+  "task": "D3",
+  "title": "The Astronomical Tower",
+  "gist": "<p>An image taken by the Chang'e 5-T1 spacecraft: in the foreground the far side of the Moon (the dark spot is\nMare Moscoviense), in the distance the Earth. We need to find the distances from the spacecraft to the Moon and to the Earth\nand work out how many days after the image was taken the new Moon came on Earth.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S2_D3.ipynb",
+   "Q24S2_D3.py",
+   "Q24S2_D3.pdf"
+  ],
+  "originalTitle": "Астрономическая башня"
+ },
+ {
+  "id": "Q24S3_D1",
+  "series": "Q24S3",
+  "task": "D1",
+  "title": "Near & White",
+  "gist": "<p>A catalog of white dwarfs near the Sun: coordinates, parallaxes, proper motions, and for some of\nthe stars the temperature, mass and space velocity. We need to look at the parallax\nerrors, plot a map and radial profiles, estimate the number density of white dwarfs,\nsay something about the overall motion of the sample and plot the mass–radius relation.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S3_D1.ipynb",
+   "Q24S3_D1.py",
+   "Q24S3_D1.pdf"
+  ],
+  "originalTitle": "Близкое & Белое"
+ },
+ {
+  "id": "Q24S3_D2",
+  "series": "Q24S3",
+  "task": "D2",
+  "title": "Shoot While the Night Is Young",
+  "gist": "<p>An astronomer images a faint nebula (50 photons per pixel per second) from midnight to 4:00,\nand the sky background rises steeply toward morning. We need to plot the signal-to-noise ratio against time, find\nthe best moment to stop, and say how many times better the SNR would have been then.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S3_D2.ipynb",
+   "Q24S3_D2.py",
+   "Q24S3_D2.pdf"
+  ],
+  "originalTitle": "Снимай, пока молодой"
+ },
+ {
+  "id": "Q24S3_D3",
+  "series": "Q24S3",
+  "task": "D3",
+  "title": "Saturday Morning",
+  "gist": "<p>Gluk stuck a vertical cylindrical stick into the ground and spent the whole day marking the position of the tip of its shadow\n<span class=\"nb-math\" data-tex=\"(X, Y)\"></span> in meters, with the origin at the base of the stick. The times are not recorded. From the shape of the curve\nwe need to find the latitude, a possible date and the dimensions of the stick: its length and thickness.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q24S3_D3.ipynb",
+   "Q24S3_D3.py",
+   "Q24S3_D3.pdf"
+  ],
+  "originalTitle": "Утро субботы"
+ },
+ {
+  "id": "Q25S1_D1",
+  "series": "Q25S1",
+  "task": "D1",
+  "title": "Forever and Palomar 1",
+  "gist": "<p>We are given a computed orbit of the globular cluster Palomar 1 for 50 billion years ahead with a step of 1 Myr:\ntime, coordinates <span class=\"nb-math\" data-tex=\"X, Y, Z\"></span> (kpc) and velocities <span class=\"nb-math\" data-tex=\"U, V, W\"></span> (km/s). We need to plot the orbit\nin two projections, find the conserved component of the angular momentum, the peri- and apocenter,\nthe eccentricity and the periods in <span class=\"nb-math\" data-tex=\"r\"></span> and in longitude <span class=\"nb-math\" data-tex=\"\\lambda\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q25S1_D1.ipynb",
+   "Q25S1_D1.py",
+   "Q25S1_D1.pdf"
+  ],
+  "originalTitle": "О скитаниях вечных и о Palomar 1"
+ },
+ {
+  "id": "Q25S1_D2",
+  "series": "Q25S1",
+  "task": "D2",
+  "title": "Learning from Mistakes",
+  "gist": "<p>We are given 500 observations of an Earth satellite from different places: the moment (MJD), the observer's\nlatitude and longitude, and the satellite's altitude and azimuth. We need to estimate the semi-major axis\nof the orbit and the inclination of the orbit to the equator.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q25S1_D2.ipynb",
+   "Q25S1_D2.py",
+   "Q25S1_D2.pdf"
+  ],
+  "originalTitle": "Работа над ошибками"
+ },
+ {
+  "id": "Q25S1_D3",
+  "series": "Q25S1",
+  "task": "D3",
+  "title": "Shake Well Before Use",
+  "gist": "<p>We are given a Gaia DR3 catalog of members of an open cluster: membership probability, coordinates,\nparallax and magnitudes <span class=\"nb-math\" data-tex=\"G\"></span>, <span class=\"nb-math\" data-tex=\"G_{BP}\"></span>, <span class=\"nb-math\" data-tex=\"G_{RP}\"></span>. We need to compute <span class=\"nb-math\" data-tex=\"G_{BP} - G\"></span> and <span class=\"nb-math\" data-tex=\"BC_G\"></span>\nfor a black body, build a color–magnitude diagram, say something about the age of the cluster\nand estimate the reddening.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D-files.zip",
+  "extraLinks": [
+   {
+    "title": "Gaia DR3 passbands (ESA)",
+    "url": "https://www.cosmos.esa.int/web/gaia/dr3-passbands"
+   }
+  ],
+  "files": [
+   "Q25S1_D3.ipynb",
+   "Q25S1_D3.py",
+   "Q25S1_D3.pdf"
+  ],
+  "originalTitle": "Трясти надо"
+ },
+ {
+  "id": "Q25S2_D1",
+  "series": "Q25S2",
+  "task": "D1",
+  "title": "An Ace up the Galactic Sleeve",
+  "gist": "<p>The Sagittarius and Perseus arms are given as logarithmic spirals <span class=\"nb-math\" data-tex=\"R(\\lambda) = |R_0 - X_0|\\,e^{\\lambda\\tan i}\"></span>.\nWe need to draw the arms in heliocentric coordinates, find the distance from the Sun to each\narm and plot the radial velocity of objects in the arms as a function of Galactic longitude <span class=\"nb-math\" data-tex=\"l\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q25S2_D1.ipynb",
+   "Q25S2_D1.py",
+   "Q25S2_D1.pdf"
+  ],
+  "originalTitle": "Козырь в галактическом рукаве"
+ },
+ {
+  "id": "Q25S2_D2",
+  "series": "Q25S2",
+  "task": "D2",
+  "title": "Kepler's Great-Grandchildren",
+  "gist": "<p>We are given a collage of images of Mars from April 2025: positions of Mars with dates, the point of its most recent\nstation (II/23/14:20) and two bright stars. We need to name the stars, measure how the angular\ndistance of Mars from the stationary point grows, fit the given model <span class=\"nb-math\" data-tex=\"D(t)\"></span> and find the semi-major axis of Mars.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q25S2_D2.ipynb",
+   "Q25S2_D2.py",
+   "Q25S2_D2.pdf"
+  ],
+  "originalTitle": "Правнуки Кеплера"
+ },
+ {
+  "id": "Q25S2_D3",
+  "series": "Q25S2",
+  "task": "D3",
+  "title": "Confidence in Tomorrow",
+  "gist": "<p>What is the probability that the Sun will rise on day <span class=\"nb-math\" data-tex=\"(N+1)\"></span> if it has risen for <span class=\"nb-math\" data-tex=\"N\"></span> days in a row?\nWe need to plot it for Murmansk and as a map over latitude and <span class=\"nb-math\" data-tex=\"N\"></span>, find the latitudes where it drops fastest\nand where the 90th sunrise in a row is more likely than 95 %, and analyze the case &quot;<span class=\"nb-math\" data-tex=\"N\"></span> days with sunrises, then <span class=\"nb-math\" data-tex=\"N\"></span> without&quot;.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf",
+  "dataUrl": null,
+  "extraLinks": [],
+  "files": [
+   "Q25S2_D3.ipynb",
+   "Q25S2_D3.py",
+   "Q25S2_D3.pdf"
+  ],
+  "originalTitle": "Уверенность в завтрашнем дне"
+ },
+ {
+  "id": "Q25S3_D1",
+  "series": "Q25S3",
+  "task": "D1",
+  "title": "The End Is Not Nigh",
+  "gist": "<p>We are given a catalog of orbits of near-Earth asteroids: <span class=\"nb-math\" data-tex=\"e\"></span>, <span class=\"nb-math\" data-tex=\"a\"></span>, <span class=\"nb-math\" data-tex=\"i\"></span>, <span class=\"nb-math\" data-tex=\"\\Omega\"></span>, <span class=\"nb-math\" data-tex=\"\\omega\"></span>.\nWe need to write the transformation matrix from the orbital frame to the ecliptic frame, count how many\norbits are &quot;linked&quot; with the Earth's orbit, and plot where these orbits pierce the ecliptic plane\ninside the Earth's orbit.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q25S3_D1.ipynb",
+   "Q25S3_D1.py",
+   "Q25S3_D1.pdf"
+  ],
+  "originalTitle": "Апокалипсис не сегодня"
+ },
+ {
+  "id": "Q25S3_D2",
+  "series": "Q25S3",
+  "task": "D2",
+  "title": "Off the Beaten Polytrope",
+  "gist": "<p>A polytrope is an equilibrium star with the equation of state <span class=\"nb-math\" data-tex=\"P = K\\rho^{1+1/n}\"></span>. In the first part\nwe use dimensional analysis to relate <span class=\"nb-math\" data-tex=\"K\"></span> to the mass and radius. In the second part we solve the\nLane–Emden equation with the 4th-order Runge–Kutta method and plot <span class=\"nb-math\" data-tex=\"\\theta(\\xi)\"></span> and <span class=\"nb-math\" data-tex=\"\\rho(\\xi)\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf",
+  "dataUrl": null,
+  "extraLinks": [],
+  "files": [
+   "Q25S3_D2.ipynb",
+   "Q25S3_D2.py",
+   "Q25S3_D2.pdf"
+  ],
+  "originalTitle": "Звёздно-полевые тропы"
+ },
+ {
+  "id": "Q25S3_D3",
+  "series": "Q25S3",
+  "task": "D3",
+  "title": "An Abellian Group",
+  "gist": "<p>A catalog of galaxies in the cluster Abell 1882: coordinates, redshifts, masses and the <span class=\"nb-math\" data-tex=\"D_n4000\"></span> index.\nWe need to find the barycenter, place the galaxies in space using their redshifts, estimate\nthe velocity dispersion and the size of the cluster, build the mass density profile and compare\n<span class=\"nb-math\" data-tex=\"D_n4000\"></span> for galaxies of different mass.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q25S3_D3.ipynb",
+   "Q25S3_D3.py",
+   "Q25S3_D3.pdf"
+  ],
+  "originalTitle": "Абелева группа"
+ },
+ {
+  "id": "Q26S1_D1",
+  "series": "Q26S1",
+  "task": "D1",
+  "title": "A Planet Hidden in the Noise",
+  "gist": "<p>About 140 radial velocity measurements of a Sun-like star (m/s) from two spectrographs, A and B.\nWe need to match the zero points of the two instruments, find the period from the Lomb–Scargle\nperiodogram, fit circular and elliptical orbits, and estimate the minimum mass and semi-major axis of the planet.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S1_D1.ipynb",
+   "Q26S1_D1.py",
+   "Q26S1_D1.pdf"
+  ],
+  "originalTitle": "Планета, спрятанная в шуме"
+ },
+ {
+  "id": "Q26S1_D2",
+  "series": "Q26S1",
+  "task": "D2",
+  "title": "Voids Don't Play Hockey",
+  "gist": "<p>The 2MASS Redshift Survey (2MRS) catalog: about 43 thousand galaxies with coordinates,\n<span class=\"nb-math\" data-tex=\"K_s\"></span>-band magnitudes, morphological type and radial velocity <span class=\"nb-math\" data-tex=\"cz\"></span>. We need to plot the\nredshift distributions and the &quot;hockey puck&quot;, find how the number of galaxies per square degree\ndepends on Galactic latitude, and count the spiral galaxies.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S1_D2.ipynb",
+   "Q26S1_D2.py",
+   "Q26S1_D2.pdf"
+  ],
+  "originalTitle": "Войд не играет в хоккей"
+ },
+ {
+  "id": "Q26S1_D3",
+  "series": "Q26S1",
+  "task": "D3",
+  "title": "Round and Round Goes the H I Disk",
+  "gist": "<p>We are given a normalized spectrum of a compact object around the H<span class=\"nb-math\" data-tex=\"\\alpha\"></span> line (6562.8 Å). The line is double-peaked:\nit forms in a Keplerian accretion disk inclined at <span class=\"nb-math\" data-tex=\"i = 75°\"></span>. From the peaks and the width of\nthe line at its base we need to find the radial velocity of the object, the ratio of the disk radii and the mass\nof the central body.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S1_D3.ipynb",
+   "Q26S1_D3.py",
+   "Q26S1_D3.pdf"
+  ],
+  "originalTitle": "Крутится, вертится диск H I"
+ },
+ {
+  "id": "Q26S2_D1",
+  "series": "Q26S2",
+  "task": "D1",
+  "title": "A Radio Star in the Catalog",
+  "gist": "<p>The Be star 1550-238 made it into the ICRF3 catalog of radio sources. We are given corrections\nto its coordinates from 14 VLBI sessions and the barycentric coordinates of the Earth from ephemerides. We need to find the parallax,\nthe proper motion and the distance to the star.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S2_D1.ipynb",
+   "Q26S2_D1.py",
+   "Q26S2_D1.pdf"
+  ],
+  "originalTitle": "Радиозвезда в каталоге"
+ },
+ {
+  "id": "Q26S2_D2",
+  "series": "Q26S2",
+  "task": "D2",
+  "title": "Galactic Networking",
+  "gist": "<p>We are given a catalog of open clusters (UPK) with Galactic coordinates, distances, numbers of stars\nand ages. We need to map them, compute their tidal radii and find pairs of clusters\nthat may be gravitationally bound.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S2_D2.ipynb",
+   "Q26S2_D2.py",
+   "Q26S2_D2.pdf"
+  ],
+  "originalTitle": "Галактический нетворкинг"
+ },
+ {
+  "id": "Q26S2_D3",
+  "series": "Q26S2",
+  "task": "D3",
+  "title": "Flares of Insight",
+  "gist": "<p>We are given the GOES catalog of X-ray flares for 2025: start, peak and end times, class,\nflux and active region number. We need to look at the distributions of class and duration,\nthe relation between flux and duration, the most active regions and the fraction of strong flares.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S2_D3.ipynb",
+   "Q26S2_D3.py",
+   "Q26S2_D3.pdf"
+  ],
+  "originalTitle": "Вспышки озарения"
+ },
+ {
+  "id": "Q26S3_D1",
+  "series": "Q26S3",
+  "task": "D1",
+  "title": "Hand-Pulled Noodles, Chen Style",
+  "gist": "<p>We are given heliocentric Cartesian coordinates of Cepheids. Cepheids are young and trace the disk well,\nso they show how the Galactic disk is warped. We need to make maps of the number of objects\nand of the median <span class=\"nb-math\" data-tex=\"Z\"></span> in cells, and to find the slope of <span class=\"nb-math\" data-tex=\"Z(Y)\"></span> in strips.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S3_D1.ipynb",
+   "Q26S3_D1.py",
+   "Q26S3_D1.pdf"
+  ],
+  "originalTitle": "Ламянь по-ченьски"
+ },
+ {
+  "id": "Q26S3_D2",
+  "series": "Q26S3",
+  "task": "D2",
+  "title": "Wild Duck, Peking Style",
+  "gist": "<p>We are given a Gaia sample in a circle of radius <span class=\"nb-math\" data-tex=\"90&#x27;\"></span> around <span class=\"nb-math\" data-tex=\"\\alpha = 01^h57^m41^s\"></span>, <span class=\"nb-math\" data-tex=\"\\delta = +37^\\circ47.1&#x27;\"></span>\n(the open cluster NGC 752 is there). We need to separate the cluster by proper motions\nand parallaxes, find its distance, make a map and a density profile, and check\nwhether the bright stars are concentrated toward the center.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q26S3_D2.ipynb",
+   "Q26S3_D2.py",
+   "Q26S3_D2.pdf"
+  ],
+  "originalTitle": "Дикая Утка по-пекински"
+ },
+ {
+  "id": "Q26S3_D3",
+  "series": "Q26S3",
+  "task": "D3",
+  "title": "Russell's Tangyuan",
+  "gist": "<p>A satellite moves on a circular orbit with unknown altitude <span class=\"nb-math\" data-tex=\"h\"></span>, inclination <span class=\"nb-math\" data-tex=\"i\"></span>, longitude of the node\n<span class=\"nb-math\" data-tex=\"\\Omega\"></span> and argument of latitude <span class=\"nb-math\" data-tex=\"u_0\"></span> at epoch <span class=\"nb-math\" data-tex=\"t_0\"></span>. The jury's server returned the current azimuth and altitude\nof the satellite for an observer in Moscow. We need to find the orbital parameters.</p>\n<p><strong>The jury's server no longer responds</strong>, so below are the method, the query function and a short test\nof the method on a simulated server with made-up parameters. All numbers refer to the simulation.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf",
+  "dataUrl": null,
+  "extraLinks": [],
+  "files": [
+   "Q26S3_D3.ipynb",
+   "Q26S3_D3.py",
+   "Q26S3_D3.pdf"
+  ],
+  "originalTitle": "Танъюань Рассела"
+ },
+ {
+  "id": "Q27S1_D1",
+  "series": "Q27S1",
+  "task": "D1",
+  "title": "Heads and Tails",
+  "gist": "<p>We are given a catalog of comets with orbital elements <span class=\"nb-math\" data-tex=\"e, a, i, \\Omega, \\omega\"></span> and the orbital elements of Jupiter.\nWe need to compute the Tisserand parameter <span class=\"nb-math\" data-tex=\"T_J\"></span>, split the comets into dynamical classes,\nfind the MOID (minimum distance between the comet's orbit and Jupiter's orbit)\nand see how <span class=\"nb-math\" data-tex=\"T_J\"></span> and MOID are related.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q27S1_D1.ipynb",
+   "Q27S1_D1.py",
+   "Q27S1_D1.pdf"
+  ],
+  "originalTitle": "Головы и хвосты"
+ },
+ {
+  "id": "Q27S1_D2",
+  "series": "Q27S1",
+  "task": "D2",
+  "title": "An Extragalactic Dipole of Galactic Origin",
+  "gist": "<p>The barycenter of the Solar System moves around the Galactic center with an acceleration, so\nthe aberration shift of distant sources changes slowly, and quasars acquire apparent\nproper motions toward the Galactic center. We need to estimate the effect theoretically, measure it\nfrom VLBI proper motions of quasars and use it to find the direction to the Galactic center.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q27S1_D2.ipynb",
+   "Q27S1_D2.py",
+   "Q27S1_D2.pdf"
+  ],
+  "originalTitle": "Внегалактический диполь галактического происхождения"
+ },
+ {
+  "id": "Q27S1_D3",
+  "series": "Q27S1",
+  "task": "D3",
+  "title": "Slow and Steady Shines the Longest",
+  "gist": "<p>SN 2024vjm is a type Iax supernova. From the <span class=\"nb-math\" data-tex=\"r\"></span>-band light curve we find the maximum and the decline\nrate and compare them with a catalog of Iax. From the bolometric light curve and a model of radioactive heating\nwe find the nickel mass and the gamma-ray escape time <span class=\"nb-math\" data-tex=\"t_0\"></span>. From the Co II lines we find the ejecta\nvelocity, and all of this together gives the mass and energy of the ejected material.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf",
+  "dataUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D-files.zip",
+  "extraLinks": [],
+  "files": [
+   "Q27S1_D3.ipynb",
+   "Q27S1_D3.py",
+   "Q27S1_D3.pdf"
+  ],
+  "originalTitle": "Тише едешь — дольше светишь"
+ }
+]
