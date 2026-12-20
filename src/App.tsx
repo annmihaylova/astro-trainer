@@ -6,6 +6,8 @@ import {
 
 import './App.css'
 
+import { defineText, useText } from './i18n/text'
+
 import ProtectedRoute from './auth/ProtectedRoute'
 
 import HomePage from './pages/HomePage'
@@ -34,7 +36,23 @@ import PracticeListPage from './pages/practice/PracticeListPage'
 import PracticeTaskPage from './pages/practice/PracticeTaskPage'
 
 
+const text = defineText({
+    ru: {
+        theoryTitle: 'Теоретический тур',
+        theoryDescription:
+            'Здесь появятся решения старых квалификаций, конспекты и астрономический дивертисмент.',
+    },
+    en: {
+        theoryTitle: 'Theory round',
+        theoryDescription:
+            'Solutions to past qualifying rounds, study notes and an astronomy miscellany will appear here.',
+    },
+})
+
+
 function App() {
+    const t = useText(text)
+
     return (
         <Routes>
             <Route
@@ -77,8 +95,8 @@ function App() {
                     path="/theory"
                     element={
                         <SectionPlaceholderPage
-                            title="Теоретический тур"
-                            description="Здесь появятся решения старых квалификаций, конспекты и астрономический дивертисмент."
+                            title={t.theoryTitle}
+                            description={t.theoryDescription}
                         />
                     }
                 />

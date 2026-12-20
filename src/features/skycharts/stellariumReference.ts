@@ -1,3 +1,4 @@
+import { currentText, defineText } from '../../i18n/text'
 import { fetchSkyChartJson, isRecord } from './staticData'
 import { clamp, DEG_TO_RAD, dotProduct, vectorFromRaDec } from './math'
 import type { Vector3 } from './math'
@@ -11,6 +12,11 @@ import type { CatalogStar } from './types'
 // scripts/build_skychart_reference.py, поэтому рисунок созвездий не
 // меняется сам по себе и страница работает без GitHub.
 const STELLARIUM_REFERENCE_URL = '/skycharts/stellarium-modern.json'
+
+const LOAD_ERROR = defineText({
+    ru: 'Не удалось загрузить астрономические данные',
+    en: 'Could not load the astronomical data',
+})
 
 const MAXIMUM_MATCH_DISTANCE_DEG = 0.05
 
@@ -234,7 +240,7 @@ export async function loadStellariumWesternReference(
         await fetchSkyChartJson(
             STELLARIUM_REFERENCE_URL,
             signal,
-            'Не удалось загрузить астрономические данные',
+            currentText(LOAD_ERROR),
         ),
     )
 }

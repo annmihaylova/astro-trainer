@@ -63,6 +63,8 @@ import type {
     SkyChartMode,
     SkyChartParameters,
 } from '../../features/skycharts/types'
+import { useLanguage } from '../../i18n/language'
+import { defineText } from '../../i18n/text'
 import AsterismPanel from './skycharts/AsterismPanel'
 import ExerciseResults from './skycharts/ExerciseResults'
 import GeneratorForm from './skycharts/GeneratorForm'
@@ -100,10 +102,59 @@ import {
     useSkyChartSession,
 } from './skycharts/useSkyChartSession'
 
+const text = defineText({
+    ru: {
+        title: 'Скайчарты',
+        mark: 'Отметка',
+        referenceHint: 'Выберите точку и отметьте её на карте',
+        referenceEraseHint: 'Нажмите или проведите по отметке, которую хотите стереть',
+        boundaryHint: 'Выберите линию и поставьте две точки на границе карты',
+        boundaryEraseHint: 'Нажмите или проведите по точке, которую хотите стереть',
+        pairOrder: 'Порядок двух точек в паре не учитывается.',
+        messierHint: 'Выберите объект и отметьте его положение треугольником',
+        messierEraseHint: 'Нажмите или проведите по объекту, который хотите стереть',
+        hideGenerator: 'Скрыть параметры генератора',
+        showGenerator: 'Параметры генератора',
+        exerciseLocked: 'Упражнение проверено, ответы зафиксированы.',
+        taskLocked: 'Задание проверено, ответ зафиксирован.',
+        tryAgain: 'Чтобы решать заново, постройте новую карту.',
+        loading: 'Загружаем каталог, эталон и задания…',
+        hint: 'Переключайте задания слева. Всё уже нанесённое остаётся '
+            + 'на общей карте: активный слой показывается полностью, '
+            + 'остальные полупрозрачно. Ластик удаляет только '
+            + 'отметки текущего задания и не меняет ответ на '
+            + '«нет на карте».',
+    },
+    en: {
+        title: 'Sky charts',
+        mark: 'Mark',
+        referenceHint: 'Choose a point and mark it on the chart',
+        referenceEraseHint: 'Click or swipe over the mark you want to erase',
+        boundaryHint: 'Choose a line and place two points on the chart boundary',
+        boundaryEraseHint: 'Click or swipe over the point you want to erase',
+        pairOrder: 'The order of the two points in a pair does not matter.',
+        messierHint: 'Choose an object and mark its position with a triangle',
+        messierEraseHint: 'Click or swipe over the object you want to erase',
+        hideGenerator: 'Hide generator settings',
+        showGenerator: 'Generator settings',
+        exerciseLocked: 'The exercise has been checked and the answers are locked.',
+        taskLocked: 'The task has been checked and the answer is locked.',
+        tryAgain: 'To solve it again, build a new chart.',
+        loading: 'Loading the catalog, reference data and tasks…',
+        hint: 'Switch between tasks on the left. Everything you have already '
+            + 'drawn stays on the shared chart: the active layer is shown in '
+            + 'full and the others are semi-transparent. The eraser removes '
+            + 'only the marks of the current task and does not change '
+            + '“Not on the chart” answers.',
+    },
+})
+
 const EMPTY_LINES: readonly SkyChartLine[] = []
 const EMPTY_STAR_IDS: ReadonlySet<string> = new Set<string>()
 
 function SkyChartsPage() {
+    const language = useLanguage()
+    const t = text[language]
     const {
         session,
         ensureInitialSession,
@@ -245,8 +296,9 @@ function SkyChartsPage() {
             session,
             chartCatalog,
             boundReference.constellations,
+            language,
         )
-    }, [boundReference, chartCatalog, session])
+    }, [boundReference, chartCatalog, language, session])
 
     // Итог проверки сохраняется в аккаунт для истории в профиле.
     const resultSave = useSkyChartResultSave(
@@ -325,12 +377,14 @@ function SkyChartsPage() {
                 activeTask,
                 projectedStarsById,
                 starDeckById,
+                language,
                 markerStatuses: exerciseEvaluation?.markerStatuses,
             })
             : []
     ), [
         activeTask,
         exerciseEvaluation,
+        language,
         projectedStarsById,
         session,
         starDeckById,
@@ -733,7 +787,7 @@ function SkyChartsPage() {
                 <strong>{eraseMode ? eraseHint : drawHint}</strong>
                 <ToolSwitch
                     eraseMode={eraseMode}
-                    drawLabel="Отметка"
+                    drawLabel={t.mark}
                     onDraw={() => setEraseMode(false)}
                     onErase={enableEraser}
                 />
@@ -753,15 +807,15 @@ function SkyChartsPage() {
             return (
                 <div className="skychart-task-panel">
                     {renderPointTaskHeader(
-                        'Выберите точку и отметьте её на карте',
-                        'Нажмите или проведите по отметке, которую хотите стереть',
+                        t.referenceHint,
+                        t.referenceEraseHint,
                     )}
                     <PointTargetList
                         targets={activeTask.pointIds.map((pointId) => ({
                             id: pointId,
                             labels: [
                                 REFERENCE_POINT_LABELS[pointId],
-                                REFERENCE_POINT_NAMES[pointId],
+                                REFERENCE_POINT_NAMES[language][pointId],
                             ],
                             marked: activeAnswer.markers.some(
                                 (marker) => marker.targetId === pointId,
@@ -790,8 +844,8 @@ function SkyChartsPage() {
             return (
                 <div className="skychart-task-panel">
                     {renderPointTaskHeader(
-                        'Выберите линию и поставьте две точки на границе карты',
-                        'Нажмите или проведите по точке, которую хотите стереть',
+                        t.boundaryHint,
+                        t.boundaryEraseHint,
                     )}
                     <div className="skychart-simple-target-grid">
                         {BOUNDARY_CROSSING_GROUPS.map((group) => {
@@ -827,7 +881,7 @@ function SkyChartsPage() {
                         })}
                     </div>
                     <p className="skychart-task-note">
-                        Порядок двух точек в паре не учитывается.
+                        {t.pairOrder}
                     </p>
                 </div>
             )
@@ -863,8 +917,8 @@ function SkyChartsPage() {
             return (
                 <div className="skychart-task-panel">
                     {renderPointTaskHeader(
-                        'Выберите объект и отметьте его положение треугольником',
-                        'Нажмите или проведите по объекту, который хотите стереть',
+                        t.messierHint,
+                        t.messierEraseHint,
                     )}
                     <PointTargetList
                         targets={activeTask.messierNumbers.map((number) => ({
@@ -930,7 +984,7 @@ function SkyChartsPage() {
     return (
         <section className="nabla-content-page">
             <div className="nabla-intro">
-                <h2>Скайчарты</h2>
+                <h2>{t.title}</h2>
             </div>
 
             <div className="skychart-workspace">
@@ -942,8 +996,8 @@ function SkyChartsPage() {
                         onClick={() => setGeneratorOpen((open) => !open)}
                     >
                         {generatorOpen
-                            ? 'Скрыть параметры генератора'
-                            : 'Параметры генератора'}
+                            ? t.hideGenerator
+                            : t.showGenerator}
                     </button>
 
                     {generatorOpen && (
@@ -980,7 +1034,7 @@ function SkyChartsPage() {
                                     >
                                         <span>{index + 1}</span>
                                         <span>
-                                            {SKY_CHART_TASK_TITLES[task.kind]}
+                                            {SKY_CHART_TASK_TITLES[language][task.kind]}
                                         </span>
                                     </button>
                                 ))}
@@ -989,10 +1043,10 @@ function SkyChartsPage() {
                             {activeTaskLocked && (
                                 <p className="skychart-lock-note">
                                     {exerciseChecked
-                                        ? 'Упражнение проверено, ответы зафиксированы.'
-                                        : 'Задание проверено, ответ зафиксирован.'}
+                                        ? t.exerciseLocked
+                                        : t.taskLocked}
                                     {' '}
-                                    Чтобы решать заново, постройте новую карту.
+                                    {t.tryAgain}
                                 </p>
                             )}
 
@@ -1030,7 +1084,7 @@ function SkyChartsPage() {
                         || !session
                     ) ? (
                         <div className="skychart-message">
-                            Загружаем каталог, эталон и задания…
+                            {t.loading}
                         </div>
                     ) : (
                         <>
@@ -1082,11 +1136,7 @@ function SkyChartsPage() {
                                 }
                             />
                             <p className="skychart-hint">
-                                Переключайте задания слева. Всё уже нанесённое остаётся
-                                на общей карте: активный слой показывается полностью,
-                                остальные полупрозрачно. Ластик удаляет только
-                                отметки текущего задания и не меняет ответ на
-                                «нет на карте».
+                                {t.hint}
                             </p>
                         </>
                     )}

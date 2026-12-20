@@ -5,6 +5,18 @@ import {
 import type {
     SkyChartTaskItemEvaluation,
 } from '../../../features/skycharts/exerciseEvaluation'
+import { defineText, useText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: {
+        absent: 'нет',
+        absentButton: 'Нет на карте',
+    },
+    en: {
+        absent: 'absent',
+        absentButton: 'Not on the chart',
+    },
+})
 
 export type PointTarget = {
     id: string
@@ -30,6 +42,8 @@ function PointTargetList({
     onSelect,
     onToggleAbsent,
 }: PointTargetListProps) {
+    const t = useText(text)
+
     return (
         <div className="skychart-target-list">
             {targets.map((target) => {
@@ -61,7 +75,7 @@ function PointTargetList({
                                         ? 'skychart-target-status skychart-target-status--marked'
                                         : 'skychart-target-status'
                                 }>
-                                    {target.marked ? '✓' : target.absent ? 'нет' : ''}
+                                    {target.marked ? '✓' : target.absent ? t.absent : ''}
                                 </span>
                             )}
                         </button>
@@ -75,7 +89,7 @@ function PointTargetList({
                             aria-pressed={target.absent}
                             onClick={() => onToggleAbsent(target.id)}
                         >
-                            Нет на карте
+                            {t.absentButton}
                         </button>
                         <TaskItemCorrection item={result} />
                     </div>

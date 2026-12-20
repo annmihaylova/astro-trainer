@@ -1,3 +1,4 @@
+import { defineText } from '../../i18n/text'
 import type {
     SkyChartLine,
     SkyChartParameters,
@@ -256,16 +257,27 @@ export const DEFAULT_BOUNDARY_CROSSING_IDS: readonly BoundaryCrossingId[] = [
 ]
 
 
-export const SKY_CHART_TASK_TITLES: Readonly<
+// Названия заданий на двух языках: SKY_CHART_TASK_TITLES[language][kind].
+export const SKY_CHART_TASK_TITLES = defineText<Readonly<
     Record<SkyChartTaskKind, string>
-> = {
-    'reference-points': 'Точки на небе',
-    'boundary-crossings': 'Пересечения с границей',
-    stars: 'Звёзды',
-    messier: 'Объекты Мессье',
-    asterisms: 'Астеризмы',
-    orientation: 'Широта и звёздное время',
-}
+>>({
+    ru: {
+        'reference-points': 'Точки на небе',
+        'boundary-crossings': 'Пересечения с границей',
+        stars: 'Звёзды',
+        messier: 'Объекты Мессье',
+        asterisms: 'Астеризмы',
+        orientation: 'Широта и звёздное время',
+    },
+    en: {
+        'reference-points': 'Points on the sky',
+        'boundary-crossings': 'Boundary crossings',
+        stars: 'Stars',
+        messier: 'Messier objects',
+        asterisms: 'Asterisms',
+        orientation: 'Latitude and sidereal time',
+    },
+})
 
 
 export function createEmptyTaskAnswer(

@@ -1,3 +1,4 @@
+import { currentText, defineText } from '../../i18n/text'
 import { projectEquatorialPointUnclipped } from './astronomy'
 import { fetchSkyChartJson, isRecord } from './staticData'
 import { DEG_TO_RAD } from './math'
@@ -6,6 +7,11 @@ import type { SkyChartParameters } from './types'
 // Готовится скриптом scripts/build_skychart_reference.py из
 // зафиксированного коммита d3-celestial.
 const CONSTELLATION_BOUNDARIES_URL = '/skycharts/constellation-boundaries.json'
+
+const LOAD_ERROR = defineText({
+    ru: 'Не удалось загрузить границы созвездий',
+    en: 'Could not load the constellation boundaries',
+})
 
 const MAX_INTERPOLATION_STEP_DEG = 0.75
 const DEFAULT_VIEWPORT_SIZE = 1000
@@ -120,7 +126,7 @@ export async function loadConstellationBoundaries(
         await fetchSkyChartJson(
             CONSTELLATION_BOUNDARIES_URL,
             signal,
-            'Не удалось загрузить границы созвездий',
+            currentText(LOAD_ERROR),
         ),
     )
 }

@@ -7,7 +7,7 @@ import { ArrowUp } from 'lucide-react'
 
 import {
     blitzFormulaCategories,
-    blitzFormulas,
+    blitzFormulas as baseFormulas,
     blitzLevels,
 } from '../data/blitzFormulas'
 import type {
@@ -17,8 +17,38 @@ import {
     loadBlitzListLevels,
     saveBlitzListLevels,
 } from '../progress/blitzProgress'
+import { useLanguage } from '../i18n/language'
+import {
+    blitzCategoryName,
+    useBlitzFormulas,
+    useBlitzLevels,
+} from '../i18n/localizedData'
+import {
+    defineText,
+    plural,
+    useText,
+} from '../i18n/text'
+import type { Language } from '../i18n/language'
 import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
+
+
+const text = defineText({
+    ru: {
+        level: 'Уровень',
+        chooseLevel: 'Выберите хотя бы один уровень.',
+        sectionsNav: 'Разделы списка формул',
+        section: 'Раздел',
+        allSections: 'Все разделы',
+    },
+    en: {
+        level: 'Level',
+        chooseLevel: 'Choose at least one level.',
+        sectionsNav: 'Formula list sections',
+        section: 'Section',
+        allSections: 'All sections',
+    },
+})
 
 
 /*
@@ -26,42 +56,29 @@ import './BlitzFormulaTrainer.css'
  */
 function formatFormulaCount(
     count: number,
+    language: Language,
 ): string {
-    const lastTwoDigits = count % 100
-    const lastDigit = count % 10
-
-    let word = 'формул'
-
-    if (
-        lastTwoDigits < 11
-        || lastTwoDigits > 14
-    ) {
-        if (lastDigit === 1) {
-            word = 'формула'
-        } else if (
-            lastDigit >= 2
-            && lastDigit <= 4
-        ) {
-            word = 'формулы'
-        }
-    }
+    const word = plural(
+        language,
+        count,
+        language === 'en'
+            ? { one: 'formula', many: 'formulas' }
+            : { one: 'формула', few: 'формулы', many: 'формул' },
+    )
 
     return `${count} ${word}`
 }
 
 
-const levelLabels =
-    new Map(
-        blitzLevels.map(
-            (level) => [
-                level.value,
-                level.label,
-            ],
-        ),
+function BlitzFormulaList() {
+    const t = useText(text)
+    const language = useLanguage()
+    const blitzFormulas = useBlitzFormulas()
+    const levels = useBlitzLevels()
+    const levelLabels = new Map(
+        levels.map((level) => [level.value, level.label]),
     )
 
-
-function BlitzFormulaList() {
     const [
         selectedLevels,
         setSelectedLevels,
@@ -110,7 +127,7 @@ function BlitzFormulaList() {
                             ),
                     }),
                 ),
-            [selectedLevels],
+            [blitzFormulas, selectedLevels],
         )
 
     /*
@@ -228,7 +245,7 @@ function BlitzFormulaList() {
                 blitzLevels.map(
                     (level) => [
                         level.value,
-                        blitzFormulas
+                        baseFormulas
                             .filter(
                                 (formula) =>
                                     formula.level
@@ -285,7 +302,7 @@ function BlitzFormulaList() {
                     className="blitz-deck-picker-label"
                     id="blitz-catalog-levels-label"
                 >
-                    Уровень
+                    {t.level}
                 </p>
 
                 <div
@@ -293,7 +310,7 @@ function BlitzFormulaList() {
                     className="blitz-category-options blitz-level-options"
                     role="group"
                 >
-                    {blitzLevels.map(
+                    {levels.map(
                         (level) => {
                             const selected =
                                 selectedLevels.includes(
@@ -343,12 +360,12 @@ function BlitzFormulaList() {
 
             {sections.length === 0 ? (
                 <p className="blitz-catalog-empty">
-                    Выберите хотя бы один уровень.
+                    {t.chooseLevel}
                 </p>
             ) : (
                 <>
                     <nav
-                        aria-label="Разделы списка формул"
+                        aria-label={t.sectionsNav}
                         className="blitz-catalog-navigation"
                         id="blitz-catalog-navigation"
                     >
@@ -363,7 +380,7 @@ function BlitzFormulaList() {
                                     }}
                                 >
                                     <span>
-                                        {category}
+                                        {blitzCategoryName(category, language)}
                                     </span>
 
                                     <small>
@@ -382,7 +399,7 @@ function BlitzFormulaList() {
                     <div className="blitz-catalog-jump">
                         <label className="blitz-catalog-jump-select">
                             <span>
-                                Раздел
+                                {t.section}
                             </span>
 
                             <select
@@ -399,7 +416,7 @@ function BlitzFormulaList() {
                                             key={anchor}
                                             value={anchor}
                                         >
-                                            {category}
+                                            {blitzCategoryName(category, language)}
                                         </option>
                                     ),
                                 )}
@@ -415,7 +432,7 @@ function BlitzFormulaList() {
                                 aria-hidden="true"
                                 size={16}
                             />
-                            Все разделы
+                            {t.allSections}
                         </button>
                     </div>
                 </>
@@ -432,7 +449,7 @@ function BlitzFormulaList() {
                             >
                                 <header className="blitz-catalog-section-header">
                                     <h3>
-                                        {category}
+                                        {blitzCategoryName(category, language)}
                                     </h3>
 
                                     <p>
@@ -443,6 +460,7 @@ function BlitzFormulaList() {
                                                     + formula.formulas.length,
                                                 0,
                                             ),
+                                            language,
                                         )}
                                     </p>
                                 </header>

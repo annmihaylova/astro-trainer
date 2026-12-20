@@ -1,3 +1,7 @@
+import { getLanguage } from '../i18n/language'
+import { currentText, defineText } from '../i18n/text'
+
+
 const API_URL = import.meta.env.VITE_API_URL
 
 if (!API_URL) {
@@ -5,6 +9,18 @@ if (!API_URL) {
         'Не указана переменная VITE_API_URL во frontend-файле .env',
     )
 }
+
+
+const text = defineText({
+    ru: {
+        backendError: 'Backend вернул ошибку',
+        invalidData: 'Введённые данные не прошли проверку',
+    },
+    en: {
+        backendError: 'The server returned an error',
+        invalidData: 'The entered data did not pass validation',
+    },
+})
 
 
 type ApiRequestOptions = {
@@ -40,7 +56,7 @@ function getErrorMessage(
         || responseBody === null
         || !('detail' in responseBody)
     ) {
-        return 'Backend вернул ошибку'
+        return currentText(text).backendError
     }
 
     const detail = responseBody.detail
@@ -73,7 +89,7 @@ function getErrorMessage(
         }
     }
 
-    return 'Введённые данные не прошли проверку'
+    return currentText(text).invalidData
 }
 
 
@@ -83,6 +99,8 @@ export async function apiRequest<ResponseType>(
 ): Promise<ResponseType> {
     const headers = new Headers({
         Accept: 'application/json',
+        // Backend отвечает на языке сайта.
+        'Accept-Language': getLanguage(),
     })
 
     if (options.body !== undefined) {

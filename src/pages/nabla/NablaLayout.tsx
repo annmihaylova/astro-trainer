@@ -4,7 +4,20 @@ import {
 } from 'react-router'
 
 import { nablaSections } from '../../data/nablaSections'
+import { defineText, useText } from '../../i18n/text'
 import './nabla-page.css'
+
+
+const text = defineText({
+    ru: {
+        tabs: 'Разделы наблюдательного тура',
+        overview: 'Обзор',
+    },
+    en: {
+        tabs: 'Observational round sections',
+        overview: 'Overview',
+    },
+})
 
 
 function getTabClassName({
@@ -19,10 +32,13 @@ function getTabClassName({
 
 
 function NablaLayout() {
+    const t = useText(text)
+    const sections = useText(nablaSections)
+
     return (
         <main className="page">
             <nav
-                aria-label="Разделы наблюдательного тура"
+                aria-label={t.tabs}
                 className="section-tabs"
             >
                 <NavLink
@@ -30,10 +46,10 @@ function NablaLayout() {
                     end
                     to="/nabla"
                 >
-                    Обзор
+                    {t.overview}
                 </NavLink>
 
-                {nablaSections.map((section) => (
+                {sections.map((section) => (
                     <NavLink
                         className={getTabClassName}
                         key={section.path}

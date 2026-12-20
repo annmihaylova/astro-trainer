@@ -1,4 +1,6 @@
 import { stars as starDeck } from '../../data/stars'
+import type { Language } from '../../i18n/language'
+import { defineText, plural } from '../../i18n/text'
 import {
     projectSkyChart,
 } from './astronomy'
@@ -49,6 +51,45 @@ import type {
     CatalogStar,
     SkyChartParameters,
 } from './types'
+
+
+const text = defineText({
+    ru: {
+        onChart: 'на карте',
+        onChartMisplaced: 'на карте, но в другом месте',
+        notOnChart: 'нет на карте',
+        noCrossings: 'нет пересечений',
+        points: (count: number) => `${count} ${plural('ru', count, {
+            one: 'точка',
+            few: 'точки',
+            many: 'точек',
+        })}`,
+        misplaced: (countText: string) => `${countText}, но в другом месте`,
+        oneMisplaced: (countText: string) => `${countText}, одна не на месте`,
+        starOnChart: (designation: string) => `${designation}, на карте`,
+        otherStar: (designation: string) => (
+            `${designation}, другая звезда на карте`
+        ),
+        hours: 'ч',
+    },
+    en: {
+        onChart: 'on the chart',
+        onChartMisplaced: 'on the chart, but elsewhere',
+        notOnChart: 'not on the chart',
+        noCrossings: 'no crossings',
+        points: (count: number) => `${count} ${plural('en', count, {
+            one: 'point',
+            many: 'points',
+        })}`,
+        misplaced: (countText: string) => `${countText}, but elsewhere`,
+        oneMisplaced: (countText: string) => `${countText}, one misplaced`,
+        starOnChart: (designation: string) => `${designation}, on the chart`,
+        otherStar: (designation: string) => (
+            `${designation}, a different star on the chart`
+        ),
+        hours: 'h',
+    },
+})
 
 
 export type SkyChartMarkerEvaluationStatus = (
@@ -120,11 +161,12 @@ function taskResult(
     earnedScore: number,
     maxScore: number,
     items: readonly SkyChartTaskItemEvaluation[],
+    language: Language,
 ): SkyChartTaskEvaluationResult {
     return {
         taskId: task.id,
         kind: task.kind,
-        title: SKY_CHART_TASK_TITLES[
+        title: SKY_CHART_TASK_TITLES[language][
             task.kind
         ],
         earnedScore: roundedScore(earnedScore),
@@ -200,10 +242,10 @@ function bayerMatches(
 
 // Объект есть на карте. Если отметка стоит, но не там,
 // одного «на карте» мало: непонятно, в чём ошибка.
-function onChartText(isMarked: boolean) {
+function onChartText(isMarked: boolean, language: Language) {
     return isMarked
-        ? 'на карте, но в другом месте'
-        : 'на карте'
+        ? text[language].onChartMisplaced
+        : text[language].onChart
 }
 
 
@@ -211,25 +253,26 @@ function boundaryText(
     expectedCount: number,
     markerCount: number,
     correctCount: number,
+    language: Language,
 ) {
+    const t = text[language]
+
     if (expectedCount === 0) {
-        return 'нет пересечений'
+        return t.noCrossings
     }
 
-    const countText = expectedCount === 1
-        ? '1 точка'
-        : `${expectedCount} точки`
+    const countText = t.points(expectedCount)
 
     if (markerCount < expectedCount) {
         return countText
     }
 
     if (correctCount === 0) {
-        return `${countText}, но в другом месте`
+        return t.misplaced(countText)
     }
 
     return correctCount < expectedCount
-        ? `${countText}, одна не на месте`
+        ? t.oneMisplaced(countText)
         : countText
 }
 
@@ -257,6 +300,7 @@ function evaluateReferencePoints(
         string,
         SkyChartMarkerEvaluationStatus
     >,
+    language: Language,
 ) {
     let earned = 0
     let maximum = 0
@@ -306,7 +350,7 @@ function evaluateReferencePoints(
             items.push(itemResult(
                 pointId,
                 correct ? 'correct' : 'incorrect',
-                onChartText(marker !== undefined),
+                onChartText(marker !== undefined, language),
             ))
 
             continue
@@ -327,7 +371,7 @@ function evaluateReferencePoints(
         items.push(itemResult(
             pointId,
             correct ? 'correct' : 'incorrect',
-            'нет на карте',
+            text[language].notOnChart,
         ))
     }
 
@@ -336,6 +380,7 @@ function evaluateReferencePoints(
         earned,
         maximum,
         items,
+        language,
     )
 }
 
@@ -478,6 +523,7 @@ function evaluateBoundaryCrossings(
         string,
         SkyChartMarkerEvaluationStatus
     >,
+    language: Language,
 ) {
     let earned = 0
     let maximum = 0
@@ -534,7 +580,7 @@ function evaluateBoundaryCrossings(
                 markers.length === 0
                     ? 'correct'
                     : 'incorrect',
-                boundaryText(0, markers.length, 0),
+                boundaryText(0, markers.length, 0, language),
             ))
             continue
         }
@@ -607,6 +653,7 @@ function evaluateBoundaryCrossings(
                 expected.length,
                 markers.length,
                 groupEarned,
+                language,
             ),
         ))
     }
@@ -616,6 +663,7 @@ function evaluateBoundaryCrossings(
         earned,
         maximum,
         items,
+        language,
     )
 }
 
@@ -632,6 +680,7 @@ function evaluateStars(
         string,
         SkyChartMarkerEvaluationStatus
     >,
+    language: Language,
 ) {
     const catalogIdByDeckStarId = (
         buildDeckStarCatalogIdMap(catalog)
@@ -697,7 +746,7 @@ function evaluateStars(
             items.push(itemResult(
                 starId,
                 correct ? 'correct' : 'incorrect',
-                'нет на карте',
+                text[language].notOnChart,
             ))
 
             continue
@@ -706,7 +755,7 @@ function evaluateStars(
         maximum += 1
 
         const visibleText = (
-            `${deckStar.designation}, на карте`
+            text[language].starOnChart(deckStar.designation)
         )
 
         if (!marker) {
@@ -754,7 +803,7 @@ function evaluateStars(
             status,
             nameCorrect
                 ? visibleText
-                : `${deckStar.designation}, другая звезда на карте`,
+                : text[language].otherStar(deckStar.designation),
         ))
     }
 
@@ -775,6 +824,7 @@ function evaluateStars(
         earned,
         maximum,
         items,
+        language,
     )
 }
 
@@ -790,6 +840,7 @@ function evaluateMessier(
         string,
         SkyChartMarkerEvaluationStatus
     >,
+    language: Language,
 ) {
     let earned = 0
     let maximum = 0
@@ -833,7 +884,7 @@ function evaluateMessier(
             items.push(itemResult(
                 key,
                 correct ? 'correct' : 'incorrect',
-                'нет на карте',
+                text[language].notOnChart,
             ))
 
             continue
@@ -865,7 +916,7 @@ function evaluateMessier(
         items.push(itemResult(
             key,
             correct ? 'correct' : 'incorrect',
-            onChartText(marker !== undefined),
+            onChartText(marker !== undefined, language),
         ))
     }
 
@@ -874,6 +925,7 @@ function evaluateMessier(
         earned,
         maximum,
         items,
+        language,
     )
 }
 
@@ -888,6 +940,7 @@ function evaluateOrientation(
         { kind: 'orientation' }
     >,
     parameters: SkyChartParameters,
+    language: Language,
 ) {
     if (
         parameters.mode
@@ -898,6 +951,7 @@ function evaluateOrientation(
             0,
             0,
             [],
+            language,
         )
     }
 
@@ -950,8 +1004,8 @@ function evaluateOrientation(
             'sidereal-time',
             correct ? 'correct' : 'incorrect',
             (
-                `${parameters.siderealTimeHours.toFixed(1)} ч`
-                + ` (±${SIDEREAL_TIME_TOLERANCE_HOURS} ч)`
+                `${parameters.siderealTimeHours.toFixed(1)} ${text[language].hours}`
+                + ` (±${SIDEREAL_TIME_TOLERANCE_HOURS} ${text[language].hours})`
             ),
         ))
     }
@@ -961,6 +1015,7 @@ function evaluateOrientation(
         earned,
         maximum,
         items,
+        language,
     )
 }
 
@@ -969,6 +1024,7 @@ export function evaluateSkyChartExercise(
     session: SkyChartSessionState,
     catalog: readonly CatalogStar[],
     constellations: readonly BoundStellariumConstellation[],
+    language: Language,
 ): SkyChartExerciseEvaluationResult {
     const markerStatuses: Record<
         string,
@@ -1007,6 +1063,7 @@ export function evaluateSkyChartExercise(
                     answer,
                     chart.parameters,
                     markerStatuses,
+                    language,
                 ),
             )
             continue
@@ -1022,6 +1079,7 @@ export function evaluateSkyChartExercise(
                     answer,
                     chart.parameters,
                     markerStatuses,
+                    language,
                 ),
             )
             continue
@@ -1038,6 +1096,7 @@ export function evaluateSkyChartExercise(
                     catalog,
                     chart.parameters,
                     markerStatuses,
+                    language,
                 ),
             )
             continue
@@ -1053,6 +1112,7 @@ export function evaluateSkyChartExercise(
                     answer,
                     chart.parameters,
                     markerStatuses,
+                    language,
                 ),
             )
             continue
@@ -1096,6 +1156,7 @@ export function evaluateSkyChartExercise(
                                 : 'incorrect',
                         }),
                     ),
+                    language,
                 ),
             )
 
@@ -1111,6 +1172,7 @@ export function evaluateSkyChartExercise(
                     task,
                     answer,
                     chart.parameters,
+                    language,
                 ),
             )
         }

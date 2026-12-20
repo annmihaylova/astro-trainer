@@ -1,18 +1,32 @@
 import { Check, X } from 'lucide-react'
+import { defineText, useText } from '../../i18n/text'
 import type {
     SkyChartMarkerEvaluationStatus,
     SkyChartTaskItemEvaluation,
 } from './exerciseEvaluation'
 
 
-const STATUS_LABELS: Readonly<Record<
-    SkyChartMarkerEvaluationStatus,
-    string
->> = {
-    correct: 'Верно',
-    partial: 'Частично верно',
-    incorrect: 'Неверно',
-}
+const text = defineText<{
+    statuses: Readonly<Record<SkyChartMarkerEvaluationStatus, string>>
+    correctAnswer: string
+}>({
+    ru: {
+        statuses: {
+            correct: 'Верно',
+            partial: 'Частично верно',
+            incorrect: 'Неверно',
+        },
+        correctAnswer: 'Правильно:',
+    },
+    en: {
+        statuses: {
+            correct: 'Correct',
+            partial: 'Partly correct',
+            incorrect: 'Incorrect',
+        },
+        correctAnswer: 'Correct answer:',
+    },
+})
 
 
 // Маленькая отметка итога у строки списка: ✓, ½ или ✗.
@@ -21,11 +35,13 @@ export function TaskItemMark({
 }: {
     status: SkyChartMarkerEvaluationStatus
 }) {
+    const t = useText(text)
+
     return (
         <span
             className={`skychart-item-mark skychart-item-mark--${status}`}
-            title={STATUS_LABELS[status]}
-            aria-label={STATUS_LABELS[status]}
+            title={t.statuses[status]}
+            aria-label={t.statuses[status]}
             role="img"
         >
             {status === 'correct' ? (
@@ -46,13 +62,15 @@ export function TaskItemCorrection({
 }: {
     item: SkyChartTaskItemEvaluation | undefined
 }) {
+    const t = useText(text)
+
     if (!item?.correctText) {
         return null
     }
 
     return (
         <small className="skychart-item-correction">
-            Правильно: {item.correctText}
+            {t.correctAnswer} {item.correctText}
         </small>
     )
 }

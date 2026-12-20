@@ -1,4 +1,19 @@
 import { ApiError } from '../api/client'
+import { currentText, defineText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        serverUnavailable:
+            'Не удалось связаться с сервером. '
+            + 'Проверьте, запущен ли backend.',
+    },
+    en: {
+        serverUnavailable:
+            'Could not reach the server. '
+            + 'Check that the backend is running.',
+    },
+})
 
 
 export function getProgressErrorMessage(
@@ -8,10 +23,7 @@ export function getProgressErrorMessage(
         return error.message
     }
 
-    return (
-        'Не удалось связаться с сервером. '
-        + 'Проверьте, запущен ли backend.'
-    )
+    return currentText(text).serverUnavailable
 }
 
 

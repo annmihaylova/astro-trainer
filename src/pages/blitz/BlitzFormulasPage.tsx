@@ -4,6 +4,25 @@ import {
 
 import BlitzFormulaList from '../../components/BlitzFormulaList'
 import BlitzFormulaTrainer from '../../components/BlitzFormulaTrainer'
+import { defineText, useText } from '../../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        title: 'Формулы',
+        reference: 'Справочные данные отбора',
+        viewSwitch: 'Режим просмотра формул',
+        cards: 'Карточки',
+        list: 'Все формулы',
+    },
+    en: {
+        title: 'Formulas',
+        reference: 'Selection reference data',
+        viewSwitch: 'Formula view',
+        cards: 'Cards',
+        list: 'All formulas',
+    },
+})
 
 
 type FormulaView =
@@ -29,6 +48,7 @@ function loadView(): FormulaView {
 
 
 function BlitzFormulasPage() {
+    const t = useText(text)
     const [view, setView] =
         useState<FormulaView>(
             loadView,
@@ -55,7 +75,7 @@ function BlitzFormulasPage() {
         <section className="blitz-content-page">
             <div className="blitz-intro blitz-formulas-heading">
                 <div>
-                    <h2>Формулы</h2>
+                    <h2>{t.title}</h2>
 
                     <p className="blitz-reference-link">
                         <a
@@ -63,13 +83,13 @@ function BlitzFormulasPage() {
                             rel="noreferrer"
                             target="_blank"
                         >
-                            Справочные данные отбора
+                            {t.reference}
                         </a>
                     </p>
                 </div>
 
                 <div
-                    aria-label="Режим просмотра формул"
+                    aria-label={t.viewSwitch}
                     className="blitz-formula-view-switch"
                     role="group"
                 >
@@ -90,7 +110,7 @@ function BlitzFormulasPage() {
                         }}
                         type="button"
                     >
-                        Карточки
+                        {t.cards}
                     </button>
 
                     <button
@@ -110,7 +130,7 @@ function BlitzFormulasPage() {
                         }}
                         type="button"
                     >
-                        Все формулы
+                        {t.list}
                     </button>
                 </div>
             </div>

@@ -11,6 +11,22 @@ import type {
 import type {
     SkyChartParameters,
 } from '../features/skycharts/types'
+import type { Language } from '../i18n/language'
+import { defineText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        hemisphere: 'Полусфера',
+        field: 'Участок',
+        hours: 'ч',
+    },
+    en: {
+        hemisphere: 'Hemisphere',
+        field: 'Region',
+        hours: 'h',
+    },
+})
 
 
 // За сколько последних скайчартов считаются средние.
@@ -62,6 +78,7 @@ function averagePercent(
  */
 export function getSkyChartResultsOverview(
     results: readonly SkyChartResultRead[],
+    language: Language,
 ) {
     const recent = results.slice(
         0,
@@ -74,7 +91,7 @@ export function getSkyChartResultsOverview(
         )
 
     const taskKinds = Object.keys(
-        SKY_CHART_TASK_TITLES,
+        SKY_CHART_TASK_TITLES.ru,
     ) as SkyChartTaskKind[]
 
     return {
@@ -89,7 +106,7 @@ export function getSkyChartResultsOverview(
             (kind): SkyChartTaskAverage => ({
                 kind,
                 title:
-                    SKY_CHART_TASK_TITLES[kind],
+                    SKY_CHART_TASK_TITLES[language][kind],
                 percent: averagePercent(
                     taskScores.filter(
                         (score) =>
@@ -139,15 +156,18 @@ function formatDegrees(
  */
 export function describeSkyChart(
     parameters: SkyChartParameters,
+    language: Language,
 ): string {
+    const t = text[language]
+
     if (
         parameters.mode
         === 'visible-hemisphere'
     ) {
         return (
-            'Полусфера, '
+            `${t.hemisphere}, `
             + `φ ${formatDegrees(parameters.latitudeDeg)}°, `
-            + `s ${formatHours(parameters.siderealTimeHours)} ч`
+            + `s ${formatHours(parameters.siderealTimeHours)} ${t.hours}`
         )
     }
 
@@ -161,8 +181,8 @@ export function describeSkyChart(
         ) / 10
 
     return (
-        `Участок ${diameter}°, `
-        + `α ${formatHours(parameters.centerRaHours)} ч, `
+        `${t.field} ${diameter}°, `
+        + `α ${formatHours(parameters.centerRaHours)} ${t.hours}, `
         + 'δ '
         + (declination !== '0' && !declination.startsWith('−') ? '+' : '')
         + `${declination}°`

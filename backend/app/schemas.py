@@ -13,6 +13,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.i18n import t
+
 
 ALLOWED_LOGIN_CHARACTERS = frozenset(
     ascii_letters
@@ -34,8 +36,12 @@ def normalize_person_name(value: Any) -> Any:
 
     if any(character in value for character in "\r\n\t"):
         raise ValueError(
-            "Имя и фамилия не могут содержать табуляцию "
-            "или переносы строк",
+            t(
+                "Имя и фамилия не могут содержать табуляцию "
+                "или переносы строк",
+                "First and last name cannot "
+                "contain tabs or line breaks",
+            ),
         )
 
     normalized_value = normalize(
@@ -45,7 +51,10 @@ def normalize_person_name(value: Any) -> Any:
 
     if not normalized_value:
         raise ValueError(
-            "Имя и фамилия не могут быть пустыми",
+            t(
+                "Имя и фамилия не могут быть пустыми",
+                "First and last name cannot be empty",
+            ),
         )
 
     if (
@@ -53,8 +62,11 @@ def normalize_person_name(value: Any) -> Any:
         or not normalized_value[-1].isalpha()
     ):
         raise ValueError(
-            "Имя и фамилия должны начинаться "
-            "и заканчиваться буквой",
+            t(
+                "Имя и фамилия должны начинаться "
+                "и заканчиваться буквой",
+                "First and last name must start and end with a letter",
+            ),
         )
 
     for character in normalized_value:
@@ -68,8 +80,12 @@ def normalize_person_name(value: Any) -> Any:
             continue
 
         raise ValueError(
-            "Имя и фамилия могут содержать только буквы, "
-            "пробелы, дефисы и апострофы",
+            t(
+                "Имя и фамилия могут содержать только буквы, "
+                "пробелы, дефисы и апострофы",
+                "First and last name can contain only "
+                "letters, spaces, hyphens and apostrophes",
+            ),
         )
 
     return normalized_value
@@ -79,9 +95,13 @@ def validate_login_value(value: str) -> str:
     for character in value:
         if character not in ALLOWED_LOGIN_CHARACTERS:
             raise ValueError(
-                "Логин может содержать только латинские "
-                "буквы, цифры и специальные знаки "
-                "без пробелов",
+                t(
+                    "Логин может содержать только латинские "
+                    "буквы, цифры и специальные знаки "
+                    "без пробелов",
+                    "Login can contain only Latin letters, digits "
+                    "and special characters, with no spaces",
+                ),
             )
 
     return value
@@ -155,7 +175,10 @@ class UserRegistration(BaseModel):
     def validate_password_repeat(self) -> Self:
         if self.password != self.password_repeat:
             raise ValueError(
-                "Пароли не совпадают",
+                t(
+                    "Пароли не совпадают",
+                    "Passwords do not match",
+                ),
             )
 
         return self
@@ -247,7 +270,10 @@ class PasswordResetConfirm(BaseModel):
     def validate_password_repeat(self) -> Self:
         if self.password != self.password_repeat:
             raise ValueError(
-                "Пароли не совпадают",
+                t(
+                    "Пароли не совпадают",
+                    "Passwords do not match",
+                ),
             )
 
         return self
@@ -271,16 +297,22 @@ def validate_messier_item_id(
 ) -> str:
     if not value.startswith("m"):
         raise ValueError(
-            "Идентификатор объекта должен "
-            "начинаться с буквы m",
+            t(
+                "Идентификатор объекта должен "
+                "начинаться с буквы m",
+                "Object ID must start with the letter m",
+            ),
         )
 
     number_text = value[1:]
 
     if not number_text.isdigit():
         raise ValueError(
-            "После буквы m должен находиться "
-            "номер объекта",
+            t(
+                "После буквы m должен находиться "
+                "номер объекта",
+                "The letter m must be followed by the object number",
+            ),
         )
 
     object_number = int(number_text)
@@ -291,16 +323,22 @@ def validate_messier_item_id(
         <= MESSIER_OBJECTS_COUNT
     ):
         raise ValueError(
-            "Номер объекта Мессье должен "
-            "находиться от 1 до 110",
+            t(
+                "Номер объекта Мессье должен "
+                "находиться от 1 до 110",
+                "Messier object number must be between 1 and 110",
+            ),
         )
 
     expected_value = f"m{object_number}"
 
     if value != expected_value:
         raise ValueError(
-            "Идентификатор должен иметь вид "
-            "m1, m42 или m110",
+            t(
+                "Идентификатор должен иметь вид "
+                "m1, m42 или m110",
+                "ID must look like m1, m42 or m110",
+            ),
         )
 
     return value
@@ -355,8 +393,11 @@ class MessierProgressItem(BaseModel):
 
         if self.learned != expected_learned:
             raise ValueError(
-                "learned должен быть true только "
-                "при streak, равном 16",
+                t(
+                    "learned должен быть true только "
+                    "при streak, равном 16",
+                    "learned must be true only when streak equals 16",
+                ),
             )
 
         if (
@@ -364,8 +405,12 @@ class MessierProgressItem(BaseModel):
             < self.streak
         ):
             raise ValueError(
-                "Количество правильных ответов "
-                "не может быть меньше streak",
+                t(
+                    "Количество правильных ответов "
+                    "не может быть меньше streak",
+                    "The number of correct answers "
+                    "cannot be less than streak",
+                ),
             )
 
         return self
@@ -398,8 +443,11 @@ class MessierProgressWrite(BaseModel):
             != len(set(progress_item_ids))
         ):
             raise ValueError(
-                "Один объект не может дважды "
-                "присутствовать в прогрессе",
+                t(
+                    "Один объект не может дважды "
+                    "присутствовать в прогрессе",
+                    "An object cannot appear twice in the progress",
+                ),
             )
 
         for item_id in self.queue:
@@ -412,8 +460,11 @@ class MessierProgressWrite(BaseModel):
             != len(set(self.queue))
         ):
             raise ValueError(
-                "Один объект не может дважды "
-                "присутствовать в очереди",
+                t(
+                    "Один объект не может дважды "
+                    "присутствовать в очереди",
+                    "An object cannot appear twice in the queue",
+                ),
             )
 
         learned_item_ids = {
@@ -429,8 +480,11 @@ class MessierProgressWrite(BaseModel):
 
         if learned_objects_in_queue:
             raise ValueError(
-                "Выученные объекты не должны "
-                "находиться в очереди",
+                t(
+                    "Выученные объекты не должны "
+                    "находиться в очереди",
+                    "Learned objects must not be in the queue",
+                ),
             )
 
         return self
@@ -460,8 +514,11 @@ def validate_star_item_id(
 ) -> str:
     if not value.startswith("star-"):
         raise ValueError(
-            "Идентификатор звезды должен "
-            "начинаться с star-",
+            t(
+                "Идентификатор звезды должен "
+                "начинаться с star-",
+                "Star ID must start with star-",
+            ),
         )
 
     number_text = value.removeprefix(
@@ -470,8 +527,11 @@ def validate_star_item_id(
 
     if not number_text.isdigit():
         raise ValueError(
-            "После star- должен находиться "
-            "числовой идентификатор",
+            t(
+                "После star- должен находиться "
+                "числовой идентификатор",
+                "star- must be followed by a numeric ID",
+            ),
         )
 
     return value
@@ -526,8 +586,11 @@ class StarsProgressItem(BaseModel):
 
         if self.learned != expected_learned:
             raise ValueError(
-                "learned должен быть true только "
-                "при streak, равном 16",
+                t(
+                    "learned должен быть true только "
+                    "при streak, равном 16",
+                    "learned must be true only when streak equals 16",
+                ),
             )
 
         if (
@@ -535,8 +598,12 @@ class StarsProgressItem(BaseModel):
             < self.streak
         ):
             raise ValueError(
-                "Количество правильных ответов "
-                "не может быть меньше streak",
+                t(
+                    "Количество правильных ответов "
+                    "не может быть меньше streak",
+                    "The number of correct answers "
+                    "cannot be less than streak",
+                ),
             )
 
         return self
@@ -569,8 +636,11 @@ class StarsProgressWrite(BaseModel):
             != len(set(progress_item_ids))
         ):
             raise ValueError(
-                "Одна звезда не может дважды "
-                "присутствовать в прогрессе",
+                t(
+                    "Одна звезда не может дважды "
+                    "присутствовать в прогрессе",
+                    "A star cannot appear twice in the progress",
+                ),
             )
 
         for item_id in self.queue:
@@ -583,8 +653,11 @@ class StarsProgressWrite(BaseModel):
             != len(set(self.queue))
         ):
             raise ValueError(
-                "Одна звезда не может дважды "
-                "присутствовать в очереди",
+                t(
+                    "Одна звезда не может дважды "
+                    "присутствовать в очереди",
+                    "A star cannot appear twice in the queue",
+                ),
             )
 
         learned_item_ids = {
@@ -597,8 +670,11 @@ class StarsProgressWrite(BaseModel):
             self.queue,
         ):
             raise ValueError(
-                "Выученные звёзды не должны "
-                "находиться в очереди",
+                t(
+                    "Выученные звёзды не должны "
+                    "находиться в очереди",
+                    "Learned stars must not be in the queue",
+                ),
             )
 
         return self
@@ -634,8 +710,11 @@ class StarsProgressResetRequest(BaseModel):
 
         if len(values) != len(set(values)):
             raise ValueError(
-                "Одна звезда не может дважды "
-                "присутствовать в списке сброса",
+                t(
+                    "Одна звезда не может дважды "
+                    "присутствовать в списке сброса",
+                    "A star cannot appear twice in the reset list",
+                ),
             )
 
         return values
@@ -663,8 +742,11 @@ def validate_blitz_item_id(
         value,
     ) is None:
         raise ValueError(
-            "Некорректный идентификатор "
-            "карточки блица",
+            t(
+                "Некорректный идентификатор "
+                "карточки блица",
+                "Invalid blitz card ID",
+            ),
         )
 
     return value
@@ -714,8 +796,11 @@ class BlitzProgressItem(BaseModel):
 
         if self.learned != expected_learned:
             raise ValueError(
-                "learned должен быть true только "
-                "при streak, равном 8",
+                t(
+                    "learned должен быть true только "
+                    "при streak, равном 8",
+                    "learned must be true only when streak equals 8",
+                ),
             )
 
         # Быстрый старт засчитывает первый
@@ -727,8 +812,11 @@ class BlitzProgressItem(BaseModel):
             < self.streak
         ):
             raise ValueError(
-                "Слишком мало правильных ответов "
-                "для такой серии",
+                t(
+                    "Слишком мало правильных ответов "
+                    "для такой серии",
+                    "Too few correct answers for this streak",
+                ),
             )
 
         return self
@@ -761,8 +849,11 @@ class BlitzProgressWrite(BaseModel):
             != len(set(progress_item_ids))
         ):
             raise ValueError(
-                "Одна карточка не может дважды "
-                "присутствовать в прогрессе",
+                t(
+                    "Одна карточка не может дважды "
+                    "присутствовать в прогрессе",
+                    "A card cannot appear twice in the progress",
+                ),
             )
 
         for item_id in self.queue:
@@ -775,8 +866,11 @@ class BlitzProgressWrite(BaseModel):
             != len(set(self.queue))
         ):
             raise ValueError(
-                "Одна карточка не может дважды "
-                "присутствовать в очереди",
+                t(
+                    "Одна карточка не может дважды "
+                    "присутствовать в очереди",
+                    "A card cannot appear twice in the queue",
+                ),
             )
 
         learned_item_ids = {
@@ -789,8 +883,11 @@ class BlitzProgressWrite(BaseModel):
             self.queue,
         ):
             raise ValueError(
-                "Выученные карточки не должны "
-                "находиться в очереди",
+                t(
+                    "Выученные карточки не должны "
+                    "находиться в очереди",
+                    "Learned cards must not be in the queue",
+                ),
             )
 
         return self
@@ -917,8 +1014,11 @@ class SkyChartTaskScore(SkyChartModel):
     ) -> Self:
         if self.earned > self.max:
             raise ValueError(
-                "Баллов за задание не может быть "
-                "больше максимума",
+                t(
+                    "Баллов за задание не может быть "
+                    "больше максимума",
+                    "The task score cannot exceed the maximum",
+                ),
             )
 
         return self
@@ -971,14 +1071,20 @@ class SkyChartResultWrite(SkyChartModel):
 
         if len(kinds) != len(set(kinds)):
             raise ValueError(
-                "Одно задание не может дважды "
-                "присутствовать в результате",
+                t(
+                    "Одно задание не может дважды "
+                    "присутствовать в результате",
+                    "A task cannot appear twice in the result",
+                ),
             )
 
         if self.earned_score > self.max_score:
             raise ValueError(
-                "Баллов не может быть больше "
-                "максимума",
+                t(
+                    "Баллов не может быть больше "
+                    "максимума",
+                    "The score cannot exceed the maximum",
+                ),
             )
 
         earned_difference = abs(
@@ -1002,8 +1108,11 @@ class SkyChartResultWrite(SkyChartModel):
             > SKY_CHART_SCORE_TOLERANCE
         ):
             raise ValueError(
-                "Итог не совпадает с суммой "
-                "баллов за задания",
+                t(
+                    "Итог не совпадает с суммой "
+                    "баллов за задания",
+                    "The total does not match the sum of the task scores",
+                ),
             )
 
         return self

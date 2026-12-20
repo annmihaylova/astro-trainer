@@ -6,7 +6,22 @@ import {
 } from 'react'
 
 import { getAccessToken } from '../auth/tokenStorage'
+import { currentText, defineText } from '../i18n/text'
 import { getProgressErrorMessage } from '../progress/progressSync'
+
+
+const text = defineText({
+    ru: {
+        sessionEnded:
+            'Не удалось сохранить: '
+            + 'сессия завершена.',
+    },
+    en: {
+        sessionEnded:
+            'Could not save: '
+            + 'your session has ended.',
+    },
+})
 
 
 /*
@@ -68,8 +83,7 @@ export function useProgressSaveQueue() {
             window.queueMicrotask(() => {
                 if (isMountedRef.current) {
                     setSaveError(
-                        'Не удалось сохранить: '
-                        + 'сессия завершена.',
+                        currentText(text).sessionEnded,
                     )
                 }
             })

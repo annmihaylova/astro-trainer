@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
 import ScrollToTop from './components/ScrollToTop'
+import { prepareLanguage } from './i18n/language'
 import './index.css'
 
 
@@ -18,7 +19,10 @@ if (!rootElement) {
 }
 
 
-createRoot(rootElement).render(
+const root = createRoot(rootElement)
+
+
+void prepareLanguage().then(() => root.render(
     <StrictMode>
         <BrowserRouter>
             <AuthProvider>
@@ -27,4 +31,4 @@ createRoot(rootElement).render(
             </AuthProvider>
         </BrowserRouter>
     </StrictMode>,
-)
+))

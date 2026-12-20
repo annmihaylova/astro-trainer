@@ -15,7 +15,43 @@ import type {
 } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
+import {
+    currentText,
+    defineText,
+    useText,
+} from '../../i18n/text'
+import AuthLanguageSwitch from './AuthLanguageSwitch'
 import './AuthPage.css'
+
+
+const text = defineText({
+    ru: {
+        checkingLink: 'Проверяем ссылку подтверждения...',
+        noToken: 'В ссылке отсутствует токен подтверждения.',
+        serverUnavailable: 'Не удалось связаться с сервером.',
+        title: 'Подтверждение почты',
+        lead:
+            'Проверяем одноразовую '
+            + 'ссылку подтверждения.',
+        toProfile: 'Перейти в профиль',
+        signIn: 'Войти в аккаунт',
+        backToProfile: 'Вернуться в профиль',
+        toSignIn: 'Перейти ко входу',
+    },
+    en: {
+        checkingLink: 'Checking the confirmation link...',
+        noToken: 'The link has no confirmation token.',
+        serverUnavailable: 'Could not reach the server.',
+        title: 'Email confirmation',
+        lead:
+            'Checking your one-time '
+            + 'confirmation link.',
+        toProfile: 'Go to profile',
+        signIn: 'Sign in',
+        backToProfile: 'Back to profile',
+        toSignIn: 'Go to sign in',
+    },
+})
 
 
 type VerificationState =
@@ -69,6 +105,8 @@ function VerifyEmailPage() {
         refreshUser,
     } = useAuth()
 
+    const t = useText(text)
+
     const [
         checkedState,
         setVerificationState,
@@ -77,15 +115,16 @@ function VerifyEmailPage() {
     )
 
     const [checkedMessage, setMessage] =
-        useState(
-            'Проверяем ссылку подтверждения...',
-        )
+        useState('')
 
 
     const token =
         searchParams.get('token')
 
     /*
+     * Пустое сообщение — проверка ещё идёт,
+     * текст берётся на текущем языке.
+     *
      * Ссылку без токена проверять не нужно:
      * ошибка известна сразу при рендере.
      */
@@ -96,8 +135,8 @@ function VerifyEmailPage() {
 
     const message =
         token
-            ? checkedMessage
-            : 'В ссылке отсутствует токен подтверждения.'
+            ? checkedMessage || t.checkingLink
+            : t.noToken
 
 
     useEffect(() => {
@@ -162,7 +201,7 @@ function VerifyEmailPage() {
                     )
                 } else {
                     setMessage(
-                        'Не удалось связаться с сервером.',
+                        currentText(text).serverUnavailable,
                     )
                 }
             }
@@ -180,18 +219,19 @@ function VerifyEmailPage() {
     return (
         <main className="auth-page">
             <section className="auth-card">
+                <AuthLanguageSwitch />
+
                 <header className="auth-heading">
                     <p className="auth-kicker">
                         Astro Trainer
                     </p>
 
                     <h1>
-                        Подтверждение почты
+                        {t.title}
                     </h1>
 
                     <p>
-                        Проверяем одноразовую
-                        ссылку подтверждения.
+                        {t.lead}
                     </p>
                 </header>
 
@@ -234,8 +274,8 @@ function VerifyEmailPage() {
                             }
                         >
                             {user
-                                ? 'Перейти в профиль'
-                                : 'Войти в аккаунт'}
+                                ? t.toProfile
+                                : t.signIn}
                         </Link>
                     ) : null}
 
@@ -251,8 +291,8 @@ function VerifyEmailPage() {
                             }
                         >
                             {user
-                                ? 'Вернуться в профиль'
-                                : 'Перейти ко входу'}
+                                ? t.backToProfile
+                                : t.toSignIn}
                         </Link>
                     ) : null}
                 </div>

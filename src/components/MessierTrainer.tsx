@@ -21,6 +21,11 @@ import type { MessierObject } from '../data/messierObjects'
 import { useFlashcardControls } from '../hooks/useFlashcardControls'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import { useTouchLayout } from '../hooks/useTouchLayout'
+import {
+    currentText,
+    defineText,
+    useText,
+} from '../i18n/text'
 import { getMessierProgressKey } from '../progress/messierProgress'
 import {
     createRequestDeduper,
@@ -69,6 +74,116 @@ const QUEUE_STORAGE_KEY =
 
 const LEGACY_STORAGE_KEY =
     'astro-trainer:messier-progress:v3'
+
+
+const text = defineText({
+    ru: {
+        accountUnknown: 'Не удалось определить аккаунт.',
+        signInRequired: 'Необходимо войти в аккаунт.',
+        resetConfirm: 'Сбросить весь прогресс по объектам Мессье?',
+        syncKicker: 'Синхронизация',
+        loadingTitle: 'Загружаем прогресс',
+        loadingBody: 'Получаем карточки и очередь из вашего аккаунта.',
+        syncError: 'Ошибка синхронизации',
+        loadFailed: 'Не удалось загрузить прогресс',
+        retry: 'Попробовать снова',
+        deckDone: 'Колода завершена',
+        allLearnedTitle: 'Все объекты выучены',
+        allLearnedBody: (count: number, streak: number) =>
+            `У каждого из ${count} объектов набрана серия`
+            + ` из ${streak} правильных ответов подряд`
+            + ' с чередованием двух направлений.',
+        startOver: 'Начать заново',
+        inQueue: 'Объектов в очереди',
+        learnedObjects: 'Выучено объектов',
+        objectStreak: 'Серия объекта',
+        shuffle: 'Перемешать',
+        resetProgress: 'Сбросить прогресс',
+        trainingNote: (streak: number) =>
+            'Направления чередуются автоматически.'
+            + ` Объект считается выученным после серии из ${streak}`
+            + ' правильных ответов подряд.',
+        saveError: 'Ошибка сохранения:',
+        promptName: 'Название → объект и положение',
+        promptPosition: 'Положение на карте → название',
+        nameHint:
+            'Вспомните внешний вид объекта и его положение'
+            + ' на карте неба.',
+        whichObject: 'Какой это объект Мессье?',
+        positionPromptAlt: 'Положение объекта Мессье на карте неба',
+        noPositionMapHint: 'Карта положения отсутствует.',
+        showAnswer: 'Показать ответ',
+        answer: 'Ответ',
+        objectImageCaption: 'Изображение объекта',
+        objectAlt: (title: string) => `Объект ${title}`,
+        noPhoto: 'Фотография отсутствует',
+        positionCaption: 'Положение на карте неба',
+        positionAlt: (title: string) =>
+            `Положение ${title} на карте неба`,
+        noPositionMap: 'Карта положения отсутствует',
+        constellation: 'Созвездие',
+        rightAscension: 'Прямое восхождение',
+        declination: 'Склонение',
+        dontKnow: 'Не знаю',
+        dontKnowHint: 'Серия обнулится',
+        know: 'Знаю',
+        knowHint: (streak: number, required: number) =>
+            `Серия станет ${streak}/${required}`,
+    },
+    en: {
+        accountUnknown: 'Could not identify your account.',
+        signInRequired: 'You need to sign in.',
+        resetConfirm: 'Reset all your progress on Messier objects?',
+        syncKicker: 'Syncing',
+        loadingTitle: 'Loading your progress',
+        loadingBody: 'Fetching your cards and queue from your account.',
+        syncError: 'Sync error',
+        loadFailed: 'Could not load your progress',
+        retry: 'Try again',
+        deckDone: 'Deck complete',
+        allLearnedTitle: 'You have learned every object',
+        allLearnedBody: (count: number, streak: number) =>
+            `Each of the ${count} objects has a streak`
+            + ` of ${streak} correct answers in a row`
+            + ' across both alternating directions.',
+        startOver: 'Start over',
+        inQueue: 'Objects in queue',
+        learnedObjects: 'Objects learned',
+        objectStreak: 'Object streak',
+        shuffle: 'Shuffle',
+        resetProgress: 'Reset progress',
+        trainingNote: (streak: number) =>
+            'Directions alternate automatically.'
+            + ` An object counts as learned after ${streak}`
+            + ' correct answers in a row.',
+        saveError: 'Could not save progress:',
+        promptName: 'Name → object and position',
+        promptPosition: 'Position on the map → name',
+        nameHint:
+            'Recall what the object looks like and where it is'
+            + ' on the sky map.',
+        whichObject: 'Which Messier object is this?',
+        positionPromptAlt: 'Position of the Messier object on the sky map',
+        noPositionMapHint: 'No position map for this object.',
+        showAnswer: 'Show answer',
+        answer: 'Answer',
+        objectImageCaption: 'Object image',
+        objectAlt: (title: string) => `Image of ${title}`,
+        noPhoto: 'No photo available',
+        positionCaption: 'Position on the sky map',
+        positionAlt: (title: string) =>
+            `Position of ${title} on the sky map`,
+        noPositionMap: 'No position map available',
+        constellation: 'Constellation',
+        rightAscension: 'Right ascension',
+        declination: 'Declination',
+        dontKnow: 'I don\'t know',
+        dontKnowHint: 'The streak resets',
+        know: 'I know',
+        knowHint: (streak: number, required: number) =>
+            `The streak becomes ${streak}/${required}`,
+    },
+})
 
 
 const objectsByNumber = new Map(
@@ -375,6 +490,7 @@ function MessierTrainer() {
     const isTouchLayout =
         useTouchLayout()
 
+    const t = useText(text)
 
     const [progress, setProgress] =
         useState<ProgressMap>({})
@@ -444,7 +560,7 @@ function MessierTrainer() {
         async function loadAccountProgress() {
             if (userId === null) {
                 finishLoading(
-                    'Не удалось определить аккаунт.',
+                    currentText(text).accountUnknown,
                 )
 
                 return
@@ -455,7 +571,7 @@ function MessierTrainer() {
 
             if (!token) {
                 finishLoading(
-                    'Необходимо войти в аккаунт.',
+                    currentText(text).signInRequired,
                 )
 
                 return
@@ -692,7 +808,7 @@ function MessierTrainer() {
     async function resetProgress() {
         const shouldReset =
             window.confirm(
-                'Сбросить весь прогресс по объектам Мессье?',
+                t.resetConfirm,
             )
 
         if (!shouldReset) {
@@ -704,7 +820,7 @@ function MessierTrainer() {
 
         if (!token) {
             setSaveError(
-                'Необходимо войти в аккаунт.',
+                t.signInRequired,
             )
 
             return
@@ -761,16 +877,15 @@ function MessierTrainer() {
         return (
             <section className="messier-complete">
                 <p className="messier-card-kicker">
-                    Синхронизация
+                    {t.syncKicker}
                 </p>
 
                 <h3>
-                    Загружаем прогресс
+                    {t.loadingTitle}
                 </h3>
 
                 <p>
-                    Получаем карточки и очередь
-                    из вашего аккаунта.
+                    {t.loadingBody}
                 </p>
             </section>
         )
@@ -781,11 +896,11 @@ function MessierTrainer() {
         return (
             <section className="messier-complete">
                 <p className="messier-card-kicker">
-                    Ошибка синхронизации
+                    {t.syncError}
                 </p>
 
                 <h3>
-                    Не удалось загрузить прогресс
+                    {t.loadFailed}
                 </h3>
 
                 <p>
@@ -803,7 +918,7 @@ function MessierTrainer() {
                     }}
                     type="button"
                 >
-                    Попробовать снова
+                    {t.retry}
                 </button>
             </section>
         )
@@ -818,21 +933,18 @@ function MessierTrainer() {
         return (
             <section className="messier-complete">
                 <p className="messier-card-kicker">
-                    Колода завершена
+                    {t.deckDone}
                 </p>
 
                 <h3>
-                    Все объекты выучены
+                    {t.allLearnedTitle}
                 </h3>
 
                 <p>
-                    У каждого из{' '}
-                    {messierObjects.length}{' '}
-                    объектов набрана серия
-                    из {REQUIRED_STREAK}{' '}
-                    правильных ответов подряд
-                    с чередованием двух
-                    направлений.
+                    {t.allLearnedBody(
+                        messierObjects.length,
+                        REQUIRED_STREAK,
+                    )}
                 </p>
 
                 <button
@@ -844,7 +956,7 @@ function MessierTrainer() {
                     onClick={resetProgress}
                     type="button"
                 >
-                    Начать заново
+                    {t.startOver}
                 </button>
             </section>
         )
@@ -871,7 +983,7 @@ function MessierTrainer() {
             <div className="messier-toolbar">
                 <div className="messier-stat">
                     <span>
-                        Объектов в очереди
+                        {t.inQueue}
                     </span>
 
                     <strong>
@@ -882,7 +994,7 @@ function MessierTrainer() {
 
                 <div className="messier-stat">
                     <span>
-                        Выучено объектов
+                        {t.learnedObjects}
                     </span>
 
                     <strong>
@@ -894,7 +1006,7 @@ function MessierTrainer() {
 
                 <div className="messier-stat">
                     <span>
-                        Серия объекта
+                        {t.objectStreak}
                     </span>
 
                     <strong>
@@ -912,7 +1024,7 @@ function MessierTrainer() {
                         }
                         type="button"
                     >
-                        Перемешать
+                        {t.shuffle}
                     </button>
 
                     <button
@@ -922,23 +1034,19 @@ function MessierTrainer() {
                         }
                         type="button"
                     >
-                        Сбросить прогресс
+                        {t.resetProgress}
                     </button>
                 </div>
             </div>
 
 
             <p className="messier-training-note">
-                Направления чередуются
-                автоматически. Объект считается
-                выученным после серии из{' '}
-                {REQUIRED_STREAK} правильных
-                ответов подряд.
+                {t.trainingNote(REQUIRED_STREAK)}
             </p>
 
             {saveError ? (
                 <p className="messier-training-note messier-training-note--error">
-                    Ошибка сохранения: {saveError}
+                    {t.saveError} {saveError}
                 </p>
             ) : null}
 
@@ -953,12 +1061,8 @@ function MessierTrainer() {
                         <p className="messier-card-kicker">
                             {currentPromptKind
                                 === 'name'
-                                ? (
-                                    'Название → объект и положение'
-                                )
-                                : (
-                                    'Положение на карте → название'
-                                )}
+                                ? t.promptName
+                                : t.promptPosition}
                         </p>
 
 
@@ -970,24 +1074,18 @@ function MessierTrainer() {
                                 </h3>
 
                                 <p className="messier-question-hint">
-                                    Вспомните внешний вид
-                                    объекта и его положение
-                                    на карте неба.
+                                    {t.nameHint}
                                 </p>
                             </>
                         ) : (
                             <>
                                 <p className="messier-question-title">
-                                    Какой это объект
-                                    Мессье?
+                                    {t.whichObject}
                                 </p>
 
                                 {positionImageUrl ? (
                                     <img
-                                        alt="
-                                            Положение объекта
-                                            Мессье на карте неба
-                                        "
+                                        alt={t.positionPromptAlt}
                                         className="
                                             messier-position-prompt
                                         "
@@ -998,8 +1096,7 @@ function MessierTrainer() {
                                     />
                                 ) : (
                                     <p className="messier-question-hint">
-                                        Карта положения
-                                        отсутствует.
+                                        {t.noPositionMapHint}
                                     </p>
                                 )}
                             </>
@@ -1016,7 +1113,7 @@ function MessierTrainer() {
                             onClick={controls.reveal}
                             type="button"
                         >
-                            Показать ответ
+                            {t.showAnswer}
                         </button>
                     </div>
                 ) : (
@@ -1024,7 +1121,7 @@ function MessierTrainer() {
                         <header className="messier-answer-header">
                             <div>
                                 <p className="messier-card-kicker">
-                                    Ответ
+                                    {t.answer}
                                 </p>
 
                                 <h3>
@@ -1038,13 +1135,13 @@ function MessierTrainer() {
                             <div className="messier-visuals">
                                 <figure className="messier-image-panel">
                                     <figcaption>
-                                        Изображение объекта
+                                        {t.objectImageCaption}
                                     </figcaption>
 
                                     {objectImageUrl ? (
                                         <img
                                             alt={
-                                                `Объект ${currentObject.title}`
+                                                t.objectAlt(currentObject.title)
                                             }
                                             decoding="async"
                                             src={
@@ -1053,8 +1150,7 @@ function MessierTrainer() {
                                         />
                                     ) : (
                                         <div className="messier-missing-image">
-                                            Фотография
-                                            отсутствует
+                                            {t.noPhoto}
                                         </div>
                                     )}
                                 </figure>
@@ -1062,14 +1158,13 @@ function MessierTrainer() {
 
                                 <figure className="messier-image-panel">
                                     <figcaption>
-                                        Положение на карте
-                                        неба
+                                        {t.positionCaption}
                                     </figcaption>
 
                                     {positionImageUrl ? (
                                         <img
                                             alt={
-                                                `Положение ${currentObject.title} на карте неба`
+                                                t.positionAlt(currentObject.title)
                                             }
                                             decoding="async"
                                             src={
@@ -1078,8 +1173,7 @@ function MessierTrainer() {
                                         />
                                     ) : (
                                         <div className="messier-missing-image">
-                                            Карта положения
-                                            отсутствует
+                                            {t.noPositionMap}
                                         </div>
                                     )}
                                 </figure>
@@ -1089,7 +1183,7 @@ function MessierTrainer() {
                             <dl className="messier-details">
                                 <div>
                                     <dt>
-                                        Созвездие
+                                        {t.constellation}
                                     </dt>
 
                                     <dd>
@@ -1102,7 +1196,7 @@ function MessierTrainer() {
 
                                 <div>
                                     <dt>
-                                        Прямое восхождение
+                                        {t.rightAscension}
                                     </dt>
 
                                     <dd>
@@ -1115,7 +1209,7 @@ function MessierTrainer() {
 
                                 <div>
                                     <dt>
-                                        Склонение
+                                        {t.declination}
                                     </dt>
 
                                     <dd>
@@ -1144,10 +1238,10 @@ function MessierTrainer() {
                                 }
                                 type="button"
                             >
-                                Не знаю
+                                {t.dontKnow}
 
                                 <span>
-                                    Серия обнулится
+                                    {t.dontKnowHint}
                                 </span>
                             </button>
 
@@ -1166,26 +1260,22 @@ function MessierTrainer() {
                                 }
                                 type="button"
                             >
-                                Знаю
+                                {t.know}
 
                                 <span>
-                                    Серия станет{' '}
-                                    {getNextStreak(
-                                        currentProgress
-                                            .streak,
+                                    {t.knowHint(
+                                        getNextStreak(
+                                            currentProgress
+                                                .streak,
+                                        ),
+                                        REQUIRED_STREAK,
                                     )}
-                                    /{REQUIRED_STREAK}
                                 </span>
                             </button>
                         </div>
                     </div>
                 )}
             </article>
-
-
-            <p className="messier-source-note">
-                Карточки сделаны Сашей лапочкой
-            </p>
         </section>
     )
 }

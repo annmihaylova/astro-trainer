@@ -24,6 +24,17 @@ import {
     setAccessToken,
 } from './tokenStorage'
 import { AuthContext } from './useAuth'
+import { currentText, defineText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        signInRequired: 'Необходимо войти в аккаунт',
+    },
+    en: {
+        signInRequired: 'Please sign in to your account',
+    },
+})
 
 
 type AuthProviderProps = {
@@ -115,7 +126,7 @@ export function AuthProvider({
 
                 if (!token) {
                     throw new Error(
-                        'Необходимо войти в аккаунт',
+                        currentText(text).signInRequired,
                     )
                 }
 

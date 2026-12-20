@@ -8,6 +8,19 @@ import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { nablaSections } from '../../data/nablaSections'
+import { defineText, useText } from '../../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        title: 'Выберите режим подготовки',
+        open: 'Открыть',
+    },
+    en: {
+        title: 'Choose what to practice',
+        open: 'Open',
+    },
+})
 
 
 const moduleIcons: Record<string, LucideIcon> = {
@@ -19,14 +32,17 @@ const moduleIcons: Record<string, LucideIcon> = {
 
 
 function NablaOverviewPage() {
+    const t = useText(text)
+    const sections = useText(nablaSections)
+
     return (
         <section className="nabla-overview">
             <div className="nabla-intro">
-                <h2>Выберите режим подготовки</h2>
+                <h2>{t.title}</h2>
             </div>
 
             <div className="nabla-grid">
-                {nablaSections.map((section) => (
+                {sections.map((section) => (
                     <Link
                         className="nabla-module-card"
                         key={section.path}
@@ -44,7 +60,7 @@ function NablaOverviewPage() {
                         <p>{section.description}</p>
 
                         <span className="nabla-module-arrow">
-                            Открыть
+                            {t.open}
                         </span>
                     </Link>
                 ))}

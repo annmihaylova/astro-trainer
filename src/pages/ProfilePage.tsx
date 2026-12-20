@@ -38,7 +38,82 @@ import {
 import {
     getStarsProgressOverviews,
 } from '../progress/starsProgress'
+import { useLanguage } from '../i18n/language'
+import {
+    currentText,
+    defineText,
+    LOCALES,
+    useText,
+} from '../i18n/text'
 import './ProfilePage.css'
+
+
+const text = defineText({
+    ru: {
+        loadFailed:
+            'Не удалось загрузить прогресс '
+            + 'с сервера.',
+        signInRequired:
+            'Необходимо войти '
+            + 'в аккаунт.',
+        checkInbox:
+            '. Проверьте почту, '
+            + 'в том числе папку «Спам».',
+        linkFailed:
+            'Не удалось создать '
+            + 'ссылку подтверждения.',
+        kicker: 'Личный кабинет',
+        login: 'Логин',
+        email: 'Электронная почта',
+        emailConfirmation: 'Подтверждение почты',
+        verified: 'Подтверждена',
+        notVerified: 'Пока не подтверждена',
+        sendingLink: 'Создаём ссылку...',
+        resendLink: 'Отправить ссылку ещё раз',
+        registrationDate: 'Дата регистрации',
+        progress: 'Прогресс',
+        loadingProgress: 'Загружаем прогресс с сервера…',
+        retry: 'Попробовать снова',
+        messier: 'Объекты Мессье',
+        mainStars: 'Основные звёзды',
+        allStars: 'Вся колода звёзд',
+        totalStars: 'Всего звёзд',
+        blitz: 'Формулы блица',
+        totalCards: 'Всего карточек',
+    },
+    en: {
+        loadFailed:
+            'Could not load progress '
+            + 'from the server.',
+        signInRequired:
+            'Please sign in '
+            + 'to your account.',
+        checkInbox:
+            '. Check your inbox, '
+            + 'including the spam folder.',
+        linkFailed:
+            'Could not create '
+            + 'a confirmation link.',
+        kicker: 'Profile',
+        login: 'Username',
+        email: 'Email',
+        emailConfirmation: 'Email confirmation',
+        verified: 'Confirmed',
+        notVerified: 'Not confirmed yet',
+        sendingLink: 'Creating link...',
+        resendLink: 'Send the link again',
+        registrationDate: 'Registered on',
+        progress: 'Progress',
+        loadingProgress: 'Loading progress from the server…',
+        retry: 'Try again',
+        messier: 'Messier objects',
+        mainStars: 'Main stars',
+        allStars: 'Full star deck',
+        totalStars: 'Total stars',
+        blitz: 'Blitz formulas',
+        totalCards: 'Total cards',
+    },
+})
 
 
 function getProgressErrorMessage(
@@ -48,10 +123,7 @@ function getProgressErrorMessage(
         return error.message
     }
 
-    return (
-        'Не удалось загрузить прогресс '
-        + 'с сервера.'
-    )
+    return currentText(text).loadFailed
 }
 
 
@@ -60,6 +132,9 @@ function ProfilePage() {
         user,
         requestVerificationEmail,
     } = useAuth()
+
+    const language = useLanguage()
+    const t = useText(text)
 
     const [
         messierItems,
@@ -151,8 +226,7 @@ function ProfilePage() {
             if (!token) {
                 if (isActive) {
                     setProgressError(
-                        'Необходимо войти '
-                        + 'в аккаунт.',
+                        currentText(text).signInRequired,
                     )
 
                     setIsProgressLoading(
@@ -238,7 +312,7 @@ function ProfilePage() {
 
     const registrationDate =
         new Intl.DateTimeFormat(
-            'ru-RU',
+            LOCALES[language],
             {
                 day: 'numeric',
                 month: 'long',
@@ -262,8 +336,7 @@ function ProfilePage() {
 
             setVerificationMessage(
                 responseMessage
-                + '. Проверьте почту, '
-                + 'в том числе папку «Спам».',
+                + t.checkInbox,
             )
         } catch (error) {
             setVerificationError(true)
@@ -274,8 +347,7 @@ function ProfilePage() {
                 )
             } else {
                 setVerificationMessage(
-                    'Не удалось создать '
-                    + 'ссылку подтверждения.',
+                    t.linkFailed,
                 )
             }
         } finally {
@@ -289,7 +361,7 @@ function ProfilePage() {
             <section className="profile-card">
                 <div className="profile-heading">
                     <p className="profile-kicker">
-                        Личный кабинет
+                        {t.kicker}
                     </p>
 
                     <h1>
@@ -300,20 +372,20 @@ function ProfilePage() {
 
                 <dl className="profile-details">
                     <div>
-                        <dt>Логин</dt>
+                        <dt>{t.login}</dt>
                         <dd>@{user.login}</dd>
                     </div>
 
                     <div>
                         <dt>
-                            Электронная почта
+                            {t.email}
                         </dt>
                         <dd>{user.email}</dd>
                     </div>
 
                     <div>
                         <dt>
-                            Подтверждение почты
+                            {t.emailConfirmation}
                         </dt>
 
                         <dd>
@@ -331,8 +403,8 @@ function ProfilePage() {
                                 }
                             >
                                 {user.email_verified
-                                    ? 'Подтверждена'
-                                    : 'Пока не подтверждена'}
+                                    ? t.verified
+                                    : t.notVerified}
                             </span>
 
                             {!user.email_verified ? (
@@ -348,8 +420,8 @@ function ProfilePage() {
                                         type="button"
                                     >
                                         {isSendingVerification
-                                            ? 'Создаём ссылку...'
-                                            : 'Отправить ссылку ещё раз'}
+                                            ? t.sendingLink
+                                            : t.resendLink}
                                     </button>
 
                                     {verificationMessage ? (
@@ -373,7 +445,7 @@ function ProfilePage() {
 
                     <div>
                         <dt>
-                            Дата регистрации
+                            {t.registrationDate}
                         </dt>
                         <dd>
                             {registrationDate}
@@ -383,13 +455,12 @@ function ProfilePage() {
 
                 <section className="profile-progress">
                     <div className="profile-progress-heading">
-                        <h2>Прогресс</h2>
+                        <h2>{t.progress}</h2>
                     </div>
 
                     {isProgressLoading ? (
                         <div className="profile-progress-state">
-                            Загружаем прогресс
-                            с сервера…
+                            {t.loadingProgress}
                         </div>
                     ) : progressError ? (
                         <div
@@ -409,7 +480,7 @@ function ProfilePage() {
                                 }}
                                 type="button"
                             >
-                                Попробовать снова
+                                {t.retry}
                             </button>
                         </div>
                     ) : (
@@ -435,7 +506,7 @@ function ProfilePage() {
                                     messierProgress
                                         .requiredStreak
                                 }
-                                title="Объекты Мессье"
+                                title={t.messier}
                                 total={
                                     messierProgress
                                         .total
@@ -469,13 +540,13 @@ function ProfilePage() {
                                             .main
                                             .requiredStreak
                                     }
-                                    title="Основные звёзды"
+                                    title={t.mainStars}
                                     total={
                                         starsProgress
                                             .main
                                             .total
                                     }
-                                    totalLabel="Всего звёзд"
+                                    totalLabel={t.totalStars}
                                 />
 
                                 <DeckProgressStrip
@@ -504,13 +575,13 @@ function ProfilePage() {
                                             .all
                                             .requiredStreak
                                     }
-                                    title="Вся колода звёзд"
+                                    title={t.allStars}
                                     total={
                                         starsProgress
                                             .all
                                             .total
                                     }
-                                    totalLabel="Всего звёзд"
+                                    totalLabel={t.totalStars}
                                 />
                             </div>
 
@@ -535,12 +606,12 @@ function ProfilePage() {
                                     blitzProgress
                                         .requiredStreak
                                 }
-                                title="Формулы блица"
+                                title={t.blitz}
                                 total={
                                     blitzProgress
                                         .total
                                 }
-                                totalLabel="Всего карточек"
+                                totalLabel={t.totalCards}
                             />
                         </div>
                     )}

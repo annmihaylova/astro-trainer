@@ -1,4 +1,6 @@
 import type { Star } from '../../data/stars'
+import type { Language } from '../../i18n/language'
+import { starName } from '../../i18n/localizedData'
 import {
     projectEquatorialPosition,
 } from './astronomy'
@@ -409,6 +411,7 @@ type BuildCorrectAnswerMarkersOptions = {
         ProjectedStar
     >
     starDeckById: ReadonlyMap<string, Star>
+    language: Language
 }
 
 
@@ -417,6 +420,7 @@ export function buildCorrectAnswerMarkers({
     activeTask,
     projectedStarsById,
     starDeckById,
+    language,
 }: BuildCorrectAnswerMarkersOptions) {
     const markers: SkyChartMarker[] = []
     const chartTasks = session.exercise.tasks.filter(
@@ -588,7 +592,7 @@ export function buildCorrectAnswerMarkers({
                     ),
                     x: projectedStar.x,
                     y: projectedStar.y,
-                    label: deckStar.name,
+                    label: starName(deckStar, language),
                     secondaryLabel: (
                         deckStar.designation
                     ),

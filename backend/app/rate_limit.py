@@ -10,6 +10,7 @@ from fastapi import HTTPException, Request, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.i18n import t
 from app.models import AuthAttempt
 
 
@@ -95,9 +96,12 @@ def ensure_not_limited(
 
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-        detail=(
+        detail=t(
             "Слишком много попыток. "
-            f"Попробуйте снова через {minutes} мин."
+            f"Попробуйте снова через {minutes} мин.",
+            "Too many attempts. "
+            f"Please try again in {minutes} "
+            + ("minute." if minutes == 1 else "minutes."),
         ),
         headers={
             "Retry-After": str(retry_after_seconds),

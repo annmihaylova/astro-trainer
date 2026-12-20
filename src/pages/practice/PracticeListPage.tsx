@@ -6,7 +6,26 @@ import {
     type PrakTask,
 } from '../../data/praks'
 
+import { defineText, useText } from '../../i18n/text'
 import './practice-page.css'
+
+
+const text = defineText({
+    ru: {
+        title: 'Практический тур',
+        lead: 'Решения задач прошлых практических туров в Jupyter. '
+            + 'Полные условия и данные лежат на astroedu.ru, '
+            + 'ссылки есть у каждой задачи.',
+        loading: 'Загрузка…',
+    },
+    en: {
+        title: 'Practical round',
+        lead: 'Jupyter solutions to problems from past practical rounds. '
+            + 'Full statements and data are on astroedu.ru, '
+            + 'with a link on every problem page.',
+        loading: 'Loading…',
+    },
+})
 
 
 /*
@@ -14,6 +33,7 @@ import './practice-page.css'
  * сгруппированный по турам (Q25S1 и т. д.).
  */
 function PracticeListPage() {
+    const t = useText(text)
     const [tasks, setTasks] = useState<PrakTask[] | null>(null)
     const [error, setError] = useState<string | null>(null)
 
@@ -39,12 +59,10 @@ function PracticeListPage() {
     return (
         <>
             <header className="page-header">
-                <h1>Практический тур</h1>
+                <h1>{t.title}</h1>
 
                 <p className="page-lead">
-                    Решения задач прошлых практических туров в Jupyter.
-                    Полные условия и данные лежат на astroedu.ru,
-                    ссылки есть у каждой задачи.
+                    {t.lead}
                 </p>
             </header>
 
@@ -53,7 +71,7 @@ function PracticeListPage() {
             ) : null}
 
             {tasks === null && !error ? (
-                <p className="page-lead">Загрузка…</p>
+                <p className="page-lead">{t.loading}</p>
             ) : null}
 
             <div className="practice-groups">

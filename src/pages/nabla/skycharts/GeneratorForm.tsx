@@ -7,6 +7,42 @@ import type {
     SkyChartMode,
     SkyChartParameters,
 } from '../../../features/skycharts/types'
+import { defineText, useText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: {
+        title: 'Параметры карты',
+        hemisphere: 'Полушарие',
+        field: 'Участок неба',
+        latitude: 'Широта, °',
+        siderealTime: 'Звёздное время, ч',
+        centerRa: 'Прямое восхождение центра, ч',
+        centerDec: 'Склонение центра, °',
+        diameter: 'Угловой диаметр карты, °',
+        rotation: 'Поворот карты, °',
+        limitingMagnitude: 'Предельная звёздная величина',
+        generate: 'Построить карту и задания',
+        generateRandom: 'Случайная карта и задания',
+        dataFailed: 'Данные для карты не загрузились.',
+        loading: 'Загружаем каталог и эталон…',
+    },
+    en: {
+        title: 'Chart parameters',
+        hemisphere: 'Hemisphere',
+        field: 'Sky region',
+        latitude: 'Latitude, °',
+        siderealTime: 'Sidereal time, h',
+        centerRa: 'Right ascension of the center, h',
+        centerDec: 'Declination of the center, °',
+        diameter: 'Angular diameter of the chart, °',
+        rotation: 'Chart rotation, °',
+        limitingMagnitude: 'Limiting magnitude',
+        generate: 'Build chart and tasks',
+        generateRandom: 'Random chart and tasks',
+        dataFailed: 'The chart data did not load.',
+        loading: 'Loading the catalog and reference data…',
+    },
+})
 
 type GeneratorFormProps = {
     parameters: SkyChartParameters
@@ -32,9 +68,11 @@ function GeneratorForm({
     dataReady,
     dataFailed,
 }: GeneratorFormProps) {
+    const t = useText(text)
+
     return (
         <div className="skychart-generator-settings">
-            <h3>Параметры карты</h3>
+            <h3>{t.title}</h3>
 
             <div className="skychart-mode-switch">
                 <button
@@ -46,7 +84,7 @@ function GeneratorForm({
                     }
                     onClick={() => onModeChange('visible-hemisphere')}
                 >
-                    Полушарие
+                    {t.hemisphere}
                 </button>
                 <button
                     type="button"
@@ -57,14 +95,14 @@ function GeneratorForm({
                     }
                     onClick={() => onModeChange('equatorial-field')}
                 >
-                    Участок неба
+                    {t.field}
                 </button>
             </div>
 
             {parameters.mode === 'visible-hemisphere' ? (
                 <>
                     <label className="skychart-field">
-                        <span>Широта, °</span>
+                        <span>{t.latitude}</span>
                         <input
                             type="number"
                             min="-90"
@@ -78,7 +116,7 @@ function GeneratorForm({
                         />
                     </label>
                     <label className="skychart-field">
-                        <span>Звёздное время, ч</span>
+                        <span>{t.siderealTime}</span>
                         <input
                             type="number"
                             min="0"
@@ -95,7 +133,7 @@ function GeneratorForm({
             ) : (
                 <>
                     <label className="skychart-field">
-                        <span>Прямое восхождение центра, ч</span>
+                        <span>{t.centerRa}</span>
                         <input
                             type="number"
                             min="0"
@@ -109,7 +147,7 @@ function GeneratorForm({
                         />
                     </label>
                     <label className="skychart-field">
-                        <span>Склонение центра, °</span>
+                        <span>{t.centerDec}</span>
                         <input
                             type="number"
                             min="-90"
@@ -123,7 +161,7 @@ function GeneratorForm({
                         />
                     </label>
                     <label className="skychart-field">
-                        <span>Угловой диаметр карты, °</span>
+                        <span>{t.diameter}</span>
                         <input
                             type="number"
                             min="2"
@@ -137,7 +175,7 @@ function GeneratorForm({
                         />
                     </label>
                     <label className="skychart-field">
-                        <span>Поворот карты, °</span>
+                        <span>{t.rotation}</span>
                         <input
                             type="number"
                             min="-180"
@@ -154,7 +192,7 @@ function GeneratorForm({
             )}
 
             <label className="skychart-field">
-                <span>Предельная звёздная величина</span>
+                <span>{t.limitingMagnitude}</span>
                 <input
                     type="number"
                     min="-2"
@@ -179,7 +217,7 @@ function GeneratorForm({
                     onClick={onGenerate}
                     disabled={!dataReady}
                 >
-                    Построить карту и задания
+                    {t.generate}
                 </button>
                 <button
                     className="btn"
@@ -187,7 +225,7 @@ function GeneratorForm({
                     onClick={onGenerateRandom}
                     disabled={!dataReady}
                 >
-                    Случайная карта и задания
+                    {t.generateRandom}
                 </button>
             </div>
 
@@ -198,8 +236,8 @@ function GeneratorForm({
                         : 'skychart-lock-note'
                 }>
                     {dataFailed
-                        ? 'Данные для карты не загрузились.'
-                        : 'Загружаем каталог и эталон…'}
+                        ? t.dataFailed
+                        : t.loading}
                 </p>
             )}
         </div>

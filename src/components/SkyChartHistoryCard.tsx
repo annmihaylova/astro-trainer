@@ -14,6 +14,11 @@ import type {
     SkyChartResultsRead,
 } from '../api/skyChartResults'
 import { getAccessToken } from '../auth/tokenStorage'
+import { useLanguage } from '../i18n/language'
+import {
+    defineText,
+    LOCALES,
+} from '../i18n/text'
 import {
     getProgressErrorMessage,
 } from '../progress/progressSync'
@@ -33,14 +38,47 @@ const SHORT_LIST_LENGTH = 5
 const STORED_RESULTS_LIMIT = 200
 
 
-const dateFormat = new Intl.DateTimeFormat(
-    'ru-RU',
-    {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
+const text = defineText({
+    ru: {
+        title: 'Скайчарты',
+        deleteConfirm: 'Удалить этот результат из истории?',
+        solved: 'Решено карт:',
+        recentAverage: (count: number) => `в среднем за последние ${count}`,
+        average: 'в среднем',
+        taskAverages: 'Средний результат по заданиям',
+        recentResults: 'Последние результаты',
+        deleteResult: 'Удалить результат',
+        collapse: 'Свернуть',
+        showRecent: (count: number) => `Показать последние ${count}`,
+        showAll: 'Показать все',
+        loading: 'Загружаем результаты…',
+        retry: 'Попробовать снова',
+        empty: 'Здесь появятся результаты проверенных скайчартов',
     },
-)
+    en: {
+        title: 'Sky charts',
+        deleteConfirm: 'Delete this result from your history?',
+        solved: 'Charts solved:',
+        recentAverage: (count: number) => `average over the last ${count}`,
+        average: 'average',
+        taskAverages: 'Average result by task',
+        recentResults: 'Recent results',
+        deleteResult: 'Delete result',
+        collapse: 'Show less',
+        showRecent: (count: number) => `Show the last ${count}`,
+        showAll: 'Show all',
+        loading: 'Loading results…',
+        retry: 'Try again',
+        empty: 'Results of checked sky charts will appear here',
+    },
+})
+
+
+const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+}
 
 
 type LoadResult = {
@@ -62,6 +100,16 @@ function SkyChartHistory({
     total,
     onDeleted,
 }: HistoryProps) {
+    const language = useLanguage()
+    const t = text[language]
+    const dateFormat = useMemo(
+        () => new Intl.DateTimeFormat(
+            LOCALES[language],
+            DATE_FORMAT_OPTIONS,
+        ),
+        [language],
+    )
+
     const [
         isExpanded,
         setIsExpanded,
@@ -81,8 +129,8 @@ function SkyChartHistory({
         result: SkyChartResultRead,
     ) {
         const shouldDelete = window.confirm(
-            'Удалить этот результат из истории?\n'
-            + describeSkyChart(result.parameters)
+            `${t.deleteConfirm}\n`
+            + describeSkyChart(result.parameters, language)
             + `, ${getSkyChartResultPercent(result)}%`,
         )
 
@@ -112,8 +160,9 @@ function SkyChartHistory({
         () =>
             getSkyChartResultsOverview(
                 results,
+                language,
             ),
-        [results],
+        [language, results],
     )
 
     const visibleResults = isExpanded
@@ -131,10 +180,10 @@ function SkyChartHistory({
         <>
             <header className="deck-progress-heading">
                 <div>
-                    <h3>Скайчарты</h3>
+                    <h3>{t.title}</h3>
 
                     <p>
-                        Решено карт: {total}
+                        {t.solved} {total}
                         {total >= STORED_RESULTS_LIMIT
                             ? '+'
                             : ''}
@@ -148,14 +197,14 @@ function SkyChartHistory({
 
                     <span>
                         {hasMoreThanRecent
-                            ? `в среднем за последние ${RECENT_SKY_CHARTS_COUNT}`
-                            : 'в среднем'}
+                            ? t.recentAverage(RECENT_SKY_CHARTS_COUNT)
+                            : t.average}
                     </span>
                 </div>
             </header>
 
             <ul
-                aria-label="Средний результат по заданиям"
+                aria-label={t.taskAverages}
                 className="skychart-history-tasks"
             >
                 {overview.taskAverages.map(
@@ -192,7 +241,7 @@ function SkyChartHistory({
             </ul>
 
             <ul
-                aria-label="Последние результаты"
+                aria-label={t.recentResults}
                 className="skychart-history-results"
             >
                 {visibleResults.map(
@@ -214,6 +263,7 @@ function SkyChartHistory({
                             <span>
                                 {describeSkyChart(
                                     result.parameters,
+                                    language,
                                 )}
                             </span>
 
@@ -224,7 +274,7 @@ function SkyChartHistory({
                             </strong>
 
                             <button
-                                aria-label="Удалить результат"
+                                aria-label={t.deleteResult}
                                 className="skychart-history-delete"
                                 disabled={
                                     deletingId !== null
@@ -234,7 +284,7 @@ function SkyChartHistory({
                                         result,
                                     )
                                 }}
-                                title="Удалить результат"
+                                title={t.deleteResult}
                                 type="button"
                             >
                                 <Trash2
@@ -268,10 +318,10 @@ function SkyChartHistory({
                     type="button"
                 >
                     {isExpanded
-                        ? 'Свернуть'
+                        ? t.collapse
                         : total > results.length
-                            ? `Показать последние ${results.length}`
-                            : 'Показать все'}
+                            ? t.showRecent(results.length)
+                            : t.showAll}
                 </button>
             ) : null}
         </>
@@ -286,6 +336,9 @@ function SkyChartHistory({
  * ошибка здесь не мешает остальным карточкам.
  */
 function SkyChartHistoryCard() {
+    const language = useLanguage()
+    const t = text[language]
+
     const [
         requestVersion,
         setRequestVersion,
@@ -372,10 +425,10 @@ function SkyChartHistoryCard() {
 
     return (
         <article className="deck-progress-card skychart-history-state">
-            <h3>Скайчарты</h3>
+            <h3>{t.title}</h3>
 
             {isLoading ? (
-                <p>Загружаем результаты…</p>
+                <p>{t.loading}</p>
             ) : loadResult?.error ? (
                 <>
                     <p className="skychart-history-error">
@@ -392,13 +445,12 @@ function SkyChartHistoryCard() {
                         }}
                         type="button"
                     >
-                        Попробовать снова
+                        {t.retry}
                     </button>
                 </>
             ) : (
                 <p>
-                    Здесь появятся результаты
-                    проверенных скайчартов
+                    {t.empty}
                 </p>
             )}
         </article>

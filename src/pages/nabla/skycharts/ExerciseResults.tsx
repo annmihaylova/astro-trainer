@@ -1,6 +1,26 @@
 import type {
     SkyChartExerciseEvaluationResult,
 } from '../../../features/skycharts/exerciseEvaluation'
+import { defineText, useText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: {
+        newChart: 'Новая карта и задания',
+        checkTitle: 'После проверки ответы нельзя будет изменить',
+        checkAll: 'Проверить все ответы',
+        total: 'Общий результат',
+        outOf: ' из ',
+        note: 'Ошибки отмечены в списке каждого задания и на карте',
+    },
+    en: {
+        newChart: 'New chart and tasks',
+        checkTitle: 'After checking, the answers cannot be changed',
+        checkAll: 'Check all answers',
+        total: 'Overall result',
+        outOf: ' of ',
+        note: 'Mistakes are marked in each task list and on the chart',
+    },
+})
 
 type ExerciseResultsProps = {
     checked: boolean
@@ -30,6 +50,8 @@ function ExerciseResults({
     onOpenGenerator,
     onSelectTask,
 }: ExerciseResultsProps) {
+    const t = useText(text)
+
     return (
         <div className="skychart-global-check">
             {checked ? (
@@ -39,7 +61,7 @@ function ExerciseResults({
                     onClick={onOpenGenerator}
                     disabled={generatorOpen}
                 >
-                    Новая карта и задания
+                    {t.newChart}
                 </button>
             ) : (
                 <button
@@ -47,16 +69,16 @@ function ExerciseResults({
                     className="btn btn--primary"
                     onClick={onCheckAll}
                     disabled={!canCheck}
-                    title="После проверки ответы нельзя будет изменить"
+                    title={t.checkTitle}
                 >
-                    Проверить все ответы
+                    {t.checkAll}
                 </button>
             )}
 
             {evaluation && (
                 <div className="skychart-global-result">
                     <div className="skychart-global-result-summary">
-                        <span>Общий результат</span>
+                        <span>{t.total}</span>
                         <strong>{evaluation.scorePercent}%</strong>
                     </div>
 
@@ -88,7 +110,7 @@ function ExerciseResults({
                             </span>
                             <span className="skychart-global-result-score">
                                 {formatScore(taskEvaluation.earnedScore)}
-                                {' из '}
+                                {t.outOf}
                                 {formatScore(taskEvaluation.maxScore)}
                             </span>
                             <span
@@ -106,7 +128,7 @@ function ExerciseResults({
                     ))}
 
                     <p className="skychart-global-result-note">
-                        Ошибки отмечены в списке каждого задания и на карте
+                        {t.note}
                     </p>
                 </div>
             )}

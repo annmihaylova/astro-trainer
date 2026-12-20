@@ -10,6 +10,9 @@ import {
 import type {
     BlitzLevel,
 } from '../data/blitzFormulas'
+import type { Language } from '../i18n/language'
+import { localizeBlitzFormula } from '../i18n/localizedData'
+import { defineText } from '../i18n/text'
 import {
     BLITZ_REQUIRED_STREAK,
 } from './blitzRepetition'
@@ -23,6 +26,16 @@ import {
 import type {
     DeckProgressOverview,
 } from './deckOverview'
+
+
+const text = defineText({
+    ru: {
+        mainFormula: 'Основная',
+    },
+    en: {
+        mainFormula: 'Main',
+    },
+})
 
 
 export type BlitzStudyCard = {
@@ -129,7 +142,7 @@ export const blitzStudyCards:
                             formulaLine.label
                             ?? (
                                 formula.formulas.length > 1
-                                    ? 'Основная'
+                                    ? text.ru.mainFormula
                                     : undefined
                             ),
                         tex:
@@ -144,6 +157,58 @@ export const blitzStudyCards:
                 )
             },
         )
+
+
+/*
+ * Карточка с текстом на выбранном языке.
+ * blitzStudyCards собираются один раз из русских
+ * данных; id, категория, уровень и TeX остаются
+ * прежними, меняются только подписи.
+ */
+export function localizeBlitzStudyCard(
+    card: BlitzStudyCard,
+    language: Language,
+): BlitzStudyCard {
+    if (language === 'ru') {
+        return card
+    }
+
+    const formula = blitzFormulas.find(
+        (item) => item.id === card.sourceId,
+    )
+
+    const lineIndex =
+        lineIdsByFormulaId
+            .get(card.sourceId)
+            ?.indexOf(card.id)
+            ?? -1
+
+    if (!formula || lineIndex < 0) {
+        return card
+    }
+
+    const localized =
+        localizeBlitzFormula(formula, language)
+
+    return {
+        ...card,
+        title:
+            localized.title,
+        label:
+            localized.formulas[lineIndex]?.label
+            ?? (
+                formula.formulas.length > 1
+                    ? text[language].mainFormula
+                    : undefined
+            ),
+        note:
+            localized.note,
+        details:
+            localized.details
+                ? [...localized.details]
+                : undefined,
+    }
+}
 
 
 export const blitzCardIdSet:

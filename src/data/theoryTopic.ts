@@ -38,3 +38,20 @@ export type TheoryTopic = {
         solution: readonly string[]
     }
 }
+
+
+// Перевод темы: настройки рисунков остаются
+// в основном файле, здесь только текст.
+export type TheoryFigureText = {
+    caption: string
+    alt: string
+    labels?: readonly string[]
+}
+
+
+export type TheoryTopicText = Pick<
+    TheoryTopic,
+    'title' | 'summary' | 'rules' | 'table' | 'formulas' | 'example'
+> & {
+    figures?: readonly TheoryFigureText[]
+}

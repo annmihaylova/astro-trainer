@@ -1,4 +1,48 @@
+import {
+    defineText,
+    useText,
+} from '../i18n/text'
 import './DeckProgressStrip.css'
+
+
+const text = defineText({
+    ru: {
+        totalObjects: 'Всего объектов',
+        learned: 'Выучено',
+        inProgress: 'В процессе',
+        notStarted: 'Не начато',
+        fullyLearned: 'полностью выучено',
+        of: 'из',
+        summary: (
+            title: string,
+            learned: number,
+            inProgress: number,
+            notStarted: number,
+            total: number,
+        ) =>
+            `${title}: выучено ${learned} из ${total}, `
+            + `в процессе ${inProgress} из ${total}, `
+            + `не начато ${notStarted} из ${total}`,
+    },
+    en: {
+        totalObjects: 'Total objects',
+        learned: 'Learned',
+        inProgress: 'In progress',
+        notStarted: 'Not started',
+        fullyLearned: 'fully learned',
+        of: 'of',
+        summary: (
+            title: string,
+            learned: number,
+            inProgress: number,
+            notStarted: number,
+            total: number,
+        ) =>
+            `${title}: ${learned} of ${total} learned, `
+            + `${inProgress} of ${total} in progress, `
+            + `${notStarted} of ${total} not started`,
+    },
+})
 
 
 type DeckProgressStripProps = {
@@ -106,8 +150,10 @@ function DeckProgressStrip({
     notStarted,
     requiredStreak,
     inProgressStreakCounts,
-    totalLabel = 'Всего объектов',
+    totalLabel,
 }: DeckProgressStripProps) {
+    const t = useText(text)
+
     const learnedPercentage =
         total === 0
             ? 0
@@ -118,17 +164,17 @@ function DeckProgressStrip({
     const sections: ProgressSection[] = [
         {
             key: 'learned',
-            label: 'Выучено',
+            label: t.learned,
             count: learned,
         },
         {
             key: 'in-progress',
-            label: 'В процессе',
+            label: t.inProgress,
             count: inProgress,
         },
         {
             key: 'not-started',
-            label: 'Не начато',
+            label: t.notStarted,
             count: notStarted,
         },
     ]
@@ -147,16 +193,20 @@ function DeckProgressStrip({
                     </strong>
 
                     <span>
-                        полностью выучено
+                        {t.fullyLearned}
                     </span>
                 </div>
             </header>
 
             <div
                 aria-label={
-                    `${title}: выучено ${learned} из ${total}, `
-                    + `в процессе ${inProgress} из ${total}, `
-                    + `не начато ${notStarted} из ${total}`
+                    t.summary(
+                        title,
+                        learned,
+                        inProgress,
+                        notStarted,
+                        total,
+                    )
                 }
                 className="deck-progress-bar"
                 role="group"
@@ -168,7 +218,7 @@ function DeckProgressStrip({
 
                     const tooltip =
                         `${section.label}: `
-                        + `${section.count} из ${total}`
+                        + `${section.count} ${t.of} ${total}`
 
                     return (
                         <span
@@ -202,7 +252,7 @@ function DeckProgressStrip({
                                 <strong>
                                     {section.count}
                                 </strong>{' '}
-                                из {total}
+                                {t.of} {total}
                             </span>
                         </span>
                     )
@@ -219,7 +269,7 @@ function DeckProgressStrip({
                     />
 
                     <div>
-                        <span>Выучено</span>
+                        <span>{t.learned}</span>
                         <strong>{learned}</strong>
                     </div>
                 </div>
@@ -233,7 +283,7 @@ function DeckProgressStrip({
                     />
 
                     <div>
-                        <span>В процессе</span>
+                        <span>{t.inProgress}</span>
                         <strong>{inProgress}</strong>
                     </div>
                 </div>
@@ -247,13 +297,13 @@ function DeckProgressStrip({
                     />
 
                     <div>
-                        <span>Не начато</span>
+                        <span>{t.notStarted}</span>
                         <strong>{notStarted}</strong>
                     </div>
                 </div>
 
                 <div className="deck-progress-total">
-                    {totalLabel}: {total}
+                    {totalLabel ?? t.totalObjects}: {total}
                 </div>
             </div>
         </article>

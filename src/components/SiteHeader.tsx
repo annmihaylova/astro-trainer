@@ -4,7 +4,9 @@ import {
     NavLink,
 } from 'react-router'
 
+import { defineText, useText } from '../i18n/text'
 import AccountMenu from './AccountMenu'
+import LanguageSwitch from './LanguageSwitch'
 import './SiteHeader.css'
 
 
@@ -13,27 +15,51 @@ import './SiteHeader.css'
  * Активный раздел подсвечивается, поэтому всегда
  * видно, где вы находитесь.
  */
+const text = defineText({
+    ru: {
+        sections: {
+            nabla: 'Набла',
+            blitz: 'Блиц',
+            practice: 'Праки',
+            theory: 'Теорка',
+        },
+        navLabel: 'Разделы сайта',
+    },
+    en: {
+        sections: {
+            nabla: 'Nabla',
+            blitz: 'Blitz',
+            practice: 'Practicals',
+            theory: 'Theory',
+        },
+        navLabel: 'Site sections',
+    },
+})
+
+
 const siteSections = [
     {
-        title: 'Набла',
+        key: 'nabla',
         path: '/nabla',
     },
     {
-        title: 'Блиц',
+        key: 'blitz',
         path: '/blitz',
     },
     {
-        title: 'Праки',
+        key: 'practice',
         path: '/practice',
     },
     {
-        title: 'Теорка',
+        key: 'theory',
         path: '/theory',
     },
 ] as const
 
 
 function SiteHeader() {
+    const t = useText(text)
+
     return (
         <header className="site-header">
             <div className="site-header-inner">
@@ -52,7 +78,7 @@ function SiteHeader() {
                 </Link>
 
                 <nav
-                    aria-label="Разделы сайта"
+                    aria-label={t.navLabel}
                     className="site-nav"
                 >
                     {siteSections.map((section) => (
@@ -65,12 +91,15 @@ function SiteHeader() {
                             key={section.path}
                             to={section.path}
                         >
-                            {section.title}
+                            {t.sections[section.key]}
                         </NavLink>
                     ))}
                 </nav>
 
-                <AccountMenu />
+                <div className="site-header-tools">
+                    <LanguageSwitch />
+                    <AccountMenu />
+                </div>
             </div>
         </header>
     )

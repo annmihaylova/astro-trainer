@@ -25,6 +25,7 @@ import {
     blitzStudyCards,
     clearLegacyBlitzStorage,
     getBlitzCardIds,
+    localizeBlitzStudyCard,
     loadBlitzCategories,
     loadBlitzLevels,
     saveBlitzCategories,
@@ -49,8 +50,123 @@ import {
     restoreQueue,
     shuffle,
 } from '../progress/spacedRepetition'
+import { useLanguage } from '../i18n/language'
+import {
+    blitzCategoryName,
+    useBlitzLevels,
+} from '../i18n/localizedData'
+import {
+    currentText,
+    defineText,
+    plural,
+    useText,
+} from '../i18n/text'
 import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
+
+
+const text = defineText({
+    ru: {
+        noAccount: 'Не удалось определить аккаунт.',
+        signIn: 'Необходимо войти в аккаунт.',
+        confirmRestart: 'Обнулить прогресс всех карточек '
+            + 'выбранной колоды? '
+            + 'В профиле они станут не начатыми.',
+        deckChoice: 'Выбор колоды',
+        whatToLearn: 'Что учить?',
+        cardsSelected: (count: number) =>
+            plural('ru', count, {
+                one: 'карточка выбрана',
+                few: 'карточки выбрано',
+                many: 'карточек выбрано',
+            }),
+        level: 'Уровень',
+        sections: 'Разделы',
+        allSections: 'Все разделы',
+        clearAll: 'Снять всё',
+        startDeck: 'Начать выбранную колоду',
+        syncKicker: 'Синхронизация',
+        loadingTitle: 'Загружаем прогресс',
+        loadingText: 'Получаем отметки карточек из вашего аккаунта.',
+        syncErrorKicker: 'Ошибка синхронизации',
+        loadErrorTitle: 'Не удалось загрузить прогресс',
+        retry: 'Попробовать снова',
+        emptyTitle: 'В колоде нет карточек',
+        emptyText: 'Выберите другие разделы или уровни.',
+        checkStatus: 'Проверка выученной формулы',
+        newStatus: 'Новая формула',
+        streak: (streak: number, required: number) =>
+            `Серия ${streak} из ${required}`,
+        remaining: 'Осталось',
+        learned: 'Выучено',
+        inDeck: 'В колоде',
+        shuffle: 'Перемешать',
+        restart: 'Начать заново',
+        allLearned: 'Все формулы колоды выучены, '
+            + 'дальше идут проверки: после '
+            + 'ответа «Не знаю» формула '
+            + 'вернётся в очередь.',
+        spaceKey: 'Пробел',
+        revealHint: ' или клик — показать формулу',
+        dontKnowHint: 'не знаю',
+        knowHint: 'знаю',
+        swipeHint: 'на телефоне — свайп',
+        cardAnswerLabel: 'Формула и ответ',
+        reveal: 'Показать формулу',
+        whichFormula: 'Какая формула:',
+        dontKnow: 'Не знаю',
+        know: 'Знаю',
+    },
+    en: {
+        noAccount: 'Could not identify your account.',
+        signIn: 'Please sign in.',
+        confirmRestart: 'Reset progress for all cards '
+            + 'in the selected deck? '
+            + 'Your profile will show them as not started.',
+        deckChoice: 'Deck',
+        whatToLearn: 'What to learn?',
+        cardsSelected: (count: number) =>
+            plural('en', count, {
+                one: 'card selected',
+                many: 'cards selected',
+            }),
+        level: 'Level',
+        sections: 'Sections',
+        allSections: 'All sections',
+        clearAll: 'Clear all',
+        startDeck: 'Start the selected deck',
+        syncKicker: 'Syncing',
+        loadingTitle: 'Loading progress',
+        loadingText: 'Getting your card marks from your account.',
+        syncErrorKicker: 'Sync error',
+        loadErrorTitle: 'Could not load progress',
+        retry: 'Try again',
+        emptyTitle: 'The deck is empty',
+        emptyText: 'Choose other sections or levels.',
+        checkStatus: 'Checking a learned formula',
+        newStatus: 'New formula',
+        streak: (streak: number, required: number) =>
+            `Streak ${streak} of ${required}`,
+        remaining: 'Left',
+        learned: 'Learned',
+        inDeck: 'In deck',
+        shuffle: 'Shuffle',
+        restart: 'Start over',
+        allLearned: 'You have learned every formula in the deck. '
+            + 'Now come the checks: if you answer “Don’t know”, '
+            + 'the formula goes back into the queue.',
+        spaceKey: 'Space',
+        revealHint: ' or click to show the formula',
+        dontKnowHint: 'don’t know',
+        knowHint: 'know',
+        swipeHint: 'swipe on a phone',
+        cardAnswerLabel: 'Formula and answer',
+        reveal: 'Show formula',
+        whichFormula: 'Which formula:',
+        dontKnow: 'Don’t know',
+        know: 'Know',
+    },
+})
 
 
 /*
@@ -95,6 +211,9 @@ function getUnlearnedCardIds(
 
 
 function BlitzFormulaTrainer() {
+    const t = useText(text)
+    const language = useLanguage()
+    const levelOptions = useBlitzLevels()
     const { user } = useAuth()
 
     const userId =
@@ -177,10 +296,13 @@ function BlitzFormulaTrainer() {
                 blitzStudyCards.map(
                     (card) => [
                         card.id,
-                        card,
+                        localizeBlitzStudyCard(
+                            card,
+                            language,
+                        ),
                     ]),
             ),
-            [],
+            [language],
         )
 
     /*
@@ -270,7 +392,7 @@ function BlitzFormulaTrainer() {
         async function loadAccountProgress() {
             if (userId === null) {
                 finishLoading(
-                    'Не удалось определить аккаунт.',
+                    currentText(text).noAccount,
                 )
 
                 return
@@ -281,7 +403,7 @@ function BlitzFormulaTrainer() {
 
             if (!token) {
                 finishLoading(
-                    'Необходимо войти в аккаунт.',
+                    currentText(text).signIn,
                 )
 
                 return
@@ -500,9 +622,7 @@ function BlitzFormulaTrainer() {
     function restartDeck() {
         const shouldRestart =
             window.confirm(
-                'Обнулить прогресс всех карточек '
-                + 'выбранной колоды? '
-                + 'В профиле они станут не начатыми.',
+                t.confirmRestart,
             )
 
         if (!shouldRestart) {
@@ -646,11 +766,11 @@ function BlitzFormulaTrainer() {
             <div className="blitz-deck-picker-header">
                 <div>
                     <p className="blitz-card-kicker">
-                        Выбор колоды
+                        {t.deckChoice}
                     </p>
 
                     <h3>
-                        Что учить?
+                        {t.whatToLearn}
                     </h3>
                 </div>
 
@@ -658,7 +778,7 @@ function BlitzFormulaTrainer() {
                     <strong>
                         {selectedCardCount}
                     </strong>
-                    <span>карточек выбрано</span>
+                    <span>{t.cardsSelected(selectedCardCount)}</span>
                 </div>
             </div>
 
@@ -666,7 +786,7 @@ function BlitzFormulaTrainer() {
                 className="blitz-deck-picker-label"
                 id="blitz-level-options-label"
             >
-                Уровень
+                {t.level}
             </p>
 
             <div
@@ -674,7 +794,7 @@ function BlitzFormulaTrainer() {
                 className="blitz-category-options blitz-level-options"
                 role="group"
             >
-                {blitzLevels.map(
+                {levelOptions.map(
                     (level) => {
                         const selected =
                             selectedLevels.includes(
@@ -725,7 +845,7 @@ function BlitzFormulaTrainer() {
                 className="blitz-deck-picker-label"
                 id="blitz-category-options-label"
             >
-                Разделы
+                {t.sections}
             </p>
 
             <div className="blitz-deck-picker-actions">
@@ -745,7 +865,7 @@ function BlitzFormulaTrainer() {
                     }}
                     type="button"
                 >
-                    Все разделы
+                    {t.allSections}
                 </button>
 
                 <button
@@ -755,7 +875,7 @@ function BlitzFormulaTrainer() {
                     }}
                     type="button"
                 >
-                    Снять всё
+                    {t.clearAll}
                 </button>
             </div>
 
@@ -791,7 +911,7 @@ function BlitzFormulaTrainer() {
                                 type="button"
                             >
                                 <span>
-                                    {category}
+                                    {blitzCategoryName(category, language)}
                                 </span>
 
                                 <strong>
@@ -813,7 +933,7 @@ function BlitzFormulaTrainer() {
                 onClick={startSelectedDeck}
                 type="button"
             >
-                Начать выбранную колоду
+                {t.startDeck}
             </button>
         </section>
     )
@@ -824,16 +944,15 @@ function BlitzFormulaTrainer() {
             <section className="blitz-trainer">
                 <div className="blitz-complete">
                     <p className="blitz-card-kicker">
-                        Синхронизация
+                        {t.syncKicker}
                     </p>
 
                     <h2>
-                        Загружаем прогресс
+                        {t.loadingTitle}
                     </h2>
 
                     <p>
-                        Получаем отметки карточек
-                        из вашего аккаунта.
+                        {t.loadingText}
                     </p>
                 </div>
             </section>
@@ -846,11 +965,11 @@ function BlitzFormulaTrainer() {
             <section className="blitz-trainer">
                 <div className="blitz-complete">
                     <p className="blitz-card-kicker">
-                        Ошибка синхронизации
+                        {t.syncErrorKicker}
                     </p>
 
                     <h2>
-                        Не удалось загрузить прогресс
+                        {t.loadErrorTitle}
                     </h2>
 
                     <p>
@@ -864,7 +983,7 @@ function BlitzFormulaTrainer() {
                         }}
                         type="button"
                     >
-                        Попробовать снова
+                        {t.retry}
                     </button>
                 </div>
             </section>
@@ -898,12 +1017,11 @@ function BlitzFormulaTrainer() {
 
                 <div className="blitz-complete">
                     <h2>
-                        В колоде нет карточек
+                        {t.emptyTitle}
                     </h2>
 
                     <p>
-                        Выберите другие разделы
-                        или уровни.
+                        {t.emptyText}
                     </p>
                 </div>
             </section>
@@ -922,12 +1040,12 @@ function BlitzFormulaTrainer() {
     const cardStatus = (
         <p className="blitz-card-status">
             {isCheck
-                ? 'Проверка выученной формулы'
+                ? t.checkStatus
                 : isNewCard
-                    ? 'Новая формула'
-                    : (
-                        `Серия ${currentStreak} `
-                        + `из ${BLITZ_REQUIRED_STREAK}`
+                    ? t.newStatus
+                    : t.streak(
+                        currentStreak,
+                        BLITZ_REQUIRED_STREAK,
                     )}
         </p>
     )
@@ -939,21 +1057,21 @@ function BlitzFormulaTrainer() {
 
             <div className="blitz-toolbar">
                 <div className="blitz-stat">
-                    <span>Осталось</span>
+                    <span>{t.remaining}</span>
                     <strong>
                         {deck.queue.length}
                     </strong>
                 </div>
 
                 <div className="blitz-stat">
-                    <span>Выучено</span>
+                    <span>{t.learned}</span>
                     <strong>
                         {learnedActiveCount}
                     </strong>
                 </div>
 
                 <div className="blitz-stat">
-                    <span>В колоде</span>
+                    <span>{t.inDeck}</span>
                     <strong>
                         {activeCardCount}
                     </strong>
@@ -970,7 +1088,7 @@ function BlitzFormulaTrainer() {
                         }
                         type="button"
                     >
-                        Перемешать
+                        {t.shuffle}
                     </button>
 
                     <button
@@ -978,7 +1096,7 @@ function BlitzFormulaTrainer() {
                         onClick={restartDeck}
                         type="button"
                     >
-                        Начать заново
+                        {t.restart}
                     </button>
                 </div>
             </div>
@@ -987,39 +1105,36 @@ function BlitzFormulaTrainer() {
 
             {deck.queue.length === 0 ? (
                 <p className="blitz-deck-learned">
-                    Все формулы колоды выучены,
-                    дальше идут проверки: после
-                    ответа «Не знаю» формула
-                    вернётся в очередь.
+                    {t.allLearned}
                 </p>
             ) : null}
 
             <p className="blitz-instructions">
                 <span>
-                    <kbd>Пробел</kbd>
-                    {' '}или клик — показать формулу
+                    <kbd>{t.spaceKey}</kbd>
+                    {t.revealHint}
                 </span>
 
                 <span>
                     <kbd>←</kbd>
-                    не знаю
+                    {t.dontKnowHint}
                 </span>
 
                 <span>
                     <kbd>→</kbd>
-                    знаю
+                    {t.knowHint}
                 </span>
 
                 <span>
-                    на телефоне — свайп
+                    {t.swipeHint}
                 </span>
             </p>
 
             <article
                 aria-label={
                     isAnswerVisible
-                        ? 'Формула и ответ'
-                        : 'Показать формулу'
+                        ? t.cardAnswerLabel
+                        : t.reveal
                 }
                 ref={cardRef}
                 {...controls.cardProps}
@@ -1027,7 +1142,7 @@ function BlitzFormulaTrainer() {
                 {!isAnswerVisible ? (
                     <div className="blitz-question">
                         <p className="blitz-card-kicker">
-                            {currentCard.category}
+                            {blitzCategoryName(currentCard.category, language)}
                         </p>
 
                         {cardStatus}
@@ -1038,7 +1153,7 @@ function BlitzFormulaTrainer() {
 
                         {currentCard.label ? (
                             <p className="blitz-card-target">
-                                <span>Какая формула:</span>
+                                <span>{t.whichFormula}</span>
                                 {' '}
                                 {currentCard.label}
                             </p>
@@ -1049,14 +1164,14 @@ function BlitzFormulaTrainer() {
                             onClick={controls.reveal}
                             type="button"
                         >
-                            Показать формулу
+                            {t.reveal}
                         </button>
                     </div>
                 ) : (
                     <div className="blitz-answer">
                         <header className="blitz-answer-header">
                             <p className="blitz-card-kicker">
-                                {currentCard.category}
+                                {blitzCategoryName(currentCard.category, language)}
                             </p>
 
                             {cardStatus}
@@ -1067,7 +1182,7 @@ function BlitzFormulaTrainer() {
 
                             {currentCard.label ? (
                                 <p className="blitz-card-target blitz-card-target--answer">
-                                    <span>Какая формула:</span>
+                                    <span>{t.whichFormula}</span>
                                     {' '}
                                     {currentCard.label}
                                 </p>
@@ -1108,7 +1223,7 @@ function BlitzFormulaTrainer() {
                                 }}
                                 type="button"
                             >
-                                Не знаю
+                                {t.dontKnow}
                             </button>
 
                             <button
@@ -1118,7 +1233,7 @@ function BlitzFormulaTrainer() {
                                 }}
                                 type="button"
                             >
-                                Знаю
+                                {t.know}
                             </button>
                         </div>
                     </div>

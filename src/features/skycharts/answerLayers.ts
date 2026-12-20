@@ -1,4 +1,6 @@
 import type { Star } from '../../data/stars'
+import type { Language } from '../../i18n/language'
+import { starName } from '../../i18n/localizedData'
 import {
     BOUNDARY_CROSSING_LABELS,
     REFERENCE_POINT_LABELS,
@@ -26,6 +28,7 @@ type BuildSkyChartAnswerMarkersOptions = {
         ProjectedStar
     >
     starDeckById: ReadonlyMap<string, Star>
+    language: Language
     markerStatuses?: Readonly<Record<
         string,
         'correct' | 'partial' | 'incorrect'
@@ -38,6 +41,7 @@ export function buildSkyChartAnswerMarkers({
     activeTask,
     projectedStarsById,
     starDeckById,
+    language,
     markerStatuses,
 }: BuildSkyChartAnswerMarkersOptions) {
     const markers: SkyChartMarker[] = []
@@ -175,7 +179,11 @@ export function buildSkyChartAnswerMarkers({
                     x: projectedStar.x,
                     y: projectedStar.y,
                     label: active
-                        ? selectedDeckStar?.name
+                        ? (
+                            selectedDeckStar
+                                ? starName(selectedDeckStar, language)
+                                : undefined
+                        )
                         : (
                             designation
                             || undefined
@@ -206,6 +214,7 @@ export function buildSkyChartAnswerMarkers({
                 activeTask,
                 projectedStarsById,
                 starDeckById,
+                language,
             }),
         )
     }

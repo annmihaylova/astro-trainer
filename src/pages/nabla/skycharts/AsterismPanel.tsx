@@ -4,7 +4,49 @@ import type {
 import {
     TaskItemMark,
 } from '../../../features/skycharts/TaskItemResult'
+import { defineText, useText } from '../../../i18n/text'
 import ToolSwitch from './ToolSwitch'
+
+const text = defineText({
+    ru: {
+        eraseHint: 'Нажмите на линию, чтобы стереть её',
+        nextStar: 'Выберите следующую звезду',
+        firstStar: 'Выберите первую звезду',
+        draw: 'Рисование',
+        continuous: 'Непрерывная линия',
+        undo: 'Отменить',
+        finishLine: 'Завершить линию',
+        clearAll: 'Очистить всё',
+        checkTitle: 'После проверки линии нельзя будет изменить',
+        check: 'Проверить',
+        note: 'Звёзды почти на одной прямой можно соединять напрямую. Допускается одна лишняя ветка, а если их больше, созвездие не засчитывается.',
+        perfect: 'Все видимые созвездия распознаны',
+        score: (percent: number) => `Оценка: ${percent}%`,
+        correct: 'Правильных созвездий:',
+        incorrect: 'Неправильных:',
+        extraLines: 'Лишних линий:',
+        missingLines: 'Не дорисовано:',
+    },
+    en: {
+        eraseHint: 'Click a line to erase it',
+        nextStar: 'Choose the next star',
+        firstStar: 'Choose the first star',
+        draw: 'Draw',
+        continuous: 'Continuous line',
+        undo: 'Undo',
+        finishLine: 'Finish line',
+        clearAll: 'Clear all',
+        checkTitle: 'After checking, the lines cannot be changed',
+        check: 'Check',
+        note: 'Stars that lie almost in a straight line can be joined directly. One extra branch is allowed; with more, the constellation is not counted.',
+        perfect: 'All visible constellations recognized',
+        score: (percent: number) => `Score: ${percent}%`,
+        correct: 'Correct constellations:',
+        incorrect: 'Incorrect:',
+        extraLines: 'Extra lines:',
+        missingLines: 'Missing lines:',
+    },
+})
 
 type AsterismPanelProps = {
     eraseMode: boolean
@@ -38,6 +80,7 @@ function AsterismPanel({
     onReset,
     onCheck,
 }: AsterismPanelProps) {
+    const t = useText(text)
     // Сначала незасчитанные созвездия, внутри — по алфавиту.
     const constellationResults = evaluation
         ? [...evaluation.constellations].sort((first, second) => (
@@ -50,15 +93,15 @@ function AsterismPanel({
         <div className="skychart-drawing-panel">
             <strong>
                 {eraseMode
-                    ? 'Нажмите на линию, чтобы стереть её'
+                    ? t.eraseHint
                     : hasSelectedStar
-                        ? 'Выберите следующую звезду'
-                        : 'Выберите первую звезду'}
+                        ? t.nextStar
+                        : t.firstStar}
             </strong>
 
             <ToolSwitch
                 eraseMode={eraseMode}
-                drawLabel="Рисование"
+                drawLabel={t.draw}
                 onDraw={onDraw}
                 onErase={onErase}
             />
@@ -71,7 +114,7 @@ function AsterismPanel({
                         event.target.checked,
                     )}
                 />
-                <span>Непрерывная линия</span>
+                <span>{t.continuous}</span>
             </label>
 
             <div className="skychart-drawing-actions">
@@ -81,7 +124,7 @@ function AsterismPanel({
                     onClick={onUndo}
                     disabled={lineCount === 0}
                 >
-                    Отменить
+                    {t.undo}
                 </button>
                 <button
                     type="button"
@@ -89,7 +132,7 @@ function AsterismPanel({
                     onClick={onFinishChain}
                     disabled={!hasSelectedStar}
                 >
-                    Завершить линию
+                    {t.finishLine}
                 </button>
                 <button
                     type="button"
@@ -97,23 +140,21 @@ function AsterismPanel({
                     onClick={onReset}
                     disabled={lineCount === 0 && !hasSelectedStar}
                 >
-                    Очистить всё
+                    {t.clearAll}
                 </button>
                 <button
                     type="button"
                     className="btn skychart-check-button"
                     onClick={onCheck}
                     disabled={!canCheck}
-                    title="После проверки линии нельзя будет изменить"
+                    title={t.checkTitle}
                 >
-                    Проверить
+                    {t.check}
                 </button>
             </div>
 
             <p className="skychart-task-note">
-                Звёзды почти на одной прямой можно соединять
-                напрямую. Допускается одна лишняя ветка, а если
-                их больше, созвездие не засчитывается.
+                {t.note}
             </p>
 
             {evaluation && (
@@ -125,23 +166,23 @@ function AsterismPanel({
                 ].filter(Boolean).join(' ')}>
                     <strong>
                         {evaluation.isPerfect
-                            ? 'Все видимые созвездия распознаны'
-                            : `Оценка: ${evaluation.scorePercent}%`}
+                            ? t.perfect
+                            : t.score(evaluation.scorePercent)}
                     </strong>
                     <span>
-                        Правильных созвездий: {' '}
+                        {t.correct} {' '}
                         {evaluation.correctConstellationCount}
                         {' / '}
                         {evaluation.checkedConstellationCount}
                     </span>
                     <span>
-                        Неправильных: {evaluation.incorrectConstellationCount}
+                        {t.incorrect} {evaluation.incorrectConstellationCount}
                     </span>
                     <span>
-                        Лишних линий: {evaluation.extraLineCount}
+                        {t.extraLines} {evaluation.extraLineCount}
                     </span>
                     <span>
-                        Не дорисовано: {evaluation.missingLineCount}
+                        {t.missingLines} {evaluation.missingLineCount}
                     </span>
 
                     {constellationResults.length > 0 && (

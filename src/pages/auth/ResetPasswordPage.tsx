@@ -4,7 +4,55 @@ import { Link } from 'react-router'
 
 import { confirmPasswordReset } from '../../api/auth'
 import { ApiError } from '../../api/client'
+import { defineText, useText } from '../../i18n/text'
+import AuthLanguageSwitch from './AuthLanguageSwitch'
 import './AuthPage.css'
+
+
+const text = defineText({
+    ru: {
+        passwordsDiffer: 'Пароли не совпадают',
+        serverUnavailable: 'Не удалось связаться с сервером',
+        incompleteTitle: 'Ссылка неполная',
+        incompleteLead:
+            'Откройте ссылку из письма целиком '
+            + 'или запросите новое письмо.',
+        requestNew: 'Запросить новое письмо',
+        changedTitle: 'Пароль изменён',
+        yourLogin: (login: string) => `Ваш логин: ${login}. `,
+        canSignIn: 'Теперь можно войти с новым паролем.',
+        signIn: 'Войти',
+        title: 'Новый пароль',
+        lead:
+            'Придумайте новый пароль: '
+            + 'от 8 до 128 символов.',
+        newPassword: 'Новый пароль',
+        passwordRepeat: 'Повторите пароль',
+        submitting: 'Сохраняем...',
+        submit: 'Сохранить пароль',
+    },
+    en: {
+        passwordsDiffer: 'The passwords do not match',
+        serverUnavailable: 'Could not reach the server',
+        incompleteTitle: 'The link is incomplete',
+        incompleteLead:
+            'Open the full link from the email '
+            + 'or request a new one.',
+        requestNew: 'Request a new email',
+        changedTitle: 'Password changed',
+        yourLogin: (login: string) => `Your username: ${login}. `,
+        canSignIn: 'You can now sign in with the new password.',
+        signIn: 'Sign in',
+        title: 'New password',
+        lead:
+            'Choose a new password '
+            + 'of 8 to 128 characters.',
+        newPassword: 'New password',
+        passwordRepeat: 'Repeat the password',
+        submitting: 'Saving...',
+        submit: 'Save password',
+    },
+})
 
 
 /*
@@ -20,6 +68,7 @@ function readTokenFromHash(): string {
 
 
 function ResetPasswordPage() {
+    const t = useText(text)
     const [token] = useState(readTokenFromHash)
     const [password, setPassword] = useState('')
     const [passwordRepeat, setPasswordRepeat] = useState('')
@@ -36,7 +85,7 @@ function ResetPasswordPage() {
         setErrorMessage('')
 
         if (password !== passwordRepeat) {
-            setErrorMessage('Пароли не совпадают')
+            setErrorMessage(t.passwordsDiffer)
             return
         }
 
@@ -54,7 +103,7 @@ function ResetPasswordPage() {
             setErrorMessage(
                 error instanceof ApiError
                     ? error.message
-                    : 'Не удалось связаться с сервером',
+                    : t.serverUnavailable,
             )
         } finally {
             setIsSubmitting(false)
@@ -66,16 +115,19 @@ function ResetPasswordPage() {
         return (
             <main className="auth-page">
                 <section className="auth-card">
+                    <AuthLanguageSwitch />
+
+                <AuthLanguageSwitch />
+
                     <header className="auth-heading">
                         <p className="auth-kicker">
                             Astro Trainer
                         </p>
 
-                        <h1>Ссылка неполная</h1>
+                        <h1>{t.incompleteTitle}</h1>
 
                         <p>
-                            Откройте ссылку из письма целиком
-                            или запросите новое письмо.
+                            {t.incompleteLead}
                         </p>
                     </header>
 
@@ -83,7 +135,7 @@ function ResetPasswordPage() {
                         className="auth-submit auth-submit--link"
                         to="/forgot-password"
                     >
-                        Запросить новое письмо
+                        {t.requestNew}
                     </Link>
                 </section>
             </main>
@@ -95,18 +147,22 @@ function ResetPasswordPage() {
         return (
             <main className="auth-page">
                 <section className="auth-card">
+                    <AuthLanguageSwitch />
+
+                <AuthLanguageSwitch />
+
                     <header className="auth-heading">
                         <p className="auth-kicker">
                             Astro Trainer
                         </p>
 
-                        <h1>Пароль изменён</h1>
+                        <h1>{t.changedTitle}</h1>
 
                         <p>
                             {changedLogin
-                                ? `Ваш логин: ${changedLogin}. `
+                                ? t.yourLogin(changedLogin)
                                 : ''}
-                            Теперь можно войти с новым паролем.
+                            {t.canSignIn}
                         </p>
                     </header>
 
@@ -114,7 +170,7 @@ function ResetPasswordPage() {
                         className="auth-submit auth-submit--link"
                         to="/login"
                     >
-                        Войти
+                        {t.signIn}
                     </Link>
                 </section>
             </main>
@@ -125,16 +181,17 @@ function ResetPasswordPage() {
     return (
         <main className="auth-page">
             <section className="auth-card">
+                <AuthLanguageSwitch />
+
                 <header className="auth-heading">
                     <p className="auth-kicker">
                         Astro Trainer
                     </p>
 
-                    <h1>Новый пароль</h1>
+                    <h1>{t.title}</h1>
 
                     <p>
-                        Придумайте новый пароль:
-                        от 8 до 128 символов.
+                        {t.lead}
                     </p>
                 </header>
 
@@ -143,7 +200,7 @@ function ResetPasswordPage() {
                     onSubmit={handleSubmit}
                 >
                     <label className="auth-field">
-                        <span>Новый пароль</span>
+                        <span>{t.newPassword}</span>
 
                         <input
                             autoComplete="new-password"
@@ -160,7 +217,7 @@ function ResetPasswordPage() {
                     </label>
 
                     <label className="auth-field">
-                        <span>Повторите пароль</span>
+                        <span>{t.passwordRepeat}</span>
 
                         <input
                             autoComplete="new-password"
@@ -193,8 +250,8 @@ function ResetPasswordPage() {
                         type="submit"
                     >
                         {isSubmitting
-                            ? 'Сохраняем...'
-                            : 'Сохранить пароль'}
+                            ? t.submitting
+                            : t.submit}
                     </button>
                 </form>
             </section>

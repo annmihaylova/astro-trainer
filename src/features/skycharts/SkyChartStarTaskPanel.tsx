@@ -2,6 +2,9 @@ import type { ChangeEvent } from 'react'
 import type {
     Star,
 } from '../../data/stars'
+import { useLanguage } from '../../i18n/language'
+import { starName } from '../../i18n/localizedData'
+import { defineText } from '../../i18n/text'
 import {
     BAYER_GREEK_LETTERS,
     buildSimpleBayerDesignation,
@@ -19,6 +22,38 @@ import {
     TaskItemCorrection,
     TaskItemMark,
 } from './TaskItemResult'
+
+
+const text = defineText({
+    ru: {
+        instruction: 'Нажмите на звезду на карте, затем укажите её название и обозначение Байера',
+        selectedStar: 'Выбранная звезда на карте',
+        done: 'Готово',
+        starName: 'Название звезды',
+        choose: 'Выберите',
+        greekLetter: 'Греческая буква',
+        constellation: 'Созвездие',
+        deleteMarker: 'Удалить эту отметку',
+        clickFirst: 'Сначала нажмите на нужную звезду прямо на карте.',
+        marked: '✓ отмечено',
+        absent: 'нет на карте',
+        absentButton: 'Нет на карте',
+    },
+    en: {
+        instruction: 'Click a star on the chart, then enter its name and Bayer designation',
+        selectedStar: 'Selected star on the chart',
+        done: 'Done',
+        starName: 'Star name',
+        choose: 'Choose',
+        greekLetter: 'Greek letter',
+        constellation: 'Constellation',
+        deleteMarker: 'Delete this mark',
+        clickFirst: 'First click the star on the chart.',
+        marked: '✓ marked',
+        absent: 'not on the chart',
+        absentButton: 'Not on the chart',
+    },
+})
 
 
 type StarMarkerPatch = Partial<Pick<
@@ -54,6 +89,8 @@ function SkyChartStarTaskPanel({
     onDeleteMarker,
     onFinishEditing,
 }: SkyChartStarTaskPanelProps) {
+    const language = useLanguage()
+    const t = text[language]
     const editingMarker = editingMarkerId
         ? answer.markers.find(
             (marker) => marker.id === editingMarkerId,
@@ -74,32 +111,31 @@ function SkyChartStarTaskPanel({
     return (
         <div className="skychart-task-panel">
             <strong>
-                Нажмите на звезду на карте, затем укажите её название
-                и обозначение Байера
+                {t.instruction}
             </strong>
 
             {editingMarker && (
                 <div className="skychart-star-editor">
                     <div className="skychart-star-editor-header">
-                        <strong>Выбранная звезда на карте</strong>
+                        <strong>{t.selectedStar}</strong>
                         <button
                             type="button"
                             className="btn"
                             onClick={onFinishEditing}
                         >
-                            Готово
+                            {t.done}
                         </button>
                     </div>
 
                     <label>
-                        <span>Название звезды</span>
+                        <span>{t.starName}</span>
                         <select
                             value={editingMarker.selectedStarId}
                             onChange={(event: ChangeEvent<HTMLSelectElement>) => onUpdateMarker({
                                 selectedStarId: event.target.value,
                             })}
                         >
-                            <option value="">Выберите</option>
+                            <option value="">{t.choose}</option>
                             {task.starIds.map((starId) => {
                                 const deckStar = starDeckById.get(starId)
 
@@ -113,7 +149,7 @@ function SkyChartStarTaskPanel({
                                         value={starId}
                                         disabled={usedStarIds.has(starId)}
                                     >
-                                        {deckStar.name}
+                                        {starName(deckStar, language)}
                                     </option>
                                 )
                             })}
@@ -122,7 +158,7 @@ function SkyChartStarTaskPanel({
 
                     <div className="skychart-bayer-editor">
                         <label>
-                            <span>Греческая буква</span>
+                            <span>{t.greekLetter}</span>
                             <select
                                 value={editingBayer.greekLetter}
                                 disabled={!editingMarker.selectedStarId}
@@ -147,7 +183,7 @@ function SkyChartStarTaskPanel({
                         </label>
 
                         <label>
-                            <span>Созвездие</span>
+                            <span>{t.constellation}</span>
                             <input
                                 type="text"
                                 maxLength={3}
@@ -178,14 +214,14 @@ function SkyChartStarTaskPanel({
                         className="btn btn--danger"
                         onClick={onDeleteMarker}
                     >
-                        Удалить эту отметку
+                        {t.deleteMarker}
                     </button>
                 </div>
             )}
 
             {!editingMarker && (
                 <p className="skychart-star-instruction">
-                    Сначала нажмите на нужную звезду прямо на карте.
+                    {t.clickFirst}
                 </p>
             )}
 
@@ -220,7 +256,7 @@ function SkyChartStarTaskPanel({
                                     }
                                 }}
                             >
-                                <span>{deckStar.name}</span>
+                                <span>{starName(deckStar, language)}</span>
                                 {result ? (
                                     <TaskItemMark status={result.status} />
                                 ) : (
@@ -230,9 +266,9 @@ function SkyChartStarTaskPanel({
                                             : 'skychart-target-status'
                                     }>
                                         {marker
-                                            ? '✓ отмечено'
+                                            ? t.marked
                                             : absent
-                                                ? 'нет на карте'
+                                                ? t.absent
                                                 : '—'}
                                     </span>
                                 )}
@@ -251,7 +287,7 @@ function SkyChartStarTaskPanel({
                                 aria-pressed={absent}
                                 onClick={() => onToggleAbsent(starId)}
                             >
-                                Нет на карте
+                                {t.absentButton}
                             </button>
                             <TaskItemCorrection item={result} />
                         </div>

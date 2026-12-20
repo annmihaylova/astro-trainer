@@ -17,6 +17,22 @@ import type {
     BoundStellariumReference,
 } from '../../../features/skycharts/stellariumReference'
 import type { CatalogStar } from '../../../features/skycharts/types'
+import { currentText, defineText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: {
+        catalogFetch: 'Каталог не загрузился',
+        catalog: 'Не удалось загрузить каталог звёзд.',
+        stellarium: 'Не удалось загрузить линии созвездий Stellarium.',
+        boundaries: 'Не удалось загрузить границы созвездий IAU.',
+    },
+    en: {
+        catalogFetch: 'The catalog did not load',
+        catalog: 'Could not load the star catalog.',
+        stellarium: 'Could not load the Stellarium constellation lines.',
+        boundaries: 'Could not load the IAU constellation boundaries.',
+    },
+})
 
 const EMPTY_BOUNDARIES: readonly ConstellationBoundary[] = []
 
@@ -24,7 +40,7 @@ async function fetchStarCatalog(signal: AbortSignal) {
     return await fetchSkyChartJson(
         '/skycharts/stars.json',
         signal,
-        'Каталог не загрузился',
+        currentText(text).catalogFetch,
     ) as CatalogStar[]
 }
 
@@ -68,7 +84,7 @@ export function useSkyChartData(
                 if (!isAbortError(catalogResult.reason)) {
                     setCatalogError(errorMessage(
                         catalogResult.reason,
-                        'Не удалось загрузить каталог звёзд.',
+                        currentText(text).catalog,
                     ))
                 }
             } else {
@@ -79,7 +95,7 @@ export function useSkyChartData(
                 if (!isAbortError(referenceResult.reason)) {
                     setStellariumError(errorMessage(
                         referenceResult.reason,
-                        'Не удалось загрузить линии созвездий Stellarium.',
+                        currentText(text).stellarium,
                     ))
                 }
             } else {
@@ -128,7 +144,7 @@ export function useSkyChartData(
 
                 setBoundariesError(errorMessage(
                     error,
-                    'Не удалось загрузить границы созвездий IAU.',
+                    currentText(text).boundaries,
                 ))
             }
         }

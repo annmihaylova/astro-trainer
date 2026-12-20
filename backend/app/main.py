@@ -87,6 +87,10 @@ from app.email_service import (
     send_password_reset_email,
     send_verification_email,
 )
+from app.i18n import (
+    LanguageMiddleware,
+    t,
+)
 from app.rate_limit import (
     LOGIN_FAILURES_PER_IP,
     LOGIN_FAILURES_PER_USER,
@@ -133,6 +137,13 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+# Язык ответа (ru/en) из заголовка Accept-Language.
+# Accept-Language входит в safelisted-заголовки CORS,
+# Starlette разрешает его всегда.
+app.add_middleware(
+    LanguageMiddleware,
+)
+
 
 DatabaseSession = Annotated[
     Session,
@@ -154,7 +165,10 @@ BearerCredentials = Annotated[
 def create_authentication_error() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Необходимо войти в аккаунт",
+        detail=t(
+            "Необходимо войти в аккаунт",
+            "Please sign in",
+        ),
         headers={
             "WWW-Authenticate": "Bearer",
         },
@@ -250,9 +264,11 @@ def learning_progress_to_messier_item(
             status_code=(
                 status.HTTP_500_INTERNAL_SERVER_ERROR
             ),
-            detail=(
+            detail=t(
                 "В базе сохранён некорректный "
-                "тип карточки"
+                "тип карточки",
+                "The database contains an invalid "
+                "card type",
             ),
         )
 
@@ -282,9 +298,11 @@ def learning_progress_to_stars_item(
             status_code=(
                 status.HTTP_500_INTERNAL_SERVER_ERROR
             ),
-            detail=(
+            detail=t(
                 "В базе сохранён некорректный "
-                "тип карточки звезды"
+                "тип карточки звезды",
+                "The database contains an invalid "
+                "star card type",
             ),
         )
 
@@ -362,10 +380,13 @@ def build_email_verification_url(
 
 PASSWORD_RESET_TOKEN_MINUTES = 60
 
-PASSWORD_RESET_GENERIC_MESSAGE = (
-    "Если аккаунт с такой почтой есть, "
-    "мы отправили на неё письмо со ссылкой."
-)
+def password_reset_generic_message() -> str:
+    return t(
+        "Если аккаунт с такой почтой есть, "
+        "мы отправили на неё письмо со ссылкой.",
+        "If an account with this email exists, "
+        "we have sent a link to it.",
+    )
 
 
 def build_password_reset_url(
@@ -383,7 +404,10 @@ def build_password_reset_url(
 @app.get("/")
 def root() -> dict[str, str]:
     return {
-        "message": "Astro Trainer API работает",
+        "message": t(
+            "Astro Trainer API работает",
+            "Astro Trainer API is running",
+        ),
     }
 
 
@@ -436,9 +460,11 @@ def register_user(
     if user_with_same_email is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=(
+            detail=t(
                 "Аккаунт с такой электронной "
-                "почтой уже существует"
+                "почтой уже существует",
+                "An account with this email "
+                "already exists",
             ),
         )
 
@@ -452,7 +478,10 @@ def register_user(
     if user_with_same_login is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Этот логин уже занят",
+            detail=t(
+                "Этот логин уже занят",
+                "This login is already taken",
+            ),
         )
 
     user = User(
@@ -485,9 +514,11 @@ def register_user(
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=(
+            detail=t(
                 "Электронная почта или логин "
-                "уже заняты"
+                "уже заняты",
+                "This email or login "
+                "is already taken",
             ),
         ) from error
 
@@ -572,7 +603,10 @@ def login_user(
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Неверный логин или пароль",
+            detail=t(
+                "Неверный логин или пароль",
+                "Incorrect login or password",
+            ),
         )
 
     return AuthResponse(
@@ -607,9 +641,11 @@ def request_email_verification(
         is not None
     ):
         return EmailVerificationResponse(
-            message=(
+            message=t(
                 "Электронная почта "
-                "уже подтверждена"
+                "уже подтверждена",
+                "Your email is "
+                "already confirmed",
             ),
             email_verified=True,
         )
@@ -655,15 +691,18 @@ def request_email_verification(
             status_code=(
                 status.HTTP_503_SERVICE_UNAVAILABLE
             ),
-            detail=(
+            detail=t(
                 "Не удалось отправить письмо. "
-                "Попробуйте позже."
+                "Попробуйте позже.",
+                "We could not send the email. "
+                "Please try again later.",
             ),
         ) from error
 
     return EmailVerificationResponse(
-        message=(
-            "Письмо со ссылкой отправлено"
+        message=t(
+            "Письмо со ссылкой отправлено",
+            "We have sent you an email with a link",
         ),
         email_verified=False,
     )
@@ -702,9 +741,11 @@ def confirm_email_verification(
     ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
+            detail=t(
                 "Ссылка подтверждения "
-                "недействительна или истекла"
+                "недействительна или истекла",
+                "The confirmation link is "
+                "invalid or has expired",
             ),
         )
 
@@ -716,9 +757,11 @@ def confirm_email_verification(
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
+            detail=t(
                 "Аккаунт для этой ссылки "
-                "не найден"
+                "не найден",
+                "No account was found "
+                "for this link",
             ),
         )
 
@@ -744,8 +787,9 @@ def confirm_email_verification(
     database.commit()
 
     return EmailVerificationResponse(
-        message=(
-            "Электронная почта подтверждена"
+        message=t(
+            "Электронная почта подтверждена",
+            "Your email is confirmed",
         ),
         email_verified=True,
     )
@@ -887,9 +931,11 @@ def save_messier_progress(
             status_code=(
                 status.HTTP_409_CONFLICT
             ),
-            detail=(
+            detail=t(
                 "Не удалось сохранить прогресс "
-                "из-за конфликта данных"
+                "из-за конфликта данных",
+                "Could not save progress "
+                "because of a data conflict",
             ),
         ) from error
 
@@ -934,9 +980,11 @@ def reset_messier_progress(
     database.commit()
 
     return ProgressResetResponse(
-        message=(
+        message=t(
             "Прогресс по объектам Мессье "
-            "сброшен"
+            "сброшен",
+            "Messier objects progress "
+            "has been reset",
         ),
     )
 
@@ -1077,9 +1125,11 @@ def apply_stars_progress(
             status_code=(
                 status.HTTP_422_UNPROCESSABLE_CONTENT
             ),
-            detail=(
+            detail=t(
                 "Слишком много звёзд в прогрессе: "
-                f"в колоде всего {STARS_ALL_COUNT}"
+                f"в колоде всего {STARS_ALL_COUNT}",
+                "Too many stars in the progress: "
+                f"the deck has only {STARS_ALL_COUNT}",
             ),
         )
 
@@ -1123,9 +1173,11 @@ def commit_stars_progress(
             status_code=(
                 status.HTTP_409_CONFLICT
             ),
-            detail=(
+            detail=t(
                 "Не удалось сохранить прогресс "
-                "звёзд из-за конфликта данных"
+                "звёзд из-за конфликта данных",
+                "Could not save star progress "
+                "because of a data conflict",
             ),
         ) from error
 
@@ -1258,14 +1310,21 @@ def reset_stars_progress(
     )
 
     mode_label = (
-        "основным звёздам"
+        t(
+            "основным звёздам",
+            "the main stars",
+        )
         if mode == "main"
-        else "всей колоде звёзд"
+        else t(
+            "всей колоде звёзд",
+            "the full star deck",
+        )
     )
 
     return ProgressResetResponse(
-        message=(
-            f"Прогресс по {mode_label} сброшен"
+        message=t(
+            f"Прогресс по {mode_label} сброшен",
+            f"Progress for {mode_label} has been reset",
         ),
     )
 
@@ -1420,9 +1479,11 @@ def save_blitz_progress(
             status_code=(
                 status.HTTP_409_CONFLICT
             ),
-            detail=(
+            detail=t(
                 "Не удалось сохранить прогресс "
-                "из-за конфликта данных"
+                "из-за конфликта данных",
+                "Could not save progress "
+                "because of a data conflict",
             ),
         ) from error
 
@@ -1449,7 +1510,10 @@ def reset_blitz_progress(
     database.commit()
 
     return ProgressResetResponse(
-        message="Прогресс по блицу сброшен",
+        message=t(
+            "Прогресс по блицу сброшен",
+            "Blitz progress has been reset",
+        ),
     )
 
 
@@ -1631,9 +1695,11 @@ def save_sky_chart_result(
                 status_code=(
                     status.HTTP_409_CONFLICT
                 ),
-                detail=(
+                detail=t(
                     "Не удалось сохранить результат "
-                    "из-за конфликта данных"
+                    "из-за конфликта данных",
+                    "Could not save the result "
+                    "because of a data conflict",
                 ),
             ) from error
 
@@ -1662,7 +1728,10 @@ def reset_sky_chart_results(
     database.commit()
 
     return ProgressResetResponse(
-        message="История скайчартов очищена",
+        message=t(
+            "История скайчартов очищена",
+            "Sky chart history has been cleared",
+        ),
     )
 
 
@@ -1694,14 +1763,20 @@ def delete_sky_chart_result(
             status_code=(
                 status.HTTP_404_NOT_FOUND
             ),
-            detail="Результат не найден",
+            detail=t(
+                "Результат не найден",
+                "Result not found",
+            ),
         )
 
     database.delete(result)
     database.commit()
 
     return ProgressResetResponse(
-        message="Результат удалён",
+        message=t(
+            "Результат удалён",
+            "The result has been deleted",
+        ),
     )
 
 
@@ -1753,7 +1828,7 @@ def request_password_reset(
     # по нему нельзя узнать, кто зарегистрирован.
     if user is None:
         return PasswordResetResponse(
-            message=PASSWORD_RESET_GENERIC_MESSAGE,
+            message=password_reset_generic_message(),
         )
 
     database.execute(
@@ -1808,14 +1883,16 @@ def request_password_reset(
             status_code=(
                 status.HTTP_503_SERVICE_UNAVAILABLE
             ),
-            detail=(
+            detail=t(
                 "Не удалось отправить письмо. "
-                "Попробуйте позже."
+                "Попробуйте позже.",
+                "We could not send the email. "
+                "Please try again later.",
             ),
         ) from error
 
     return PasswordResetResponse(
-        message=PASSWORD_RESET_GENERIC_MESSAGE,
+        message=password_reset_generic_message(),
     )
 
 
@@ -1851,9 +1928,11 @@ def confirm_password_reset(
             status_code=(
                 status.HTTP_400_BAD_REQUEST
             ),
-            detail=(
+            detail=t(
                 "Ссылка недействительна или "
-                "устарела. Запросите новую."
+                "устарела. Запросите новую.",
+                "This link is invalid or has "
+                "expired. Please request a new one.",
             ),
         )
 
@@ -1867,9 +1946,11 @@ def confirm_password_reset(
             status_code=(
                 status.HTTP_400_BAD_REQUEST
             ),
-            detail=(
+            detail=t(
                 "Ссылка недействительна или "
-                "устарела. Запросите новую."
+                "устарела. Запросите новую.",
+                "This link is invalid or has "
+                "expired. Please request a new one.",
             ),
         )
 
@@ -1899,6 +1980,9 @@ def confirm_password_reset(
     database.commit()
 
     return PasswordResetResponse(
-        message="Пароль изменён",
+        message=t(
+            "Пароль изменён",
+            "Your password has been changed",
+        ),
         login=user.login,
     )

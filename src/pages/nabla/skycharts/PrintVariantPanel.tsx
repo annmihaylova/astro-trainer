@@ -8,12 +8,39 @@ import {
 import type {
     BoundStellariumReference,
 } from '../../../features/skycharts/stellariumReference'
+import { useLanguage } from '../../../i18n/language'
+import { defineText, LOCALES } from '../../../i18n/text'
 
 type PrintVariantPanelProps = {
     reference: BoundStellariumReference | null
 }
 
 type PrintFile = 'tasks' | 'answers'
+
+const text = defineText({
+    ru: {
+        numberRange: (max: string) => `Номер варианта — от 1 до ${max}`,
+        buildFailed: 'Не получилось собрать PDF. Попробуйте ещё раз.',
+        title: 'Вариант для печати',
+        description: 'Четыре листа, как на квале: задания и три карты, а ответы в отдельном файле.',
+        variantNumber: 'Вариант №',
+        another: 'Другой',
+        building: 'Собираем…',
+        tasks: 'Задания',
+        answers: 'Ответы',
+    },
+    en: {
+        numberRange: (max: string) => `The variant number must be from 1 to ${max}`,
+        buildFailed: 'Could not build the PDF. Please try again.',
+        title: 'Printable variant',
+        description: 'Four sheets, as in the qualifying round: the tasks and three charts, with the answers in a separate file.',
+        variantNumber: 'Variant no.',
+        another: 'Another',
+        building: 'Building…',
+        tasks: 'Tasks',
+        answers: 'Answers',
+    },
+})
 
 const VARIANT_STORAGE_KEY = 'astro-trainer:skychart-print-variant:v1'
 
@@ -51,6 +78,8 @@ function saveVariantNumber(value: number) {
  * ответы можно скачать и позже.
  */
 function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
+    const language = useLanguage()
+    const t = text[language]
     const [variantText, setVariantText] = useState(
         () => String(loadVariantNumber()),
     )
@@ -67,7 +96,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
 
         if (!isVariantNumber(number)) {
             setError(
-                `Номер варианта — от 1 до ${MAX_VARIANT.toLocaleString('ru')}`,
+                t.numberRange(MAX_VARIANT.toLocaleString(LOCALES[language])),
             )
             return
         }
@@ -86,6 +115,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
                 reference,
                 await loadPrintAssets(),
                 file === 'answers',
+                language,
             )
 
             document.save(
@@ -93,7 +123,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
             )
             saveVariantNumber(number)
         } catch {
-            setError('Не получилось собрать PDF. Попробуйте ещё раз.')
+            setError(t.buildFailed)
         } finally {
             setBuilding(null)
         }
@@ -104,16 +134,15 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
             aria-labelledby="skychart-print-title"
             className="skychart-print"
         >
-            <h3 id="skychart-print-title">Вариант для печати</h3>
+            <h3 id="skychart-print-title">{t.title}</h3>
 
             <p>
-                Четыре листа, как на квале: задания и три карты,
-                а ответы в отдельном файле.
+                {t.description}
             </p>
 
             <div className="skychart-print-number">
                 <label>
-                    <span>Вариант №</span>
+                    <span>{t.variantNumber}</span>
                     <input
                         inputMode="numeric"
                         maxLength={6}
@@ -137,7 +166,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
                     type="button"
                 >
                     <Shuffle aria-hidden="true" size={16} />
-                    Другой
+                    {t.another}
                 </button>
             </div>
 
@@ -149,7 +178,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
                     type="button"
                 >
                     <Download aria-hidden="true" size={16} />
-                    {building === 'tasks' ? 'Собираем…' : 'Задания'}
+                    {building === 'tasks' ? t.building : t.tasks}
                 </button>
 
                 <button
@@ -159,7 +188,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
                     type="button"
                 >
                     <Download aria-hidden="true" size={16} />
-                    {building === 'answers' ? 'Собираем…' : 'Ответы'}
+                    {building === 'answers' ? t.building : t.answers}
                 </button>
             </div>
 

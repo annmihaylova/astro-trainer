@@ -1,5 +1,24 @@
 import TheoryTopicList from '../../components/TheoryTopicList'
-import { blitzMethods } from '../../data/blitzMethods'
+import { useBlitzMethods } from '../../i18n/localizedData'
+import { defineText, useText } from '../../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        title: 'Методы',
+        lead: 'Приёмы, которые повторяются в блиц-тестах '
+            + 'прошлых лет, с короткой выжимкой, формулами '
+            + 'и разобранным примером к каждому.',
+        contents: 'Методы блица',
+    },
+    en: {
+        title: 'Methods',
+        lead: 'Techniques that come up again and again in past '
+            + 'blitz tests, each with a short summary, formulas '
+            + 'and a worked example.',
+        contents: 'Blitz methods',
+    },
+})
 
 
 /*
@@ -7,22 +26,23 @@ import { blitzMethods } from '../../data/blitzMethods'
  * в блиц-тестах. Тексты — в data/blitzMethods.ts.
  */
 function BlitzTheoryPage() {
+    const t = useText(text)
+    const topics = useBlitzMethods()
+
     return (
         <section className="blitz-content-page">
             <div className="blitz-intro">
-                <h2>Методы</h2>
+                <h2>{t.title}</h2>
 
                 <p className="blitz-methods-lead">
-                    Приёмы, которые повторяются в блиц-тестах
-                    прошлых лет, с короткой выжимкой, формулами
-                    и разобранным примером к каждому.
+                    {t.lead}
                 </p>
             </div>
 
             <TheoryTopicList
-                contentsLabel="Методы блица"
+                contentsLabel={t.contents}
                 section="blitz"
-                topics={blitzMethods}
+                topics={topics}
             />
         </section>
     )

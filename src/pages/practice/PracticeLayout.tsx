@@ -3,7 +3,23 @@ import {
     Outlet,
 } from 'react-router'
 
+import { defineText, useText } from '../../i18n/text'
+import RussianOnlyNote from './RussianOnlyNote'
 import './practice-page.css'
+
+
+const text = defineText({
+    ru: {
+        tabs: 'Разделы практического тура',
+        solutions: 'Решения',
+        cheatsheet: 'Шпаргалка',
+    },
+    en: {
+        tabs: 'Practical round sections',
+        solutions: 'Solutions',
+        cheatsheet: 'Cheat sheet',
+    },
+})
 
 
 function getTabClassName({
@@ -18,10 +34,12 @@ function getTabClassName({
 
 
 function PracticeLayout() {
+    const t = useText(text)
+
     return (
         <main className="page">
             <nav
-                aria-label="Разделы практического тура"
+                aria-label={t.tabs}
                 className="section-tabs"
             >
                 <NavLink
@@ -29,16 +47,18 @@ function PracticeLayout() {
                     end
                     to="/practice"
                 >
-                    Решения
+                    {t.solutions}
                 </NavLink>
 
                 <NavLink
                     className={getTabClassName}
                     to="/practice/cheatsheet"
                 >
-                    Шпаргалка
+                    {t.cheatsheet}
                 </NavLink>
             </nav>
+
+            <RussianOnlyNote />
 
             <Outlet />
         </main>

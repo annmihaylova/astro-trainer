@@ -15,8 +15,37 @@ import {
     type CheatSection,
 } from '../../data/praks'
 
+import { defineText, useText } from '../../i18n/text'
 import './practice-page.css'
 import './cheatsheet.css'
+
+
+const pageText = defineText({
+    ru: {
+        title: 'Шпаргалка по Python',
+        lead: 'Приёмы, которые встречались в праках, с рабочими '
+            + 'примерами. Файлы с данными не нужны: достаточно '
+            + 'скопировать импорты и любую карточку после них.',
+        loading: 'Загрузка…',
+        search: 'Поиск по шпаргалке',
+        searchPlaceholder: 'curve_fit, азимут…',
+        contents: 'Оглавление шпаргалки',
+        nothingFound: 'Ничего не нашлось. Попробуйте '
+            + 'одно слово или имя функции.',
+    },
+    en: {
+        title: 'Python cheat sheet',
+        lead: 'Techniques that came up in the practical rounds, with working '
+            + 'examples. No data files are needed: copy the imports '
+            + 'and any card after them.',
+        loading: 'Loading…',
+        search: 'Search the cheat sheet',
+        searchPlaceholder: 'curve_fit, azimuth…',
+        contents: 'Cheat sheet contents',
+        nothingFound: 'Nothing found. Try a single word '
+            + 'or a function name.',
+    },
+})
 
 
 const FOLDER = 'cheatsheet'
@@ -55,6 +84,7 @@ function scrollToId(id: string): void {
  * в praks/src/cheatsheet.py.
  */
 function PracticeCheatsheetPage() {
+    const t = useText(pageText)
     const navigate = useNavigate()
     const [sections, setSections] = useState<CheatSection[] | null>(null)
     const [error, setError] = useState<string | null>(null)
@@ -139,12 +169,10 @@ function PracticeCheatsheetPage() {
         <>
             <header className="page-header cheat-header">
                 <div>
-                    <h1>Шпаргалка по Python</h1>
+                    <h1>{t.title}</h1>
 
                     <p className="page-lead">
-                        Приёмы, которые встречались в праках, с рабочими
-                        примерами. Файлы с данными не нужны: достаточно
-                        скопировать импорты и любую карточку после них.
+                        {t.lead}
                     </p>
                 </div>
 
@@ -171,7 +199,7 @@ function PracticeCheatsheetPage() {
             ) : null}
 
             {sections === null && !error ? (
-                <p className="page-lead">Загрузка…</p>
+                <p className="page-lead">{t.loading}</p>
             ) : null}
 
             {sections ? (
@@ -184,19 +212,19 @@ function PracticeCheatsheetPage() {
                             />
 
                             <input
-                                aria-label="Поиск по шпаргалке"
+                                aria-label={t.search}
                                 className="cheat-search-input"
                                 onChange={(event) =>
                                     setQuery(event.target.value)
                                 }
-                                placeholder="curve_fit, азимут…"
+                                placeholder={t.searchPlaceholder}
                                 type="search"
                                 value={query}
                             />
                         </label>
 
                         <nav
-                            aria-label="Оглавление шпаргалки"
+                            aria-label={t.contents}
                             className="cheat-toc"
                         >
                             {visible.map((section) => {
@@ -245,8 +273,7 @@ function PracticeCheatsheetPage() {
                     >
                         {visible.length === 0 ? (
                             <p className="page-lead">
-                                Ничего не нашлось. Попробуйте
-                                одно слово или имя функции.
+                                {t.nothingFound}
                             </p>
                         ) : null}
 

@@ -5,6 +5,23 @@
  * solution.json, картинки и файлы для скачивания.
  */
 
+import { currentText, defineText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        index: 'Не удалось загрузить список задач',
+        solution: 'Не удалось загрузить решение',
+        cheatsheet: 'Не удалось загрузить шпаргалку',
+    },
+    en: {
+        index: 'Could not load the list of problems',
+        solution: 'Could not load the solution',
+        cheatsheet: 'Could not load the cheat sheet',
+    },
+})
+
+
 export type PrakTask = {
     id: string
     series: string
@@ -83,7 +100,7 @@ export async function loadPrakIndex(): Promise<PrakTask[]> {
     const response = await fetch('/praks/index.json')
 
     if (!response.ok) {
-        throw new Error('Не удалось загрузить список задач')
+        throw new Error(currentText(text).index)
     }
 
     return response.json()
@@ -98,7 +115,7 @@ export async function loadPrakSolution(
     )
 
     if (!response.ok) {
-        throw new Error('Не удалось загрузить решение')
+        throw new Error(currentText(text).solution)
     }
 
     return response.json()
@@ -113,7 +130,7 @@ export async function loadCheatsheet(): Promise<{
     )
 
     if (!response.ok) {
-        throw new Error('Не удалось загрузить шпаргалку')
+        throw new Error(currentText(text).cheatsheet)
     }
 
     return response.json()

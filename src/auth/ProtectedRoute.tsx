@@ -7,6 +7,17 @@ import {
 import { useAuth } from './useAuth'
 
 import SiteHeader from '../components/SiteHeader'
+import { defineText, useText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        checking: 'Проверяем аккаунт...',
+    },
+    en: {
+        checking: 'Checking your account...',
+    },
+})
 
 function ProtectedRoute() {
     const {
@@ -15,6 +26,8 @@ function ProtectedRoute() {
     } = useAuth()
 
     const location = useLocation()
+
+    const t = useText(text)
 
 
     if (isLoading) {
@@ -28,7 +41,7 @@ function ProtectedRoute() {
                     color: '#ffffff',
                 }}
             >
-                <p>Проверяем аккаунт...</p>
+                <p>{t.checking}</p>
             </main>
         )
     }

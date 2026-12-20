@@ -9,7 +9,22 @@ import {
 } from 'react-router'
 
 import { useAuth } from '../auth/useAuth'
+import { defineText, useText } from '../i18n/text'
 import './AccountMenu.css'
+
+
+const text = defineText({
+    ru: {
+        openMenu: 'Открыть меню профиля',
+        profile: 'Личный кабинет',
+        logout: 'Выйти',
+    },
+    en: {
+        openMenu: 'Open profile menu',
+        profile: 'Profile',
+        logout: 'Sign out',
+    },
+})
 
 
 function getFirstCharacter(
@@ -26,6 +41,8 @@ function AccountMenu() {
         user,
         logout,
     } = useAuth()
+
+    const t = useText(text)
 
     const navigate = useNavigate()
 
@@ -119,7 +136,7 @@ function AccountMenu() {
             <button
                 aria-expanded={isOpen}
                 aria-haspopup="menu"
-                aria-label="Открыть меню профиля"
+                aria-label={t.openMenu}
                 className="account-menu-trigger"
                 onClick={() =>
                     setIsOpen(
@@ -166,7 +183,7 @@ function AccountMenu() {
                         role="menuitem"
                         to="/profile"
                     >
-                        Личный кабинет
+                        {t.profile}
                     </Link>
 
 
@@ -179,7 +196,7 @@ function AccountMenu() {
                         role="menuitem"
                         type="button"
                     >
-                        Выйти
+                        {t.logout}
                     </button>
                 </div>
             ) : null}

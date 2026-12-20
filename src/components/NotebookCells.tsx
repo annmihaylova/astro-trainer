@@ -2,6 +2,7 @@ import { useRef } from 'react'
 
 import CopyButton from './CopyButton'
 import NotebookHtml from './NotebookHtml'
+import { defineText, useText } from '../i18n/text'
 import {
     prakFileUrl,
     type PrakCell,
@@ -16,6 +17,12 @@ type NotebookCellsProps = {
 }
 
 
+const text = defineText({
+    ru: { plot: 'График' },
+    en: { plot: 'Plot' },
+})
+
+
 function CellOutput({
     output,
     folder,
@@ -23,6 +30,8 @@ function CellOutput({
     output: PrakOutput
     folder: string
 }) {
+    const t = useText(text)
+
     if (output.kind === 'text') {
         return (
             <pre className="nb-output">
@@ -44,7 +53,7 @@ function CellOutput({
 
     return (
         <img
-            alt="График"
+            alt={t.plot}
             className="nb-image"
             loading="lazy"
             src={prakFileUrl(folder, output.src)}

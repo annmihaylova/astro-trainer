@@ -1,3 +1,10 @@
+import { defineText, useText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: { eraser: 'Ластик' },
+    en: { eraser: 'Eraser' },
+})
+
 type ToolSwitchProps = {
     eraseMode: boolean
     drawLabel: string
@@ -12,6 +19,8 @@ function ToolSwitch({
     onDraw,
     onErase,
 }: ToolSwitchProps) {
+    const t = useText(text)
+
     return (
         <div className="skychart-tool-switch">
             <button
@@ -34,7 +43,7 @@ function ToolSwitch({
                 }
                 onClick={onErase}
             >
-                Ластик
+                {t.eraser}
             </button>
         </div>
     )

@@ -3,7 +3,22 @@ import {
     Outlet,
 } from 'react-router'
 
+import { defineText, useText } from '../../i18n/text'
 import './blitz-page.css'
+
+
+const text = defineText({
+    ru: {
+        tabs: 'Разделы блица',
+        formulas: 'Формулы',
+        theory: 'Теория',
+    },
+    en: {
+        tabs: 'Blitz sections',
+        formulas: 'Formulas',
+        theory: 'Theory',
+    },
+})
 
 
 function getTabClassName({
@@ -18,10 +33,12 @@ function getTabClassName({
 
 
 function BlitzLayout() {
+    const t = useText(text)
+
     return (
         <main className="page">
             <nav
-                aria-label="Разделы блица"
+                aria-label={t.tabs}
                 className="section-tabs"
             >
                 <NavLink
@@ -29,14 +46,14 @@ function BlitzLayout() {
                     end
                     to="/blitz"
                 >
-                    Формулы
+                    {t.formulas}
                 </NavLink>
 
                 <NavLink
                     className={getTabClassName}
                     to="/blitz/theory"
                 >
-                    Теория
+                    {t.theory}
                 </NavLink>
             </nav>
 

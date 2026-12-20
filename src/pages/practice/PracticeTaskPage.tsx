@@ -12,15 +12,48 @@ import {
     type PrakTask,
 } from '../../data/praks'
 
+import { currentText, defineText, useText } from '../../i18n/text'
+import RussianOnlyNote from './RussianOnlyNote'
 import './practice-page.css'
 
 
-// подписи к файлам для скачивания по расширению
-const fileLabels: Record<string, string> = {
-    ipynb: 'Тетрадка .ipynb',
-    py: 'Код .py',
-    pdf: 'PDF',
-}
+const text = defineText({
+    ru: {
+        // подписи к файлам для скачивания по расширению
+        fileLabels: {
+            ipynb: 'Тетрадка .ipynb',
+            py: 'Код .py',
+            pdf: 'PDF',
+        } as Record<string, string>,
+        notFound: 'Такой задачи нет',
+        allTasks: 'Все задачи',
+        gist: 'Условие коротко',
+        statement: 'Полное условие (astroedu.ru)',
+        data: 'Данные (astroedu.ru, zip)',
+        solution: 'Решение',
+        dataNote: 'Чтобы запустить тетрадку, положите файлы '
+            + 'из архива с данными в ту же папку.',
+        show: 'Показать решение',
+        loading: 'Загрузка…',
+    },
+    en: {
+        fileLabels: {
+            ipynb: 'Notebook .ipynb',
+            py: 'Code .py',
+            pdf: 'PDF',
+        },
+        notFound: 'There is no such problem',
+        allTasks: 'All problems',
+        gist: 'The problem in brief',
+        statement: 'Full statement (astroedu.ru)',
+        data: 'Data (astroedu.ru, zip)',
+        solution: 'Solution',
+        dataNote: 'To run the notebook, put the files '
+            + 'from the data archive in the same folder.',
+        show: 'Show solution',
+        loading: 'Loading…',
+    },
+})
 
 
 /*
@@ -30,6 +63,7 @@ const fileLabels: Record<string, string> = {
  * чтобы сначала можно было решить самой).
  */
 function PracticeTaskPage() {
+    const t = useText(text)
     const { taskId = '' } = useParams()
     const [task, setTask] = useState<PrakTask | null>(null)
     const [solution, setSolution] = useState<PrakSolution | null>(null)
@@ -42,7 +76,7 @@ function PracticeTaskPage() {
                 const found = tasks.find((item) => item.id === taskId)
 
                 if (!found) {
-                    throw new Error('Такой задачи нет')
+                    throw new Error(currentText(text).notFound)
                 }
 
                 setTask(found)
@@ -65,8 +99,10 @@ function PracticeTaskPage() {
                 to="/practice"
             >
                 <ArrowLeft size={16} />
-                Все задачи
+                {t.allTasks}
             </Link>
+
+            <RussianOnlyNote />
 
             {error ? (
                 <p className="practice-error">{error}</p>
@@ -83,7 +119,7 @@ function PracticeTaskPage() {
                     </header>
 
                     <section className="practice-block">
-                        <h2>Условие коротко</h2>
+                        <h2>{t.gist}</h2>
 
                         <NotebookHtml
                             className="nb-markdown"
@@ -97,7 +133,7 @@ function PracticeTaskPage() {
                                 target="_blank"
                             >
                                 <ExternalLink size={14} />
-                                Полное условие (astroedu.ru)
+                                {t.statement}
                             </a>
 
                             {task.dataUrl ? (
@@ -107,7 +143,7 @@ function PracticeTaskPage() {
                                     target="_blank"
                                 >
                                     <ExternalLink size={14} />
-                                    Данные (astroedu.ru, zip)
+                                    {t.data}
                                 </a>
                             ) : null}
 
@@ -126,7 +162,7 @@ function PracticeTaskPage() {
                     </section>
 
                     <section className="practice-block">
-                        <h2>Решение</h2>
+                        <h2>{t.solution}</h2>
 
                         <div className="practice-downloads">
                             {task.files.map((file) => (
@@ -137,7 +173,7 @@ function PracticeTaskPage() {
                                     key={file}
                                 >
                                     <Download size={16} />
-                                    {fileLabels[file.split('.').pop() ?? '']
+                                    {t.fileLabels[file.split('.').pop() ?? '']
                                         ?? file}
                                 </a>
                             ))}
@@ -145,8 +181,7 @@ function PracticeTaskPage() {
 
                         {task.dataUrl ? (
                             <p className="practice-note">
-                                Чтобы запустить тетрадку, положите файлы
-                                из архива с данными в ту же папку.
+                                {t.dataNote}
                             </p>
                         ) : (
                             <div className="practice-note" />
@@ -158,12 +193,12 @@ function PracticeTaskPage() {
                                 onClick={() => setIsOpen(true)}
                                 type="button"
                             >
-                                Показать решение
+                                {t.show}
                             </button>
                         )}
 
                         {isOpen && solution === null && !error ? (
-                            <p className="page-lead">Загрузка…</p>
+                            <p className="page-lead">{t.loading}</p>
                         ) : null}
 
                         {solution ? (

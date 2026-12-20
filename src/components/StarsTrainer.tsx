@@ -23,6 +23,14 @@ import {
 import { useFlashcardControls } from '../hooks/useFlashcardControls'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import { useTouchLayout } from '../hooks/useTouchLayout'
+import { useLanguage } from '../i18n/language'
+import { starName } from '../i18n/localizedData'
+import {
+    currentText,
+    defineText,
+    plural,
+    useText,
+} from '../i18n/text'
 import {
     createRequestDeduper,
     getAssetUrl,
@@ -67,6 +75,137 @@ const LEGACY_PROGRESS_STORAGE_KEY =
 
 const MODE_STORAGE_KEY =
     'astro-trainer:stars-mode:v1'
+
+
+const text = defineText({
+    ru: {
+        accountUnknown: 'Не удалось определить аккаунт.',
+        signInRequired: 'Необходимо войти в аккаунт.',
+        resetMain: (count: number) =>
+            `Сбросить прогресс по ${count} основным звёздам?`
+            + ' Их прогресс также исчезнет в полной колоде.',
+        resetAll: (count: number) =>
+            `Сбросить прогресс по всем ${count} звёздам?`,
+        deckChoice: 'Выбор колоды',
+        modeKicker: 'Режим повторения',
+        modeQuestion: 'Какие звёзды изучать?',
+        mainOnly: 'Только основные',
+        starCount: (count: number) =>
+            `${count} ${plural('ru', count, {
+                one: 'звезда',
+                few: 'звезды',
+                many: 'звёзд',
+            })}`,
+        sharedProgress: 'общий прогресс',
+        fullDeck: 'Вся колода',
+        includesMain: 'включает основные',
+        syncKicker: 'Синхронизация',
+        loadingTitle: 'Загружаем прогресс',
+        loadingBody: 'Получаем звёзды и очередь из вашего аккаунта.',
+        syncError: 'Ошибка синхронизации',
+        loadFailed: 'Не удалось загрузить прогресс',
+        retry: 'Попробовать снова',
+        saveError: 'Ошибка сохранения:',
+        deckDone: 'Колода завершена',
+        allLearnedTitle: 'Все звёзды этого режима выучены',
+        allLearnedBody: (count: number, streak: number) =>
+            `У каждой из ${count} звёзд набрана серия из ${streak}`
+            + ' правильных ответов подряд с чередованием направлений.',
+        goFullDeck: 'Перейти ко всей колоде',
+        startOver: 'Начать заново',
+        inQueue: 'В очереди',
+        learnedStars: 'Выучено звёзд',
+        currentStreak: 'Серия текущей',
+        shuffle: 'Перемешать',
+        resetProgress: 'Сбросить прогресс',
+        promptName: 'Название → обозначение и положение',
+        promptPosition: 'Положение → обозначение и название',
+        whichStar: 'Как называется эта звезда?',
+        showAnswer: 'Показать ответ',
+        positionPromptAlt: 'Положение звезды на карте неба',
+        answer: 'Ответ',
+        mainBadge: 'Основная',
+        otherBadge: 'Дополнительная',
+        positionCaption: 'Положение на карте неба',
+        positionAlt: (name: string) =>
+            `Положение звезды ${name} на карте неба`,
+        nameLabel: 'Название',
+        designationLabel: 'Обозначение',
+        dontKnow: 'Не знаю',
+        dontKnowHint: 'Серия обнулится, направление останется',
+        know: 'Знаю',
+        knowHint: (streak: number, required: number) =>
+            `Серия станет ${streak}/${required}, направление сменится`,
+        sourceNote: (total: number, main: number) =>
+            `В колоду вошли ${total} звёзд из выгруженной выборки`
+            + ` тестов astroedu. Основные ${main} звёзд входят`
+            + ' в полную колоду, поэтому их прогресс общий'
+            + ' для обоих режимов.',
+    },
+    en: {
+        accountUnknown: 'Could not identify your account.',
+        signInRequired: 'You need to sign in.',
+        resetMain: (count: number) =>
+            `Reset progress for the ${count} main stars?`
+            + ' Their progress in the full deck will be reset too.',
+        resetAll: (count: number) =>
+            `Reset progress for all ${count} stars?`,
+        deckChoice: 'Choose a deck',
+        modeKicker: 'Review mode',
+        modeQuestion: 'Which stars do you want to study?',
+        mainOnly: 'Main stars only',
+        starCount: (count: number) =>
+            `${count} ${plural('en', count, {
+                one: 'star',
+                many: 'stars',
+            })}`,
+        sharedProgress: 'shared progress',
+        fullDeck: 'Full deck',
+        includesMain: 'includes the main stars',
+        syncKicker: 'Syncing',
+        loadingTitle: 'Loading your progress',
+        loadingBody: 'Fetching your stars and queue from your account.',
+        syncError: 'Sync error',
+        loadFailed: 'Could not load your progress',
+        retry: 'Try again',
+        saveError: 'Could not save progress:',
+        deckDone: 'Deck complete',
+        allLearnedTitle: 'You have learned every star in this mode',
+        allLearnedBody: (count: number, streak: number) =>
+            `Each of the ${count} stars has a streak of ${streak}`
+            + ' correct answers in a row, with alternating directions.',
+        goFullDeck: 'Go to the full deck',
+        startOver: 'Start over',
+        inQueue: 'In queue',
+        learnedStars: 'Stars learned',
+        currentStreak: 'Current streak',
+        shuffle: 'Shuffle',
+        resetProgress: 'Reset progress',
+        promptName: 'Name → designation and position',
+        promptPosition: 'Position → designation and name',
+        whichStar: 'Which star is this?',
+        showAnswer: 'Show answer',
+        positionPromptAlt: 'Position of the star on the sky map',
+        answer: 'Answer',
+        mainBadge: 'Main',
+        otherBadge: 'Additional',
+        positionCaption: 'Position on the sky map',
+        positionAlt: (name: string) =>
+            `Position of ${name} on the sky map`,
+        nameLabel: 'Name',
+        designationLabel: 'Designation',
+        dontKnow: 'I don\'t know',
+        dontKnowHint: 'The streak resets, the direction stays',
+        know: 'I know',
+        knowHint: (streak: number, required: number) =>
+            `The streak becomes ${streak}/${required}, the direction switches`,
+        sourceNote: (total: number, main: number) =>
+            `The deck has ${total} stars taken from the exported set`
+            + ` of astroedu tests. The ${main} main stars are part`
+            + ' of the full deck, so their progress is shared'
+            + ' between both modes.',
+    },
+})
 
 
 const starsById = new Map(
@@ -373,6 +512,10 @@ function StarsTrainer() {
     const isTouchLayout =
         useTouchLayout()
 
+    const language = useLanguage()
+
+    const t = useText(text)
+
     const [
         studyMode,
         setStudyMode,
@@ -475,7 +618,7 @@ function StarsTrainer() {
         async function loadAccountProgress() {
             if (userId === null) {
                 finishLoading(
-                    'Не удалось определить аккаунт.',
+                    currentText(text).accountUnknown,
                 )
 
                 return
@@ -486,7 +629,7 @@ function StarsTrainer() {
 
             if (!token) {
                 finishLoading(
-                    'Необходимо войти в аккаунт.',
+                    currentText(text).signInRequired,
                 )
 
                 return
@@ -707,29 +850,11 @@ function StarsTrainer() {
 
     async function resetProgress():
         Promise<void> {
-        const modeLabel =
-            studyMode === 'main'
-                ? (
-                      `${mainStars.length} `
-                      + 'основным звёздам'
-                  )
-                : (
-                      `всем ${stars.length} `
-                      + 'звёздам'
-                  )
-
-        const extraWarning =
-            studyMode === 'main'
-                ? (
-                      ' Их прогресс также '
-                      + 'исчезнет в полной колоде.'
-                  )
-                : ''
-
         const shouldReset =
             window.confirm(
-                `Сбросить прогресс по ${modeLabel}?`
-                + extraWarning,
+                studyMode === 'main'
+                    ? t.resetMain(mainStars.length)
+                    : t.resetAll(stars.length),
             )
 
         if (!shouldReset) {
@@ -741,7 +866,7 @@ function StarsTrainer() {
 
         if (!token) {
             setSaveError(
-                'Необходимо войти в аккаунт.',
+                t.signInRequired,
             )
 
             return
@@ -838,15 +963,15 @@ function StarsTrainer() {
     const modePicker = (
         <div
             className="stars-mode-picker"
-            aria-label="Выбор колоды"
+            aria-label={t.deckChoice}
         >
             <div className="stars-mode-copy">
                 <p className="stars-card-kicker">
-                    Режим повторения
+                    {t.modeKicker}
                 </p>
 
                 <h3>
-                    Какие звёзды изучать?
+                    {t.modeQuestion}
                 </h3>
             </div>
 
@@ -875,13 +1000,13 @@ function StarsTrainer() {
                     type="button"
                 >
                     <strong>
-                        Только основные
+                        {t.mainOnly}
                     </strong>
 
                     <span>
-                        {mainStars.length} звёзд
+                        {t.starCount(mainStars.length)}
                         {' · '}
-                        общий прогресс
+                        {t.sharedProgress}
                     </span>
                 </button>
 
@@ -906,13 +1031,13 @@ function StarsTrainer() {
                     type="button"
                 >
                     <strong>
-                        Вся колода
+                        {t.fullDeck}
                     </strong>
 
                     <span>
-                        {stars.length} звёзд
+                        {t.starCount(stars.length)}
                         {' · '}
-                        включает основные
+                        {t.includesMain}
                     </span>
                 </button>
             </div>
@@ -927,16 +1052,15 @@ function StarsTrainer() {
 
                 <div className="stars-complete">
                     <p className="stars-card-kicker">
-                        Синхронизация
+                        {t.syncKicker}
                     </p>
 
                     <h3>
-                        Загружаем прогресс
+                        {t.loadingTitle}
                     </h3>
 
                     <p>
-                        Получаем звёзды и очередь
-                        из вашего аккаунта.
+                        {t.loadingBody}
                     </p>
                 </div>
             </section>
@@ -951,11 +1075,11 @@ function StarsTrainer() {
 
                 <div className="stars-complete">
                     <p className="stars-card-kicker">
-                        Ошибка синхронизации
+                        {t.syncError}
                     </p>
 
                     <h3>
-                        Не удалось загрузить прогресс
+                        {t.loadFailed}
                     </h3>
 
                     <p>
@@ -972,7 +1096,7 @@ function StarsTrainer() {
                         }}
                         type="button"
                     >
-                        Попробовать снова
+                        {t.retry}
                     </button>
                 </div>
             </section>
@@ -991,7 +1115,7 @@ function StarsTrainer() {
 
                 {saveError ? (
                     <p className="stars-source-note stars-source-note--error">
-                        Ошибка сохранения:
+                        {t.saveError}
                         {' '}
                         {saveError}
                     </p>
@@ -999,25 +1123,18 @@ function StarsTrainer() {
 
                 <div className="stars-complete">
                     <p className="stars-card-kicker">
-                        Колода завершена
+                        {t.deckDone}
                     </p>
 
                     <h3>
-                        Все звёзды этого режима
-                        выучены
+                        {t.allLearnedTitle}
                     </h3>
 
                     <p>
-                        У каждой из
-                        {' '}
-                        {activeStars.length}
-                        {' '}
-                        звёзд набрана серия из
-                        {' '}
-                        {REQUIRED_STREAK}
-                        {' '}
-                        правильных ответов подряд
-                        с чередованием направлений.
+                        {t.allLearnedBody(
+                            activeStars.length,
+                            REQUIRED_STREAK,
+                        )}
                     </p>
 
                     <div className="stars-complete-actions">
@@ -1034,7 +1151,7 @@ function StarsTrainer() {
                                 }}
                                 type="button"
                             >
-                                Перейти ко всей колоде
+                                {t.goFullDeck}
                             </button>
                         ) : null}
 
@@ -1048,7 +1165,7 @@ function StarsTrainer() {
                             }}
                             type="button"
                         >
-                            Начать заново
+                            {t.startOver}
                         </button>
                     </div>
                 </div>
@@ -1069,7 +1186,7 @@ function StarsTrainer() {
 
             {saveError ? (
                 <p className="stars-source-note stars-source-note--error">
-                    Ошибка сохранения:
+                    {t.saveError}
                     {' '}
                     {saveError}
                 </p>
@@ -1078,7 +1195,7 @@ function StarsTrainer() {
             <div className="stars-toolbar">
                 <div className="stars-stat">
                     <span>
-                        В очереди
+                        {t.inQueue}
                     </span>
 
                     <strong>
@@ -1088,7 +1205,7 @@ function StarsTrainer() {
 
                 <div className="stars-stat">
                     <span>
-                        Выучено звёзд
+                        {t.learnedStars}
                     </span>
 
                     <strong>
@@ -1100,7 +1217,7 @@ function StarsTrainer() {
 
                 <div className="stars-stat">
                     <span>
-                        Серия текущей
+                        {t.currentStreak}
                     </span>
 
                     <strong>
@@ -1118,7 +1235,7 @@ function StarsTrainer() {
                         }
                         type="button"
                     >
-                        Перемешать
+                        {t.shuffle}
                     </button>
 
                     <button
@@ -1128,7 +1245,7 @@ function StarsTrainer() {
                         }}
                         type="button"
                     >
-                        Сбросить прогресс
+                        {t.resetProgress}
                     </button>
                 </div>
             </div>
@@ -1144,16 +1261,8 @@ function StarsTrainer() {
                             {
                                 currentPromptKind
                                 === 'name'
-                                    ? (
-                                          'Название → '
-                                          + 'обозначение '
-                                          + 'и положение'
-                                      )
-                                    : (
-                                          'Положение → '
-                                          + 'обозначение '
-                                          + 'и название'
-                                      )
+                                    ? t.promptName
+                                    : t.promptPosition
                             }
                         </p>
 
@@ -1162,17 +1271,16 @@ function StarsTrainer() {
                             === 'name'
                                 ? (
                                       <h3>
-                                          {
-                                              currentStar
-                                                  .name
-                                          }
+                                          {starName(
+                                              currentStar,
+                                              language,
+                                          )}
                                       </h3>
                                   )
                                 : (
                                       <>
                                           <p className="stars-question-title">
-                                              Как называется
-                                              эта звезда?
+                                              {t.whichStar}
                                           </p>
 
                                           <div className="stars-position-prompt">
@@ -1181,8 +1289,7 @@ function StarsTrainer() {
                                                       positionImageUrl
                                                   }
                                                   alt={
-                                                      'Положение звезды '
-                                                      + 'на карте неба'
+                                                      t.positionPromptAlt
                                                   }
                                                   decoding="async"
                                               />
@@ -1199,7 +1306,7 @@ function StarsTrainer() {
                             onClick={controls.reveal}
                             type="button"
                         >
-                            Показать ответ
+                            {t.showAnswer}
                         </button>
                     </div>
                 ) : (
@@ -1207,11 +1314,14 @@ function StarsTrainer() {
                         <header className="stars-answer-header">
                             <div>
                                 <p className="stars-card-kicker">
-                                    Ответ
+                                    {t.answer}
                                 </p>
 
                                 <h3>
-                                    {currentStar.name}
+                                    {starName(
+                                        currentStar,
+                                        language,
+                                    )}
                                 </h3>
                             </div>
 
@@ -1229,8 +1339,8 @@ function StarsTrainer() {
                                 {
                                     currentStar.group
                                     === 'main'
-                                        ? 'Основная'
-                                        : 'Дополнительная'
+                                        ? t.mainBadge
+                                        : t.otherBadge
                                 }
                             </span>
                         </header>
@@ -1238,7 +1348,7 @@ function StarsTrainer() {
                         <div className="stars-answer-content">
                             <figure className="stars-image-panel">
                                 <figcaption>
-                                    Положение на карте неба
+                                    {t.positionCaption}
                                 </figcaption>
 
                                 <img
@@ -1246,9 +1356,12 @@ function StarsTrainer() {
                                         positionImageUrl
                                     }
                                     alt={
-                                        `Положение звезды `
-                                        + `${currentStar.name} `
-                                        + 'на карте неба'
+                                        t.positionAlt(
+                                            starName(
+                                                currentStar,
+                                                language,
+                                            ),
+                                        )
                                     }
                                     decoding="async"
                                 />
@@ -1257,17 +1370,20 @@ function StarsTrainer() {
                             <dl className="stars-details">
                                 <div>
                                     <dt>
-                                        Название
+                                        {t.nameLabel}
                                     </dt>
 
                                     <dd>
-                                        {currentStar.name}
+                                        {starName(
+                                            currentStar,
+                                            language,
+                                        )}
                                     </dd>
                                 </div>
 
                                 <div>
                                     <dt>
-                                        Обозначение
+                                        {t.designationLabel}
                                     </dt>
 
                                     <dd>
@@ -1294,11 +1410,10 @@ function StarsTrainer() {
                                 }}
                                 type="button"
                             >
-                                Не знаю
+                                {t.dontKnow}
 
                                 <span>
-                                    Серия обнулится,
-                                    направление останется
+                                    {t.dontKnowHint}
                                 </span>
                             </button>
 
@@ -1314,20 +1429,16 @@ function StarsTrainer() {
                                 }}
                                 type="button"
                             >
-                                Знаю
+                                {t.know}
 
                                 <span>
-                                    Серия станет
-                                    {' '}
-                                    {
+                                    {t.knowHint(
                                         getNextStreak(
                                             currentProgress
                                                 .streak,
-                                        )
-                                    }
-                                    /
-                                    {REQUIRED_STREAK}
-                                    , направление сменится
+                                        ),
+                                        REQUIRED_STREAK,
+                                    )}
                                 </span>
                             </button>
                         </div>
@@ -1336,18 +1447,10 @@ function StarsTrainer() {
             </article>
 
             <p className="stars-source-note">
-                В колоду вошли
-                {' '}
-                {stars.length}
-                {' '}
-                звёзд из выгруженной выборки
-                тестов astroedu. Основные
-                {' '}
-                {mainStars.length}
-                {' '}
-                звёзд входят в полную колоду,
-                поэтому их прогресс общий
-                для обоих режимов.
+                {t.sourceNote(
+                    stars.length,
+                    mainStars.length,
+                )}
             </p>
         </section>
     )

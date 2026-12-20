@@ -14,6 +14,8 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from os import getenv
 
+from app.i18n import t
+
 
 SMTP_HOST = getenv("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(getenv("SMTP_PORT", "465"))
@@ -82,16 +84,31 @@ def send_verification_email(
     email: str,
     verification_url: str,
 ) -> None:
+    # Язык письма — язык запроса, который его вызвал
+    # (регистрация или повторная отправка ссылки).
     send_email(
         email,
-        "Подтверждение почты — Astro Trainer",
-        (
-            "Здравствуйте!\n\n"
-            "Чтобы подтвердить адрес электронной почты "
-            "в Astro Trainer, откройте ссылку:\n\n"
-            f"{verification_url}\n\n"
-            "Если вы не регистрировались, просто "
-            "проигнорируйте это письмо.\n"
+        t(
+            "Подтверждение почты — Astro Trainer",
+            "Confirm your email — Astro Trainer",
+        ),
+        t(
+            (
+                "Здравствуйте!\n\n"
+                "Чтобы подтвердить адрес электронной почты "
+                "в Astro Trainer, откройте ссылку:\n\n"
+                f"{verification_url}\n\n"
+                "Если вы не регистрировались, просто "
+                "проигнорируйте это письмо.\n"
+            ),
+            (
+                "Hello!\n\n"
+                "To confirm your email address "
+                "for Astro Trainer, open this link:\n\n"
+                f"{verification_url}\n\n"
+                "If you didn't sign up, just "
+                "ignore this email.\n"
+            ),
         ),
     )
 
@@ -102,18 +119,35 @@ def send_password_reset_email(
     reset_url: str,
     valid_minutes: int,
 ) -> None:
+    # Язык письма — язык запроса на восстановление.
     send_email(
         email,
-        "Восстановление пароля — Astro Trainer",
-        (
-            "Здравствуйте!\n\n"
-            f"Ваш логин в Astro Trainer: {login}\n\n"
-            "Чтобы задать новый пароль, откройте ссылку "
-            f"(она действует {valid_minutes} минут "
-            "и сработает один раз):\n\n"
-            f"{reset_url}\n\n"
-            "Если вы не запрашивали восстановление, "
-            "просто проигнорируйте письмо — пароль "
-            "не изменится.\n"
+        t(
+            "Восстановление пароля — Astro Trainer",
+            "Reset your password — Astro Trainer",
+        ),
+        t(
+            (
+                "Здравствуйте!\n\n"
+                f"Ваш логин в Astro Trainer: {login}\n\n"
+                "Чтобы задать новый пароль, откройте ссылку "
+                f"(она действует {valid_minutes} минут "
+                "и сработает один раз):\n\n"
+                f"{reset_url}\n\n"
+                "Если вы не запрашивали восстановление, "
+                "просто проигнорируйте письмо — пароль "
+                "не изменится.\n"
+            ),
+            (
+                "Hello!\n\n"
+                f"Your Astro Trainer login: {login}\n\n"
+                "To set a new password, open this link "
+                f"(it is valid for {valid_minutes} minutes "
+                "and works only once):\n\n"
+                f"{reset_url}\n\n"
+                "If you didn't request a password reset, "
+                "just ignore this email. Your password "
+                "will not change.\n"
+            ),
         ),
     )

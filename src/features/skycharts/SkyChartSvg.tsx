@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react'
+import { defineText, useText } from '../../i18n/text'
 import {
     findNearestErasableMarker,
     findNearestLine,
@@ -27,6 +28,21 @@ export type {
     SkyChartMarkerShape,
     SkyChartMarkerStatus,
 } from './chartTypes'
+
+const text = defineText({
+    ru: {
+        zoomIn: 'Приблизить карту',
+        zoomOut: 'Отдалить карту',
+        resetZoom: 'Вернуть исходный масштаб',
+        chart: 'Интерактивная звёздная карта',
+    },
+    en: {
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
+        resetZoom: 'Reset zoom',
+        chart: 'Interactive star chart',
+    },
+})
 
 const STAR_HIT_RADIUS_PX = 10
 const LINE_HIT_RADIUS_PX = 12
@@ -90,6 +106,7 @@ function SkyChartSvg({
     missingLines = NO_LINES,
     constellationHighlights = NO_HIGHLIGHTS,
 }: SkyChartSvgProps) {
+    const t = useText(text)
     const clipPathId = `sky-chart-${useId().replaceAll(':', '')}`
 
     const starsById = useMemo(
@@ -169,7 +186,7 @@ function SkyChartSvg({
             <div className="sky-chart-zoom-controls">
                 <button
                     type="button"
-                    aria-label="Приблизить карту"
+                    aria-label={t.zoomIn}
                     onClick={() => zoomFromCenter(0.75)}
                 >
                     +
@@ -177,7 +194,7 @@ function SkyChartSvg({
 
                 <button
                     type="button"
-                    aria-label="Отдалить карту"
+                    aria-label={t.zoomOut}
                     onClick={() => zoomFromCenter(1.34)}
                 >
                     −
@@ -185,7 +202,7 @@ function SkyChartSvg({
 
                 <button
                     type="button"
-                    aria-label="Вернуть исходный масштаб"
+                    aria-label={t.resetZoom}
                     onClick={resetViewBox}
                     disabled={!isZoomed}
                 >
@@ -210,7 +227,7 @@ function SkyChartSvg({
                     viewBox.height,
                 ].join(' ')}
                 role="img"
-                aria-label="Интерактивная звёздная карта"
+                aria-label={t.chart}
                 style={eraseMode ? { touchAction: 'none' } : undefined}
                 {...pointerHandlers}
             >

@@ -227,13 +227,6 @@
     opacity: 0.85;
 }
 
-.messier-source-note {
-    margin: 0;
-    color: var(--text-faint);
-    font-size: var(--text-xs);
-    line-height: 1.6;
-}
-
 .messier-training-note {
     margin: 0;
     color: var(--text-muted);

@@ -1,5 +1,8 @@
 import { jsPDF } from 'jspdf'
 import { stars as starDeck } from '../../../data/stars'
+import type { Language } from '../../../i18n/language'
+import { starName } from '../../../i18n/localizedData'
+import { defineText } from '../../../i18n/text'
 import {
     projectEquatorialPointUnclipped,
     projectSkyChart,
@@ -62,6 +65,81 @@ type Chart = {
 
 type Box = { left: number, top: number, right: number, bottom: number }
 
+const text = defineText({
+    ru: {
+        name: 'Фамилия И. О.:',
+        page: (page: number, count: number) => `Страница ${page} из ${count}`,
+        variant: (number: number) => `Вариант ${number}`,
+        answers: 'ОТВЕТЫ',
+        solved: 'Решённый вариант',
+        signReminder: 'Не забудьте подписать каждый лист!',
+        task1: 'Отметьте на Карте 1 точки равноденствия (♈, ♎) и солнцестояния '
+            + '(♋, ♑), точку пересечения галактического и небесного экваторов '
+            + 'Γ и точку пересечения эклиптики и галактического экватора ε, '
+            + 'если они есть на карте.',
+        absentQuestion: 'Каких из этих точек на карте нет: ',
+        noneAbsent: 'все есть',
+        task2: 'Отметьте на Карте 1 точки пересечения с границей карты: небесного '
+            + 'экватора — E1 и E2, галактического экватора — Γ1 и Γ2, '
+            + 'эклиптики — ε1 и ε2.',
+        task3: 'Отметьте на Карте 2 крестиками звёзды из списка и подпишите их '
+            + '*обозначениями Байера*. Закрасьте ■ квадраты у звёзд, которых '
+            + 'на карте нет:',
+        task4: 'Отметьте на Карте 3 треугольниками объекты из списка и подпишите их. '
+            + 'Закрасьте ■ квадраты у объектов, которых на карте нет:',
+        task5: 'Нарисуйте на Карте 3 астеризмы созвездий, в том числе видимых '
+            + 'частично. Дорисовывать линии за рамкой не нужно.',
+        documentTitle: (number: number, withAnswers: boolean) => (
+            `Скайчарт, вариант ${number}`
+            + (withAnswers ? ', ответы' : '')
+        ),
+        chart1: 'Карта 1 к заданиям 1 и 2',
+        chart2: 'Карта 2 к заданию 3',
+        chart3: 'Карта 3 к заданиям 4 и 5',
+        orientation: (latitude: string, siderealTime: string) => (
+            'Широта '
+            + latitude
+            + '°, звёздное время '
+            + `${siderealTime} ч`
+        ),
+    },
+    en: {
+        name: 'Name:',
+        page: (page: number, count: number) => `Page ${page} of ${count}`,
+        variant: (number: number) => `Variant ${number}`,
+        answers: 'ANSWERS',
+        solved: 'Answer key',
+        signReminder: 'Remember to write your name on every sheet.',
+        task1: 'On Chart 1, mark the equinoxes (♈, ♎) and the solstices '
+            + '(♋, ♑), the intersection of the galactic and celestial equators Γ '
+            + 'and the intersection of the ecliptic and the galactic equator ε, '
+            + 'if they are on the chart.',
+        absentQuestion: 'Which of these points are not on the chart: ',
+        noneAbsent: 'none',
+        task2: 'On Chart 1, mark where the chart boundary is crossed by the '
+            + 'celestial equator (E1 and E2), the galactic equator (Γ1 and Γ2) '
+            + 'and the ecliptic (ε1 and ε2).',
+        task3: 'On Chart 2, mark the listed stars with crosses and label them '
+            + 'with their *Bayer designations*. Fill in the ■ boxes next to '
+            + 'stars that are not on the chart:',
+        task4: 'On Chart 3, mark the listed objects with triangles and label them. '
+            + 'Fill in the ■ boxes next to objects that are not on the chart:',
+        task5: 'On Chart 3, draw the asterisms of the constellations, including '
+            + 'those that are only partly visible. Lines beyond the frame '
+            + 'are not needed.',
+        documentTitle: (number: number, withAnswers: boolean) => (
+            `Sky chart, variant ${number}`
+            + (withAnswers ? ', answers' : '')
+        ),
+        chart1: 'Chart 1 for tasks 1 and 2',
+        chart2: 'Chart 2 for task 3',
+        chart3: 'Chart 3 for tasks 4 and 5',
+        orientation: (latitude: string, siderealTime: string) => (
+            `Latitude ${latitude}°, sidereal time ${siderealTime} h`
+        ),
+    },
+})
+
 const PAGE_COUNT = 4
 const LEFT = 20
 const RIGHT = 190
@@ -89,19 +167,22 @@ function drawHeader(
     page: number,
     variant: PrintVariant,
     withAnswers: boolean,
+    language: Language,
 ) {
+    const t = text[language]
+
     drawText(doc, 'Astro Trainer', LEFT, 20.3, 'sans', 11)
-    drawText(doc, 'Фамилия И. О.:', 49.5, 20.3, 'serifBold', 11)
+    drawText(doc, t.name, 49.5, 20.3, 'serifBold', 11)
     drawText(
-        doc, `Страница ${page} из ${PAGE_COUNT}`, RIGHT, 20.3, 'sans', 11,
+        doc, t.page(page, PAGE_COUNT), RIGHT, 20.3, 'sans', 11,
         'right',
     )
     doc.setLineWidth(0.25)
     doc.line(LEFT, 22.2, RIGHT, 22.2)
-    drawText(doc, `Вариант ${variant.number}`, LEFT, 26, 'sans', 8)
+    drawText(doc, t.variant(variant.number), LEFT, 26, 'sans', 8)
 
     if (withAnswers) {
-        drawText(doc, 'ОТВЕТЫ', RIGHT, 26, 'sans', 8, 'right')
+        drawText(doc, t.answers, RIGHT, 26, 'sans', 8, 'right')
     }
 }
 
@@ -110,21 +191,23 @@ function drawSideHeader(
     doc: jsPDF,
     variant: PrintVariant,
     withAnswers: boolean,
+    language: Language,
 ) {
+    const t = text[language]
     const textX = 278
 
     drawVerticalText(doc, 'Astro Trainer', textX, LEFT, 'sans', 11)
-    drawVerticalText(doc, 'Фамилия И. О.:', textX, 49.5, 'serifBold', 11)
+    drawVerticalText(doc, t.name, textX, 49.5, 'serifBold', 11)
     drawVerticalText(
-        doc, `Страница ${PAGE_COUNT} из ${PAGE_COUNT}`, textX, RIGHT,
+        doc, t.page(PAGE_COUNT, PAGE_COUNT), textX, RIGHT,
         'sans', 11, 'right',
     )
     doc.setLineWidth(0.25)
     doc.line(276, LEFT, 276, RIGHT)
-    drawVerticalText(doc, `Вариант ${variant.number}`, 271.5, LEFT, 'sans', 8)
+    drawVerticalText(doc, t.variant(variant.number), 271.5, LEFT, 'sans', 8)
 
     if (withAnswers) {
-        drawVerticalText(doc, 'ОТВЕТЫ', 271.5, RIGHT, 'sans', 8, 'right')
+        drawVerticalText(doc, t.answers, 271.5, RIGHT, 'sans', 8, 'right')
     }
 }
 
@@ -154,14 +237,16 @@ function drawTasks(
     variant: PrintVariant,
     hiddenStarIds: ReadonlySet<string>,
     withAnswers: boolean,
+    language: Language,
 ) {
+    const t = text[language]
     const x = 25
     const width = RIGHT - x
     let y = 35
 
-    const paragraph = (text: string) => {
+    const paragraph = (source: string) => {
         y = drawParagraph(
-            doc, text, x, y, width, 'serif', BODY_SIZE, LINE,
+            doc, source, x, y, width, 'serif', BODY_SIZE, LINE,
         )
     }
     const number = (value: number) => {
@@ -170,20 +255,15 @@ function drawTasks(
 
     drawText(
         doc,
-        withAnswers ? 'Решённый вариант' : 'Не забудьте подписать каждый лист!',
+        withAnswers ? t.solved : t.signReminder,
         LEFT, y, 'serifBoldItalic', BODY_SIZE,
     )
     y += 8
 
     number(1)
-    paragraph(
-        'Отметьте на Карте 1 точки равноденствия (♈, ♎) и солнцестояния '
-        + '(♋, ♑), точку пересечения галактического и небесного экваторов '
-        + 'Γ и точку пересечения эклиптики и галактического экватора ε, '
-        + 'если они есть на карте.',
-    )
+    paragraph(t.task1)
 
-    const question = 'Каких из этих точек на карте нет: '
+    const question = t.absentQuestion
     const lineStart = drawText(doc, question, x, y, 'serif', BODY_SIZE)
 
     doc.setLineWidth(0.2)
@@ -195,38 +275,31 @@ function drawTasks(
             .map((id) => REFERENCE_POINT_LABELS[id])
 
         drawText(
-            doc, absent.join(', ') || 'все есть', lineStart + 2, y,
+            doc, absent.join(', ') || t.noneAbsent, lineStart + 2, y,
             'sans', 10,
         )
     }
 
     y += LINE + 1.2
     number(2)
-    paragraph(
-        'Отметьте на Карте 1 точки пересечения с границей карты: небесного '
-        + 'экватора — E1 и E2, галактического экватора — Γ1 и Γ2, '
-        + 'эклиптики — ε1 и ε2.',
-    )
+    paragraph(t.task2)
     y += 1.2
     number(3)
-    paragraph(
-        'Отметьте на Карте 2 крестиками звёзды из списка и подпишите их '
-        + '*обозначениями Байера*. Закрасьте ■ квадраты у звёзд, которых '
-        + 'на карте нет:',
-    )
+    paragraph(t.task3)
     y = drawCheckList(
         doc,
-        variant.starIds.map((id) => ({
-            text: starDeck.find((star) => star.id === id)?.name ?? id,
-            filled: withAnswers && hiddenStarIds.has(id),
-        })),
+        variant.starIds.map((id) => {
+            const star = starDeck.find((item) => item.id === id)
+
+            return {
+                text: star ? starName(star, language) : id,
+                filled: withAnswers && hiddenStarIds.has(id),
+            }
+        }),
         y + 0.6,
     ) + 1.8
     number(4)
-    paragraph(
-        'Отметьте на Карте 3 треугольниками объекты из списка и подпишите их. '
-        + 'Закрасьте ■ квадраты у объектов, которых на карте нет:',
-    )
+    paragraph(t.task4)
     y = drawCheckList(
         doc,
         variant.messier.map((object) => ({
@@ -236,10 +309,7 @@ function drawTasks(
         y + 0.6,
     ) + 1.8
     number(5)
-    paragraph(
-        'Нарисуйте на Карте 3 астеризмы созвездий, в том числе видимых '
-        + 'частично. Дорисовывать линии за рамкой не нужно.',
-    )
+    paragraph(t.task5)
 }
 
 /*
@@ -507,7 +577,9 @@ export function buildPrintPdf(
     reference: BoundStellariumReference,
     assets: PrintAssets,
     withAnswers: boolean,
+    language: Language,
 ) {
+    const t = text[language]
     const doc = createDocument(assets)
     const catalogIds = buildDeckStarCatalogIdMap(reference.catalog)
     const starsById = new Map(
@@ -546,12 +618,11 @@ export function buildPrintPdf(
     })
 
     doc.setProperties({
-        title: `Скайчарт, вариант ${variant.number}`
-            + (withAnswers ? ', ответы' : ''),
+        title: t.documentTitle(variant.number, withAnswers),
         creator: 'Astro Trainer',
     })
 
-    drawHeader(doc, 1, variant, withAnswers)
+    drawHeader(doc, 1, variant, withAnswers, language)
     drawTasks(
         doc,
         variant,
@@ -559,11 +630,12 @@ export function buildPrintPdf(
             listedStars.filter((star) => !star.point).map((star) => star.id),
         ),
         withAnswers,
+        language,
     )
 
     doc.addPage('a4', 'portrait')
-    drawHeader(doc, 2, variant, withAnswers)
-    drawText(doc, 'Карта 1 к заданиям 1 и 2', 105, 69, 'sans', 17, 'center')
+    drawHeader(doc, 2, variant, withAnswers, language)
+    drawText(doc, t.chart1, 105, 69, 'sans', 17, 'center')
     drawSky(doc, hemisphere, reference, assets.milkyWay)
 
     if (withAnswers) {
@@ -588,17 +660,17 @@ export function buildPrintPdf(
         ])
         drawText(
             doc,
-            'Широта '
-            + variant.hemisphere.latitudeDeg.toFixed(1).replace('-', '−')
-            + '°, звёздное время '
-            + `${variant.hemisphere.siderealTimeHours.toFixed(1)} ч`,
+            t.orientation(
+                variant.hemisphere.latitudeDeg.toFixed(1).replace('-', '−'),
+                variant.hemisphere.siderealTimeHours.toFixed(1),
+            ),
             105, 255, 'sans', 10, 'center',
         )
     }
 
     doc.addPage('a4', 'portrait')
-    drawHeader(doc, 3, variant, withAnswers)
-    drawText(doc, 'Карта 2 к заданию 3', 105, 69, 'sans', 17, 'center')
+    drawHeader(doc, 3, variant, withAnswers, language)
+    drawText(doc, t.chart2, 105, 69, 'sans', 17, 'center')
     drawSky(doc, hemisphere, reference, assets.milkyWay)
 
     if (withAnswers) {
@@ -610,9 +682,9 @@ export function buildPrintPdf(
     }
 
     doc.addPage('a4', 'landscape')
-    drawSideHeader(doc, variant, withAnswers)
+    drawSideHeader(doc, variant, withAnswers, language)
     drawText(
-        doc, 'Карта 3 к заданиям 4 и 5', field.center.x, 41, 'sans', 17,
+        doc, t.chart3, field.center.x, 41, 'sans', 17,
         'center',
     )
     drawSky(doc, field, reference, assets.milkyWay)

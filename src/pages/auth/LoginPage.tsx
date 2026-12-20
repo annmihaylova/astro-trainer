@@ -9,7 +9,39 @@ import {
 } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
+import { defineText, useText } from '../../i18n/text'
+import AuthLanguageSwitch from './AuthLanguageSwitch'
 import './AuthPage.css'
+
+
+const text = defineText({
+    ru: {
+        serverUnavailable: 'Не удалось связаться с сервером',
+        title: 'Вход в аккаунт',
+        lead:
+            'Войдите, чтобы продолжить обучение '
+            + 'и открыть сохранённый прогресс.',
+        login: 'Логин',
+        password: 'Пароль',
+        submitting: 'Входим...',
+        submit: 'Войти',
+        forgot: 'Забыли пароль или логин?',
+        register: 'Нет аккаунта? Создать',
+    },
+    en: {
+        serverUnavailable: 'Could not reach the server',
+        title: 'Sign in',
+        lead:
+            'Sign in to continue studying '
+            + 'and pick up your saved progress.',
+        login: 'Username',
+        password: 'Password',
+        submitting: 'Signing in...',
+        submit: 'Sign in',
+        forgot: 'Forgot your password or username?',
+        register: 'No account yet? Create one',
+    },
+})
 
 type LoginLocationState = {
     returnPath?: string
@@ -19,6 +51,7 @@ function LoginPage() {
     const navigate = useNavigate()
     const location = useLocation()
     const { login } = useAuth()
+    const t = useText(text)
 
     const locationState =
         location.state as LoginLocationState | null
@@ -65,7 +98,7 @@ function LoginPage() {
                 )
             } else {
                 setErrorMessage(
-                    'Не удалось связаться с сервером',
+                    t.serverUnavailable,
                 )
             }
         } finally {
@@ -77,16 +110,17 @@ function LoginPage() {
     return (
         <main className="auth-page">
             <section className="auth-card">
+                <AuthLanguageSwitch />
+
                 <header className="auth-heading">
                     <p className="auth-kicker">
                         Astro Trainer
                     </p>
 
-                    <h1>Вход в аккаунт</h1>
+                    <h1>{t.title}</h1>
 
                     <p>
-                        Войдите, чтобы продолжить обучение
-                        и открыть сохранённый прогресс.
+                        {t.lead}
                     </p>
                 </header>
 
@@ -95,7 +129,7 @@ function LoginPage() {
                     onSubmit={handleSubmit}
                 >
                     <label className="auth-field">
-                        <span>Логин</span>
+                        <span>{t.login}</span>
 
                         <input
                             autoComplete="username"
@@ -115,7 +149,7 @@ function LoginPage() {
                     </label>
 
                     <label className="auth-field">
-                        <span>Пароль</span>
+                        <span>{t.password}</span>
 
                         <input
                             autoComplete="current-password"
@@ -147,8 +181,8 @@ function LoginPage() {
                         type="submit"
                     >
                         {isSubmitting
-                            ? 'Входим...'
-                            : 'Войти'}
+                            ? t.submitting
+                            : t.submit}
                     </button>
                 </form>
 
@@ -157,14 +191,14 @@ function LoginPage() {
                         className="auth-back-link"
                         to="/forgot-password"
                     >
-                        Забыли пароль или логин?
+                        {t.forgot}
                     </Link>
 
                     <Link
                         className="auth-back-link"
                         to="/register"
                     >
-                        Нет аккаунта? Создать
+                        {t.register}
                     </Link>
                 </div>
             </section>

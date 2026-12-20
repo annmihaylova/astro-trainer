@@ -6,6 +6,13 @@ import MathFormula from './MathFormula'
 import MathText from './MathText'
 import TheorySkyChart from './TheorySkyChart'
 import './TheoryTopicList.css'
+import { defineText, useText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: { example: 'Пример' },
+    en: { example: 'Example' },
+})
 
 
 type TheoryTopicListProps = {
@@ -27,6 +34,8 @@ function TheoryTopicList({
     section,
     contentsLabel,
 }: TheoryTopicListProps) {
+    const t = useText(text)
+
     return (
         <div
             className={
@@ -141,7 +150,7 @@ function TheoryTopicList({
                     )}
 
                     <details className="theory-topic-example">
-                        <summary>Пример</summary>
+                        <summary>{t.example}</summary>
 
                         <p className="theory-topic-task">
                             <MathText text={topic.example.task} />

@@ -1,7 +1,29 @@
 import type { ReactNode } from 'react'
 
 import { useTouchLayout } from '../hooks/useTouchLayout'
+import {
+    defineText,
+    useText,
+} from '../i18n/text'
 import './FlashcardTrainer.css'
+
+
+const text = defineText({
+    ru: {
+        tapToReveal: 'Касание карточки — показать ответ',
+        spaceKey: 'Пробел',
+        clickToReveal: 'или клик — показать ответ',
+        dontKnow: 'не знаю',
+        know: 'знаю',
+    },
+    en: {
+        tapToReveal: 'Tap the card to show the answer',
+        spaceKey: 'Space',
+        clickToReveal: 'or click to show the answer',
+        dontKnow: 'don\'t know',
+        know: 'know',
+    },
+})
 
 
 type FlashcardKind =
@@ -29,6 +51,8 @@ function FlashcardTrainer({
     const isTouchDevice =
         useTouchLayout()
 
+    const t = useText(text)
+
 
     return (
         <div
@@ -49,19 +73,18 @@ function FlashcardTrainer({
                 {isTouchDevice ? (
                     <>
                         <span className="flashcard-instruction-main">
-                            Касание карточки —
-                            показать ответ
+                            {t.tapToReveal}
                         </span>
 
                         <span className="flashcard-instruction-action">
                             <span aria-hidden="true">
                                 ←
                             </span>
-                            не знаю
+                            {t.dontKnow}
                         </span>
 
                         <span className="flashcard-instruction-action">
-                            знаю
+                            {t.know}
                             <span aria-hidden="true">
                                 →
                             </span>
@@ -70,18 +93,18 @@ function FlashcardTrainer({
                 ) : (
                     <>
                         <span className="flashcard-instruction-main">
-                            <kbd>Пробел</kbd>
-                            {' '}или клик — показать ответ
+                            <kbd>{t.spaceKey}</kbd>
+                            {' '}{t.clickToReveal}
                         </span>
 
                         <span className="flashcard-instruction-action">
                             <kbd>←</kbd>
-                            не знаю
+                            {t.dontKnow}
                         </span>
 
                         <span className="flashcard-instruction-action">
                             <kbd>→</kbd>
-                            знаю
+                            {t.know}
                         </span>
                     </>
                 )}

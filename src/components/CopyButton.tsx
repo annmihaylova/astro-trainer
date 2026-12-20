@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 
+import { defineText, useText } from '../i18n/text'
+
+
+const text = defineText({
+    ru: {
+        copied: 'Скопировано',
+        copy: 'Скопировать код',
+    },
+    en: {
+        copied: 'Copied',
+        copy: 'Copy code',
+    },
+})
+
 
 type CopyButtonProps = {
     // текст берём в момент нажатия
@@ -9,6 +23,7 @@ type CopyButtonProps = {
 
 
 function CopyButton({ getText }: CopyButtonProps) {
+    const t = useText(text)
     const [isCopied, setIsCopied] = useState(false)
 
     useEffect(() => {
@@ -26,7 +41,7 @@ function CopyButton({ getText }: CopyButtonProps) {
 
     return (
         <button
-            aria-label={isCopied ? 'Скопировано' : 'Скопировать код'}
+            aria-label={isCopied ? t.copied : t.copy}
             className="nb-copy"
             onClick={() => {
                 navigator.clipboard
@@ -34,7 +49,7 @@ function CopyButton({ getText }: CopyButtonProps) {
                     .then(() => setIsCopied(true))
                     .catch(() => setIsCopied(false))
             }}
-            title={isCopied ? 'Скопировано' : 'Скопировать код'}
+            title={isCopied ? t.copied : t.copy}
             type="button"
         >
             {isCopied ? <Check size={14} /> : <Copy size={14} />}

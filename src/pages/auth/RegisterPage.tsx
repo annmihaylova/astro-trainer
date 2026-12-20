@@ -7,12 +7,65 @@ import {
 
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
+import { defineText, useText } from '../../i18n/text'
+import AuthLanguageSwitch from './AuthLanguageSwitch'
 import './AuthPage.css'
+
+
+const text = defineText({
+    ru: {
+        passwordsDiffer: 'Пароли не совпадают',
+        serverUnavailable: 'Не удалось связаться с сервером',
+        title: 'Создание аккаунта',
+        lead:
+            'Аккаунт нужен, чтобы сохранять '
+            + 'выученные карточки и результаты '
+            + 'тренажёров.',
+        firstName: 'Имя',
+        lastName: 'Фамилия',
+        email: 'Электронная почта',
+        login: 'Логин',
+        loginHint:
+            'От 3 до 32 символов: '
+            + 'латинские буквы, цифры и '
+            + 'специальные знаки без пробелов.',
+        password: 'Пароль',
+        passwordHint: 'Минимум 8 символов.',
+        passwordRepeat: 'Повторите пароль',
+        submitting: 'Создаём аккаунт...',
+        submit: 'Создать аккаунт',
+        back: '← Вернуться на главную',
+    },
+    en: {
+        passwordsDiffer: 'The passwords do not match',
+        serverUnavailable: 'Could not reach the server',
+        title: 'Create an account',
+        lead:
+            'An account lets you save the cards '
+            + 'you have learned and your '
+            + 'trainer results.',
+        firstName: 'First name',
+        lastName: 'Last name',
+        email: 'Email',
+        login: 'Username',
+        loginHint:
+            '3 to 32 characters: '
+            + 'Latin letters, digits and '
+            + 'special characters, no spaces.',
+        password: 'Password',
+        passwordHint: 'At least 8 characters.',
+        passwordRepeat: 'Repeat the password',
+        submitting: 'Creating account...',
+        submit: 'Create account',
+        back: '← Back to home',
+    },
+})
 
 
 function RegisterPage() {
     const navigate = useNavigate()
     const { register } = useAuth()
+    const t = useText(text)
     const [firstName, setFirstName] =
         useState('')
     const [lastName, setLastName] =
@@ -40,7 +93,7 @@ function RegisterPage() {
 
         if (password !== passwordRepeat) {
             setErrorMessage(
-                'Пароли не совпадают',
+                t.passwordsDiffer,
             )
             return
         }
@@ -70,7 +123,7 @@ function RegisterPage() {
                 )
             } else {
                 setErrorMessage(
-                    'Не удалось связаться с сервером',
+                    t.serverUnavailable,
                 )
             }
         } finally {
@@ -82,17 +135,17 @@ function RegisterPage() {
     return (
         <main className="auth-page">
             <section className="auth-card">
+                <AuthLanguageSwitch />
+
                 <header className="auth-heading">
                     <p className="auth-kicker">
                         Astro Trainer
                     </p>
 
-                    <h1>Создание аккаунта</h1>
+                    <h1>{t.title}</h1>
 
                     <p>
-                        Аккаунт нужен, чтобы сохранять
-                        выученные карточки и результаты
-                        тренажёров.
+                        {t.lead}
                     </p>
                 </header>
 
@@ -102,7 +155,7 @@ function RegisterPage() {
                 >
                     <div className="auth-name-row">
                         <label className="auth-field">
-                            <span>Имя</span>
+                            <span>{t.firstName}</span>
 
                             <input
                                 autoComplete="given-name"
@@ -113,7 +166,7 @@ function RegisterPage() {
                                         event.target.value,
                                     )
                                 }
-                                placeholder="Имя"
+                                placeholder={t.firstName}
                                 required
                                 type="text"
                                 value={firstName}
@@ -121,7 +174,7 @@ function RegisterPage() {
                         </label>
 
                         <label className="auth-field">
-                            <span>Фамилия</span>
+                            <span>{t.lastName}</span>
 
                             <input
                                 autoComplete="family-name"
@@ -132,7 +185,7 @@ function RegisterPage() {
                                         event.target.value,
                                     )
                                 }
-                                placeholder="Фамилия"
+                                placeholder={t.lastName}
                                 required
                                 type="text"
                                 value={lastName}
@@ -141,7 +194,7 @@ function RegisterPage() {
                     </div>
 
                     <label className="auth-field">
-                        <span>Электронная почта</span>
+                        <span>{t.email}</span>
 
                         <input
                             autoComplete="email"
@@ -160,7 +213,7 @@ function RegisterPage() {
                     </label>
 
                     <label className="auth-field">
-                        <span>Логин</span>
+                        <span>{t.login}</span>
 
                         <input
                             autoComplete="username"
@@ -179,14 +232,12 @@ function RegisterPage() {
                         />
 
                         <p className="auth-hint">
-                            От 3 до 32 символов:
-                            латинские буквы, цифры и
-                            специальные знаки без пробелов.
+                            {t.loginHint}
                         </p>
                     </label>
 
                     <label className="auth-field">
-                        <span>Пароль</span>
+                        <span>{t.password}</span>
 
                         <input
                             autoComplete="new-password"
@@ -204,12 +255,12 @@ function RegisterPage() {
                         />
 
                         <p className="auth-hint">
-                            Минимум 8 символов.
+                            {t.passwordHint}
                         </p>
                     </label>
 
                     <label className="auth-field">
-                        <span>Повторите пароль</span>
+                        <span>{t.passwordRepeat}</span>
 
                         <input
                             autoComplete="new-password"
@@ -242,8 +293,8 @@ function RegisterPage() {
                         type="submit"
                     >
                         {isSubmitting
-                            ? 'Создаём аккаунт...'
-                            : 'Создать аккаунт'}
+                            ? t.submitting
+                            : t.submit}
                     </button>
                 </form>
 
@@ -251,7 +302,7 @@ function RegisterPage() {
                     className="auth-back-link"
                     to="/"
                 >
-                    ← Вернуться на главную
+                    {t.back}
                 </Link>
             </section>
         </main>

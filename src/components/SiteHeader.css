@@ -31,6 +31,14 @@
     color: var(--accent);
 }
 
+.site-header-tools {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-3);
+    margin-left: auto;
+}
+
 .site-nav {
     display: flex;
     flex: 1;

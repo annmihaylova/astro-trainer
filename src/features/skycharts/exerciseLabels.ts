@@ -1,3 +1,4 @@
+import { defineText } from '../../i18n/text'
 import type {
     BoundaryCrossingId,
     ReferencePointId,
@@ -12,14 +13,25 @@ export const REFERENCE_POINT_LABELS: Readonly<Record<ReferencePointId, string>> 
     'ecliptic-galactic-intersection': 'ε',
 }
 
-export const REFERENCE_POINT_NAMES: Readonly<Record<ReferencePointId, string>> = {
-    'vernal-equinox': 'Весеннее равноденствие',
-    'autumnal-equinox': 'Осеннее равноденствие',
-    'june-solstice': 'Летнее солнцестояние',
-    'december-solstice': 'Зимнее солнцестояние',
-    'galactic-celestial-intersection': 'Пересечение галактического и небесного экваторов',
-    'ecliptic-galactic-intersection': 'Пересечение эклиптики и галактического экватора',
-}
+// Названия на двух языках: REFERENCE_POINT_NAMES[language][pointId].
+export const REFERENCE_POINT_NAMES = defineText<Readonly<Record<ReferencePointId, string>>>({
+    ru: {
+        'vernal-equinox': 'Весеннее равноденствие',
+        'autumnal-equinox': 'Осеннее равноденствие',
+        'june-solstice': 'Летнее солнцестояние',
+        'december-solstice': 'Зимнее солнцестояние',
+        'galactic-celestial-intersection': 'Пересечение галактического и небесного экваторов',
+        'ecliptic-galactic-intersection': 'Пересечение эклиптики и галактического экватора',
+    },
+    en: {
+        'vernal-equinox': 'Vernal equinox',
+        'autumnal-equinox': 'Autumnal equinox',
+        'june-solstice': 'June solstice',
+        'december-solstice': 'December solstice',
+        'galactic-celestial-intersection': 'Intersection of the galactic and celestial equators',
+        'ecliptic-galactic-intersection': 'Intersection of the ecliptic and the galactic equator',
+    },
+})
 
 // Внутри ответа две точки каждой пары по-прежнему имеют разные id.
 // Это удобно для хранения, но пользователь видит только E / Γ / ε,

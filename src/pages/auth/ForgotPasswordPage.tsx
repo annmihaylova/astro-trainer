@@ -4,7 +4,40 @@ import { Link } from 'react-router'
 
 import { requestPasswordReset } from '../../api/auth'
 import { ApiError } from '../../api/client'
+import { defineText, useText } from '../../i18n/text'
+import AuthLanguageSwitch from './AuthLanguageSwitch'
 import './AuthPage.css'
+
+
+const text = defineText({
+    ru: {
+        serverUnavailable: 'Не удалось связаться с сервером',
+        title: 'Восстановление доступа',
+        lead:
+            'Укажите почту, с которой '
+            + 'регистрировались. Мы пришлём '
+            + 'ваш логин и ссылку, чтобы задать '
+            + 'новый пароль.',
+        email: 'Электронная почта',
+        checkSpam: 'Проверьте и папку «Спам».',
+        submitting: 'Отправляем...',
+        submit: 'Отправить письмо',
+        backToLogin: 'Вспомнили пароль? Войти',
+    },
+    en: {
+        serverUnavailable: 'Could not reach the server',
+        title: 'Recover access',
+        lead:
+            'Enter the email you signed up with. '
+            + 'We will send you your username '
+            + 'and a link to set a new password.',
+        email: 'Email',
+        checkSpam: 'Check your spam folder too.',
+        submitting: 'Sending...',
+        submit: 'Send email',
+        backToLogin: 'Remembered your password? Sign in',
+    },
+})
 
 
 /*
@@ -13,6 +46,7 @@ import './AuthPage.css'
  * для нового пароля.
  */
 function ForgotPasswordPage() {
+    const t = useText(text)
     const [email, setEmail] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [errorMessage, setErrorMessage] = useState('')
@@ -36,7 +70,7 @@ function ForgotPasswordPage() {
             setErrorMessage(
                 error instanceof ApiError
                     ? error.message
-                    : 'Не удалось связаться с сервером',
+                    : t.serverUnavailable,
             )
         } finally {
             setIsSubmitting(false)
@@ -47,18 +81,17 @@ function ForgotPasswordPage() {
     return (
         <main className="auth-page">
             <section className="auth-card">
+                <AuthLanguageSwitch />
+
                 <header className="auth-heading">
                     <p className="auth-kicker">
                         Astro Trainer
                     </p>
 
-                    <h1>Восстановление доступа</h1>
+                    <h1>{t.title}</h1>
 
                     <p>
-                        Укажите почту, с которой
-                        регистрировались. Мы пришлём
-                        ваш логин и ссылку, чтобы задать
-                        новый пароль.
+                        {t.lead}
                     </p>
                 </header>
 
@@ -67,7 +100,7 @@ function ForgotPasswordPage() {
                     onSubmit={handleSubmit}
                 >
                     <label className="auth-field">
-                        <span>Электронная почта</span>
+                        <span>{t.email}</span>
 
                         <input
                             autoComplete="email"
@@ -99,7 +132,7 @@ function ForgotPasswordPage() {
                         >
                             {successMessage}
                             {' '}
-                            Проверьте и папку «Спам».
+                            {t.checkSpam}
                         </p>
                     ) : null}
 
@@ -109,8 +142,8 @@ function ForgotPasswordPage() {
                         type="submit"
                     >
                         {isSubmitting
-                            ? 'Отправляем...'
-                            : 'Отправить письмо'}
+                            ? t.submitting
+                            : t.submit}
                     </button>
                 </form>
 
@@ -118,7 +151,7 @@ function ForgotPasswordPage() {
                     className="auth-back-link"
                     to="/login"
                 >
-                    Вспомнили пароль? Войти
+                    {t.backToLogin}
                 </Link>
             </section>
         </main>

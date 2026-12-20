@@ -8,6 +8,20 @@ import {
     TaskItemCorrection,
     TaskItemMark,
 } from '../../../features/skycharts/TaskItemResult'
+import { defineText, useText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: {
+        title: 'Определите параметры карты',
+        latitude: 'Широта, °',
+        siderealTime: 'Звёздное время, ч',
+    },
+    en: {
+        title: 'Find the chart parameters',
+        latitude: 'Latitude, °',
+        siderealTime: 'Sidereal time, h',
+    },
+})
 
 type OrientationPanelProps = {
     answer: OrientationAnswer
@@ -26,15 +40,16 @@ function OrientationPanel({
     results,
     onChange,
 }: OrientationPanelProps) {
+    const t = useText(text)
     const latitudeResult = results?.get('latitude')
     const siderealTimeResult = results?.get('sidereal-time')
 
     return (
         <div className="skychart-task-panel">
-            <strong>Определите параметры карты</strong>
+            <strong>{t.title}</strong>
             <label className="skychart-field">
                 <span className="skychart-field-label">
-                    Широта, °
+                    {t.latitude}
                     {latitudeResult && (
                         <TaskItemMark status={latitudeResult.status} />
                     )}
@@ -53,7 +68,7 @@ function OrientationPanel({
             </label>
             <label className="skychart-field">
                 <span className="skychart-field-label">
-                    Звёздное время, ч
+                    {t.siderealTime}
                     {siderealTimeResult && (
                         <TaskItemMark status={siderealTimeResult.status} />
                     )}

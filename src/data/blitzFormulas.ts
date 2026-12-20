@@ -22,6 +22,16 @@ export type BlitzFormula = {
 }
 
 
+// Перевод карточки: формулы общие, подписи идут
+// в порядке формул (null, если подписи нет).
+export type BlitzFormulaText = {
+    title: string
+    labels?: readonly (string | null)[]
+    note?: string
+    details?: readonly string[]
+}
+
+
 export const blitzFormulas: readonly BlitzFormula[] = [
     {
         "id": "gravitation",

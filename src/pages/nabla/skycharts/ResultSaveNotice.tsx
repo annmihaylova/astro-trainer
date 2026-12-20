@@ -1,3 +1,18 @@
+import { defineText, useText } from '../../../i18n/text'
+
+const text = defineText({
+    ru: {
+        notSaved: 'Результат пока не сохранён в аккаунт.',
+        saving: 'Сохраняем…',
+        retry: 'Повторить',
+    },
+    en: {
+        notSaved: 'The result has not been saved to your account yet.',
+        saving: 'Saving…',
+        retry: 'Try again',
+    },
+})
+
 type ResultSaveNoticeProps = {
     saveError: string
     isRetrying: boolean
@@ -10,6 +25,8 @@ function ResultSaveNotice({
     isRetrying,
     onRetry,
 }: ResultSaveNoticeProps) {
+    const t = useText(text)
+
     if (!saveError) {
         return null
     }
@@ -17,7 +34,7 @@ function ResultSaveNotice({
     return (
         <div className="skychart-save-notice" role="status">
             <p>
-                Результат пока не сохранён в аккаунт. {saveError}
+                {t.notSaved} {saveError}
             </p>
             <button
                 type="button"
@@ -25,7 +42,7 @@ function ResultSaveNotice({
                 onClick={onRetry}
                 disabled={isRetrying}
             >
-                {isRetrying ? 'Сохраняем…' : 'Повторить'}
+                {isRetrying ? t.saving : t.retry}
             </button>
         </div>
     )
