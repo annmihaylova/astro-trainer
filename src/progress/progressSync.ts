@@ -10,7 +10,7 @@ export function getProgressErrorMessage(
 
     return (
         'Не удалось связаться с сервером. '
-        + 'Проверь, запущен ли backend.'
+        + 'Проверьте, запущен ли backend.'
     )
 }
 

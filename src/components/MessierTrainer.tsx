@@ -770,7 +770,7 @@ function MessierTrainer() {
 
                 <p>
                     Получаем карточки и очередь
-                    из твоего аккаунта.
+                    из вашего аккаунта.
                 </p>
             </section>
         )
@@ -970,7 +970,7 @@ function MessierTrainer() {
                                 </h3>
 
                                 <p className="messier-question-hint">
-                                    Вспомни внешний вид
+                                    Вспомните внешний вид
                                     объекта и его положение
                                     на карте неба.
                                 </p>

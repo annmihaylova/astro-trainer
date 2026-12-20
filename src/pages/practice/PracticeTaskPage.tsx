@@ -145,7 +145,7 @@ function PracticeTaskPage() {
 
                         {task.dataUrl ? (
                             <p className="practice-note">
-                                Чтобы запустить тетрадку, положи файлы
+                                Чтобы запустить тетрадку, положите файлы
                                 из архива с данными в ту же папку.
                             </p>
                         ) : (

@@ -22,7 +22,7 @@ function NablaOverviewPage() {
     return (
         <section className="nabla-overview">
             <div className="nabla-intro">
-                <h2>Выбери режим подготовки</h2>
+                <h2>Выберите режим подготовки</h2>
             </div>
 
             <div className="nabla-grid">

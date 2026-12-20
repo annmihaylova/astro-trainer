@@ -343,7 +343,7 @@ function BlitzFormulaList() {
 
             {sections.length === 0 ? (
                 <p className="blitz-catalog-empty">
-                    Выбери хотя бы один уровень.
+                    Выберите хотя бы один уровень.
                 </p>
             ) : (
                 <>

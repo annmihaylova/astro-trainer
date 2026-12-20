@@ -49,7 +49,7 @@ function FlashcardTrainer({
                 {isTouchDevice ? (
                     <>
                         <span className="flashcard-instruction-main">
-                            Коснись карточки —
+                            Касание карточки —
                             показать ответ
                         </span>
 

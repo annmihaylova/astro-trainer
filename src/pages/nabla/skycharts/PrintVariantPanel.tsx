@@ -93,7 +93,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
             )
             saveVariantNumber(number)
         } catch {
-            setError('Не получилось собрать PDF. Попробуй ещё раз.')
+            setError('Не получилось собрать PDF. Попробуйте ещё раз.')
         } finally {
             setBuilding(null)
         }
@@ -107,8 +107,8 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
             <h3 id="skychart-print-title">Вариант для печати</h3>
 
             <p>
-                Четыре листа, как на квале: задания и три карты.
-                Ответы в отдельном файле.
+                Четыре листа, как на квале: задания и три карты,
+                а ответы в отдельном файле.
             </p>
 
             <div className="skychart-print-number">
@@ -149,7 +149,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
                     type="button"
                 >
                     <Download aria-hidden="true" size={16} />
-                    {building === 'tasks' ? 'Собираю…' : 'Задания'}
+                    {building === 'tasks' ? 'Собираем…' : 'Задания'}
                 </button>
 
                 <button
@@ -159,7 +159,7 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
                     type="button"
                 >
                     <Download aria-hidden="true" size={16} />
-                    {building === 'answers' ? 'Собираю…' : 'Ответы'}
+                    {building === 'answers' ? 'Собираем…' : 'Ответы'}
                 </button>
             </div>
 
