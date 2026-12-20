@@ -62,6 +62,7 @@ const BIG_DIPPER_HIP_IDS = {
  * - Орион засчитывается без головы, щита
  *   и дубины: хватает «песочных часов»;
  * - Заяц — без перемычки α — β;
+ * - Большой Пёс — без хвостика ν² — ξ²;
  * - Цефей — без внутренней диагонали «домика»;
  * - Волопас — без концевого отрезка
  *   (ζ — Арктур) или маленькой нижней ветки
@@ -102,6 +103,10 @@ const OPTIONAL_LINE_HIP_PAIRS: Readonly<
         // Перемычка α — β.
         [25985, 25606],
     ],
+    CMA: [
+        // Хвостик к слабой звезде: ν² — ξ².
+        [31592, 31416],
+    ],
     CEP: [
         // Внутренняя диагональ ι — β.
         [112724, 106032],
@@ -125,6 +130,25 @@ const FAMILIAR_LINE_HIP_PAIRS: Readonly<
 > = {
     // Плечи Ориона: Беллатрикс — Бетельгейзе.
     ORI: [[25336, 27989]],
+    // Лапа Большого Пса: Сириус — Мирцам.
+    CMA: [[32349, 30324]],
+}
+
+/*
+ * Привычная линия, которая заменяет линии эталона:
+ * первая пара нарисована — остальные не нужны.
+ */
+const REPLACED_LINE_HIP_PAIRS: Readonly<
+    Record<string, readonly {
+        drawn: readonly [number, number]
+        instead: readonly (readonly [number, number])[]
+    }[]>
+> = {
+    // Сириус — Мирцам напрямую, а не через слабую ν².
+    CMA: [{
+        drawn: [32349, 30324],
+        instead: [[32349, 31592], [31592, 30324]],
+    }],
 }
 
 /*
@@ -574,6 +598,15 @@ export function evaluateSkyChart(
             ...[fullReferenceLines, ...newerVersions].flatMap(
                 (lines) => [...findTipLineIds(lines, sky)],
             ),
+            ...(
+                REPLACED_LINE_HIP_PAIRS[constellation.iau.toUpperCase()] ?? []
+            ).flatMap(({ drawn, instead }) => (
+                [...buildHipLineIds([drawn], starIdByHip)].some(
+                    (lineId) => userLineIds.has(lineId),
+                )
+                    ? [...buildHipLineIds(instead, starIdByHip)]
+                    : []
+            )),
         ])
 
         // У края карты бывают видны только необязательные линии

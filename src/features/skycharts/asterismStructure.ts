@@ -33,6 +33,11 @@ const MAX_BEND_AT_BRANCH = 0.06
 const UNNOTICEABLE_OFFSET_DEG = 0.6
 const MAX_UNNOTICEABLE_BEND = 0.2
 
+// Слабую среднюю звезду легко не заметить, поэтому мимо неё
+// можно пройти и с большим изгибом (σ и ω Большого Пса).
+const FAINT_MIDDLE_MAGNITUDE = 3.4
+const MAX_BEND_PAST_FAINT = 0.2
+
 const MAX_CHAIN_LINES = 5
 
 // Кончик: доля от длины всей фигуры и яркость последней звезды.
@@ -142,6 +147,16 @@ export function findStraightChains(
     const neighbours = buildNeighbours(lines)
     const chains: StraightChain[] = []
 
+    function maxBendPast(starId: string) {
+        if ((sky.get(starId)?.magnitude ?? 0) >= FAINT_MIDDLE_MAGNITUDE) {
+            return MAX_BEND_PAST_FAINT
+        }
+
+        return (neighbours.get(starId)?.length ?? 0) > 2
+            ? MAX_BEND_AT_BRANCH
+            : MAX_BEND
+    }
+
     function isStraight(starIds: readonly string[]) {
         const startStarId = starIds[0]
         const endStarId = starIds[starIds.length - 1]
@@ -150,9 +165,7 @@ export function findStraightChains(
             starId,
             startStarId,
             endStarId,
-            (neighbours.get(starId)?.length ?? 0) > 2
-                ? MAX_BEND_AT_BRANCH
-                : MAX_BEND,
+            maxBendPast(starId),
             sky,
         ))
     }
