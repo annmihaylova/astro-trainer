@@ -1,0 +1,217 @@
+/*
+ * Темы теории (Блиц и Набла): оглавление,
+ * карточки, рисунки, раскрывающийся пример.
+ */
+.theory-topics--nabla {
+    --topic-color: var(--section-nabla);
+    --topic-color-soft: var(--section-nabla-soft);
+}
+
+.theory-topics--blitz {
+    --topic-color: var(--section-blitz);
+    --topic-color-soft: var(--section-blitz-soft);
+}
+
+.theory-contents {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--space-2);
+}
+
+.theory-contents a {
+    display: flex;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.theory-contents a:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+}
+
+.theory-contents a span {
+    min-width: 18px;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.theory-topics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+}
+
+.theory-topic {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    /* Шапка сайта (57 px) + отступ. */
+    scroll-margin-top: calc(57px + var(--space-4));
+}
+
+.theory-topic-header {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+}
+
+.theory-topic-number {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    color: var(--topic-color);
+    border-radius: var(--radius-sm);
+    background: var(--topic-color-soft);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.theory-topic-header h3 {
+    font-size: var(--text-lg);
+}
+
+.theory-topic-header p {
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.theory-topic-rules {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: var(--space-5);
+    line-height: 1.6;
+}
+
+.theory-topic-rules li::marker {
+    color: var(--text-faint);
+}
+
+.theory-topic-formulas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+.theory-topic-formula {
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    overflow-x: auto;
+}
+
+.theory-topic-formula > span {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+}
+
+.theory-topic-example {
+    border-top: 1px solid var(--border);
+    padding-top: var(--space-3);
+}
+
+.theory-topic-example summary {
+    width: fit-content;
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.theory-topic-example summary:hover {
+    color: var(--accent-hover);
+}
+
+.theory-topic-example p {
+    margin-top: var(--space-2);
+    line-height: 1.7;
+}
+
+.theory-topic-example .theory-topic-task {
+    color: var(--text-muted);
+}
+
+/*
+ * Рисунки: два в ряд, одиночный по центру.
+ */
+.theory-topic-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: var(--space-5);
+}
+
+.theory-topic-figures figure {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.theory-topic-figures figcaption {
+    margin-top: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+
+/*
+ * Таблица: на узком экране прокручивается сама,
+ * а не вся страница.
+ */
+.theory-topic-table {
+    overflow-x: auto;
+}
+
+.theory-topic-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.theory-topic-table th,
+.theory-topic-table td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.theory-topic-table th {
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Длинный текст в последней колонке широкой таблицы. */
+.theory-topic-table td:nth-child(n + 4):last-child {
+    min-width: 200px;
+}
+
+.theory-topic-table tr:last-child td {
+    border-bottom: 0;
+}
+
+
+@media (max-width: 760px) {
+    .theory-topic {
+        padding: var(--space-4);
+    }
+}

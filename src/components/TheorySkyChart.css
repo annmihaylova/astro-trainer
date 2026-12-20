@@ -1,0 +1,117 @@
+/*
+ * Рисунки к теории Наблы. Карта белая с чёрными
+ * звёздами, как в тренажёре и на листах отбора.
+ */
+
+.theory-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--font);
+}
+
+.theory-chart-sky {
+    fill: var(--chart-bg);
+}
+
+.theory-chart-star {
+    fill: var(--chart-ink);
+}
+
+.theory-chart-rim,
+.theory-chart-ring,
+.theory-chart-meridian,
+.theory-chart-figure,
+.theory-chart-circle,
+.theory-chart-guide,
+.theory-chart-cross,
+.theory-chart-pole {
+    fill: none;
+}
+
+.theory-chart-rim {
+    stroke: var(--chart-ink);
+    stroke-width: 3;
+}
+
+.theory-chart-ring {
+    stroke: var(--chart-line);
+    stroke-width: 2;
+    stroke-dasharray: 10 10;
+}
+
+.theory-chart-figure {
+    stroke: var(--chart-line);
+    stroke-width: 2.5;
+}
+
+.theory-chart-meridian {
+    stroke: var(--chart-mark);
+    stroke-width: 3;
+}
+
+.theory-chart-guide {
+    stroke: var(--chart-mark);
+    stroke-width: 3.5;
+    stroke-dasharray: 14 9;
+}
+
+.theory-chart-cross,
+.theory-chart-pole {
+    stroke: var(--chart-mark);
+    stroke-width: 5;
+}
+
+.theory-chart-circle {
+    stroke-width: 4;
+}
+
+.theory-chart-circle--celestial-equator {
+    stroke: var(--chart-equator);
+}
+
+.theory-chart-circle--ecliptic {
+    stroke: var(--chart-ecliptic);
+    stroke-dasharray: 18 9;
+}
+
+.theory-chart-circle--galactic-equator {
+    stroke: var(--chart-galactic);
+    stroke-dasharray: 4 8;
+}
+
+.theory-chart-crossing--celestial-equator {
+    fill: var(--chart-equator);
+}
+
+.theory-chart-crossing--ecliptic {
+    fill: var(--chart-ecliptic);
+}
+
+.theory-chart-crossing--galactic-equator {
+    fill: var(--chart-galactic);
+}
+
+.theory-chart-label {
+    fill: var(--chart-ink);
+    font-size: 32px;
+    /* Белая обводка: подпись читается поверх линий. */
+    stroke: var(--chart-bg);
+    stroke-width: 8px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
+
+.theory-chart-label--point {
+    fill: var(--chart-mark);
+    font-size: 38px;
+    font-weight: 600;
+}
+
+/* Снаружи круга — фон страницы, поэтому цвет текста темы. */
+.theory-chart-rim-label {
+    fill: var(--text);
+    font-size: 38px;
+    font-weight: 600;
+    text-anchor: middle;
+}

@@ -63,6 +63,15 @@
     /* Графики matplotlib рисуются на белом */
     --code-figure-bg: #ffffff;
 
+    /* Карты неба в теории: белые, как в тренажёре */
+    --chart-bg: #ffffff;
+    --chart-ink: #111111;
+    --chart-line: #a3a9b0;
+    --chart-mark: #c0392b;
+    --chart-equator: #2563c9;
+    --chart-ecliptic: #b8720a;
+    --chart-galactic: #7252c7;
+
     /* Непрозрачные подсветки поверх карточки
        (для свайпа: сквозь карточку не видно фона) */
     --success-tint: #293532;

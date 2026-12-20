@@ -13,6 +13,9 @@ import {
     BOUNDARY_CROSSING_GROUPS,
     REFERENCE_POINT_LABELS,
 } from './exerciseLabels'
+import type {
+    BoundaryCrossingGroupId,
+} from './exerciseLabels'
 import {
     addVectors,
     clamp,
@@ -279,6 +282,29 @@ function boundaryNormal(groupId: string) {
         default:
             return null
     }
+}
+
+
+// Точки большого круга через каждые 2° — для рисунков теории.
+export function greatCirclePoints(
+    groupId: BoundaryCrossingGroupId,
+) {
+    const normal = boundaryNormal(groupId) ?? CELESTIAL_EQUATOR_NORMAL
+
+    // Ось x не совпадает с нормалью ни одного из трёх кругов.
+    const firstBasis = normalizeVector(
+        crossProduct(normal, { x: 1, y: 0, z: 0 }),
+    )
+    const secondBasis = crossProduct(normal, firstBasis)
+
+    return Array.from({ length: 181 }, (_, index) => {
+        const angle = index * 2 * DEG_TO_RAD
+
+        return raDecFromVector(addVectors(
+            scaleVector(firstBasis, Math.cos(angle)),
+            scaleVector(secondBasis, Math.sin(angle)),
+        ))
+    })
 }
 
 

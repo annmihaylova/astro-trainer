@@ -9,30 +9,13 @@
  * String.raw нужен, чтобы не удваивать «\».
  */
 
+import type { TheoryTopic } from './theoryTopic'
+
+
 const tex = String.raw
 
 
-export type BlitzMethodFormula = {
-    label?: string
-    tex: string
-}
-
-
-export type BlitzMethod = {
-    id: string
-    title: string
-    // Одна строка: когда это нужно.
-    summary: string
-    rules: readonly string[]
-    formulas: readonly BlitzMethodFormula[]
-    example: {
-        task: string
-        solution: readonly string[]
-    }
-}
-
-
-export const blitzMethods: readonly BlitzMethod[] = [
+export const blitzMethods: readonly TheoryTopic[] = [
     {
         id: 'units',
         title: 'Единицы и малые углы',
