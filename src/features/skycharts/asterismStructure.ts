@@ -17,8 +17,14 @@ import type { ProjectedStar, SkyChartLine } from './types'
  * 1. Звёзды почти на одной прямой. Среднюю можно пропустить
  *    (пояс Ориона, Гиады) или провести линию через другую
  *    звезду на том же отрезке.
- * 2. Короткий кончик к слабой звезде, если сама ветка есть
- *    (кончики ушей Зайца).
+ * 2. Кончик к слабой звезде (кончики ушей Зайца, конец
+ *    крыла Лебедя). Чем слабее звезда, тем длиннее он может быть,
+ *    а хвост из звёзд 5ᵐ и слабее можно не рисовать целиком
+ *    (концы дуги Южной Короны).
+ * 3. Мелкий угол, почти незаметный на фоне всей фигуры: его
+ *    можно срезать мимо неяркой звезды (ι¹ в хвосте Скорпиона).
+ * 4. Линия через короткий кончик рядом с нужной звездой
+ *    (носик чайника Стрельца: γ — η — ε вместо γ — ε).
  *
  * Зигзаг Кассиопеи, крыло Лебедя или ручка ковша под эти
  * правила не попадают: там важна каждая звезда.
@@ -43,6 +49,26 @@ const MAX_CHAIN_LINES = 5
 // Кончик: доля от длины всей фигуры и яркость последней звезды.
 const MAX_TIP_SHARE = 0.07
 const MIN_TIP_MAGNITUDE = 3.5
+// Совсем слабую звезду легко не заметить: такой кончик может быть
+// длиннее и отходить от звезды, где сходятся несколько линий.
+const MAX_FAINT_TIP_SHARE = 0.12
+const FAINT_TIP_MAGNITUDE = 4.4
+// Хвост из едва заметных звёзд может быть любой длины.
+const BARELY_VISIBLE_MAGNITUDE = 5
+// В фигуре из нескольких линий (Овен) важна каждая.
+const MIN_LINES_FOR_FAINT_TIP = 5
+
+// Мелкий угол: насколько его вершина отстоит от прямой —
+// в долях длины всей фигуры и в долях самой прямой.
+const MAX_CORNER_SHARE = 0.025
+const MAX_CORNER_BEND = 0.5
+// Срезать угол можно только мимо неяркой звезды:
+// Мицар в ручке ковша пропускать нельзя.
+const MIN_CUT_CORNER_MAGNITUDE = 2.9
+
+// Кончик, через который можно провести линию:
+// доля от длины всей фигуры.
+const MAX_PASSED_TIP_SHARE = 0.025
 
 export type AsterismSky = ReadonlyMap<string, {
     vector: Vector3
@@ -56,9 +82,9 @@ type StraightChain = {
 }
 
 export type StraightCover = {
-    // Линии эталона, вместо которых проведена почти такая же прямая.
+    // Линии эталона, вместо которых нарисовано почти то же самое.
     coveredLineIds: ReadonlySet<string>
-    // Линии пользователя, которые эту прямую образуют.
+    // Линии пользователя, которые их заменяют.
     usedLineIds: ReadonlySet<string>
 }
 
@@ -75,11 +101,11 @@ function arcDeg(first: Vector3, second: Vector3) {
     return Math.acos(clamp(dotProduct(first, second), -1, 1)) * RAD_TO_DEG
 }
 
-function isOnSegment(
+// Насколько звезда отстоит от отрезка. null — звезда вне отрезка.
+function measureOffset(
     starId: string,
     startStarId: string,
     endStarId: string,
-    maxBend: number,
     sky: AsterismSky,
 ) {
     const star = sky.get(starId)?.vector
@@ -87,7 +113,7 @@ function isOnSegment(
     const end = sky.get(endStarId)?.vector
 
     if (!star || !start || !end) {
-        return false
+        return null
     }
 
     const length = arcDeg(start, end)
@@ -97,7 +123,7 @@ function isOnSegment(
         || arcDeg(start, star) >= length
         || arcDeg(end, star) >= length
     ) {
-        return false
+        return null
     }
 
     const offset = Math.abs(Math.asin(clamp(
@@ -105,15 +131,41 @@ function isOnSegment(
         -1,
         1,
     ))) * RAD_TO_DEG
-    const bend = offset / length
 
-    return (
-        bend <= maxBend
+    return { offset, bend: offset / length }
+}
+
+function isOnSegment(
+    starId: string,
+    startStarId: string,
+    endStarId: string,
+    maxBend: number,
+    sky: AsterismSky,
+) {
+    const measured = measureOffset(starId, startStarId, endStarId, sky)
+
+    return measured !== null && (
+        measured.bend <= maxBend
         || (
-            offset <= UNNOTICEABLE_OFFSET_DEG
-            && bend <= MAX_UNNOTICEABLE_BEND
+            measured.offset <= UNNOTICEABLE_OFFSET_DEG
+            && measured.bend <= MAX_UNNOTICEABLE_BEND
         )
     )
+}
+
+function measureLines(lines: readonly SkyChartLine[], sky: AsterismSky) {
+    const lengths = new Map(lines.map((line) => {
+        const start = sky.get(line.startStarId)?.vector
+        const end = sky.get(line.endStarId)?.vector
+
+        return [line.id, start && end ? arcDeg(start, end) : 0]
+    }))
+    const totalLength = [...lengths.values()].reduce(
+        (sum, length) => sum + length,
+        0,
+    )
+
+    return { lengths, totalLength }
 }
 
 function buildNeighbours(lines: readonly SkyChartLine[]) {
@@ -245,6 +297,93 @@ function findStraightPath(
     return null
 }
 
+type Replacement = {
+    coveredLineIds: readonly string[]
+    usedLineId: string
+}
+
+// Угол эталона start — corner — end, срезанный линией start — end.
+function findCutCorners(
+    referenceLines: readonly SkyChartLine[],
+    newLines: readonly SkyChartLine[],
+    sky: AsterismSky,
+) {
+    const { totalLength } = measureLines(referenceLines, sky)
+    const cutCorners: Replacement[] = []
+
+    for (const [cornerStarId, lines] of buildNeighbours(referenceLines)) {
+        if (
+            lines.length !== 2
+            || (sky.get(cornerStarId)?.magnitude ?? 0)
+                < MIN_CUT_CORNER_MAGNITUDE
+        ) {
+            continue
+        }
+
+        const ends = lines.map((line) => otherEnd(line, cornerStarId))
+        const measured = measureOffset(cornerStarId, ends[0], ends[1], sky)
+        const cutLine = newLines.find((line) => (
+            ends.includes(line.startStarId) && ends.includes(line.endStarId)
+        ))
+
+        if (
+            cutLine
+            && measured
+            && measured.bend <= MAX_CORNER_BEND
+            && measured.offset <= totalLength * MAX_CORNER_SHARE
+        ) {
+            cutCorners.push({
+                coveredLineIds: lines.map((line) => line.id),
+                usedLineId: cutLine.id,
+            })
+        }
+    }
+
+    return cutCorners
+}
+
+// Линия эталона from — base, проведённая через кончик: from — tip — base.
+function findLinesThroughTips(
+    referenceLines: readonly SkyChartLine[],
+    newLines: readonly SkyChartLine[],
+    userLineIds: ReadonlySet<string>,
+    sky: AsterismSky,
+) {
+    const { lengths, totalLength } = measureLines(referenceLines, sky)
+    const neighbours = buildNeighbours(referenceLines)
+    const linesThroughTips: Replacement[] = []
+
+    for (const [tipStarId, [tipLine, ...otherLines]] of neighbours) {
+        if (
+            otherLines.length > 0
+            || !userLineIds.has(tipLine.id)
+            || (lengths.get(tipLine.id) ?? 0)
+                > totalLength * MAX_PASSED_TIP_SHARE
+        ) {
+            continue
+        }
+
+        const baseStarId = otherEnd(tipLine, tipStarId)
+
+        for (const line of neighbours.get(baseStarId) ?? []) {
+            const fromStarId = otherEnd(line, baseStarId)
+            const newLine = newLines.find((candidate) => (
+                [candidate.startStarId, candidate.endStarId].includes(tipStarId)
+                && otherEnd(candidate, tipStarId) === fromStarId
+            ))
+
+            if (newLine) {
+                linesThroughTips.push({
+                    coveredLineIds: [line.id],
+                    usedLineId: newLine.id,
+                })
+            }
+        }
+    }
+
+    return linesThroughTips
+}
+
 export function findStraightCover(
     referenceLines: readonly SkyChartLine[],
     userLines: readonly SkyChartLine[],
@@ -273,35 +412,94 @@ export function findStraightCover(
         path.forEach((lineId) => usedLineIds.add(lineId))
     }
 
+    const newLines = userLines.filter(
+        (line) => !referenceLineIds.has(line.id),
+    )
+
+    for (const replacement of [
+        ...findCutCorners(referenceLines, newLines, sky),
+        ...findLinesThroughTips(referenceLines, newLines, userLineIds, sky),
+    ]) {
+        usedLineIds.add(replacement.usedLineId)
+
+        for (const lineId of replacement.coveredLineIds) {
+            if (!userLineIds.has(lineId)) {
+                coveredLineIds.add(lineId)
+            }
+        }
+    }
+
     return { coveredLineIds, usedLineIds }
 }
 
-// Короткие кончики веток, без которых фигура та же.
+// Хвосты из едва заметных звёзд: снимаем их с концов фигуры
+// по одному отрезку, пока на конце не окажется звезда поярче.
+function findBarelyVisibleTailIds(
+    lines: readonly SkyChartLine[],
+    sky: AsterismSky,
+) {
+    const tailLineIds = new Set<string>()
+
+    if (lines.length < MIN_LINES_FOR_FAINT_TIP) {
+        return tailLineIds
+    }
+
+    let hasShrunk = true
+
+    while (hasShrunk) {
+        hasShrunk = false
+
+        const restLines = lines.filter((line) => !tailLineIds.has(line.id))
+
+        for (const [starId, starLines] of buildNeighbours(restLines)) {
+            if (
+                starLines.length === 1
+                && (sky.get(starId)?.magnitude ?? 0)
+                    >= BARELY_VISIBLE_MAGNITUDE
+            ) {
+                tailLineIds.add(starLines[0].id)
+                hasShrunk = true
+            }
+        }
+    }
+
+    return tailLineIds
+}
+
+// Кончики веток, без которых фигура та же.
 export function findTipLineIds(
     lines: readonly SkyChartLine[],
     sky: AsterismSky,
 ) {
     const neighbours = buildNeighbours(lines)
-    const lengths = new Map(lines.map((line) => {
-        const start = sky.get(line.startStarId)?.vector
-        const end = sky.get(line.endStarId)?.vector
-
-        return [line.id, start && end ? arcDeg(start, end) : 0]
-    }))
-    const totalLength = [...lengths.values()].reduce(
-        (sum, length) => sum + length,
-        0,
-    )
-    const tipLineIds = new Set<string>()
+    const { lengths, totalLength } = measureLines(lines, sky)
+    const tipLineIds = findBarelyVisibleTailIds(lines, sky)
 
     for (const [starId, starLines] of neighbours) {
         const [line] = starLines
 
+        if (starLines.length !== 1) {
+            continue
+        }
+
+        const magnitude = sky.get(starId)?.magnitude ?? 0
+        const share = (lengths.get(line.id) ?? 0) / totalLength
+        const baseLineCount = (
+            neighbours.get(otherEnd(line, starId))?.length ?? 0
+        )
+
         if (
-            starLines.length === 1
-            && neighbours.get(otherEnd(line, starId))?.length === 2
-            && (sky.get(starId)?.magnitude ?? 0) >= MIN_TIP_MAGNITUDE
-            && (lengths.get(line.id) ?? 0) <= totalLength * MAX_TIP_SHARE
+            (
+                baseLineCount === 2
+                && magnitude >= MIN_TIP_MAGNITUDE
+                && share <= MAX_TIP_SHARE
+            )
+            || (
+                lines.length >= MIN_LINES_FOR_FAINT_TIP
+                && baseLineCount > 1
+                && magnitude >= FAINT_TIP_MAGNITUDE
+                && share <= MAX_FAINT_TIP_SHARE
+            )
         ) {
             tipLineIds.add(line.id)
         }
