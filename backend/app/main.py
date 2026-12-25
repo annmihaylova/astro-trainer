@@ -61,6 +61,7 @@ from app.schemas import (
     MessierProgressRead,
     MessierProgressWrite,
     ProgressResetResponse,
+    REQUIRED_STREAK,
     SKY_CHART_HISTORY_LIMIT,
     SKY_CHART_RESULTS_LIMIT,
     SkyChartResultRead,
@@ -253,6 +254,22 @@ def user_to_read(
         created_at=as_utc(user.created_at),
     )
 
+def get_current_rule_streak(
+    progress: LearningProgress,
+) -> int:
+    """
+    Раньше у Мессье и звёзд карточка считалась
+    выученной после 16 правильных ответов подряд,
+    теперь после 8. Старые серии длиннее 8 в базе
+    остаются до первого сохранения, поэтому при
+    чтении приводятся к новому правилу.
+    """
+    return min(
+        progress.streak,
+        REQUIRED_STREAK,
+    )
+
+
 def learning_progress_to_messier_item(
     progress: LearningProgress,
 ) -> MessierProgressItem:
@@ -272,16 +289,20 @@ def learning_progress_to_messier_item(
             ),
         )
 
+    streak = get_current_rule_streak(progress)
+
     return MessierProgressItem(
         item_id=progress.item_id,
-        streak=progress.streak,
+        streak=streak,
         correct_answers=(
             progress.correct_answers
         ),
         wrong_answers=(
             progress.wrong_answers
         ),
-        learned=progress.learned,
+        learned=(
+            streak >= REQUIRED_STREAK
+        ),
         next_prompt_kind=(
             progress.next_prompt_kind
         ),
@@ -306,16 +327,20 @@ def learning_progress_to_stars_item(
             ),
         )
 
+    streak = get_current_rule_streak(progress)
+
     return StarsProgressItem(
         item_id=progress.item_id,
-        streak=progress.streak,
+        streak=streak,
         correct_answers=(
             progress.correct_answers
         ),
         wrong_answers=(
             progress.wrong_answers
         ),
-        learned=progress.learned,
+        learned=(
+            streak >= REQUIRED_STREAK
+        ),
         next_prompt_kind=(
             progress.next_prompt_kind
         ),

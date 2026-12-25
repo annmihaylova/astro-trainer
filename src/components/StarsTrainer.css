@@ -134,6 +134,19 @@
     font-weight: 400;
 }
 
+.stars-card-status {
+    margin: var(--space-1) 0 0;
+    color: var(--text-faint);
+    font-size: var(--text-xs);
+}
+
+.stars-deck-learned {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+}
+
 .stars-question h3,
 .stars-answer-header h3,
 .stars-complete h3 {
@@ -195,13 +208,6 @@
     min-height: 44px;
     padding-inline: var(--space-5);
     font-size: var(--text-base);
-}
-
-.stars-complete-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    justify-content: center;
 }
 
 .stars-answer {

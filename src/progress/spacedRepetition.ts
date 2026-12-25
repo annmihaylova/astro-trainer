@@ -1,18 +1,36 @@
 /*
  * Общая логика интервального повторения
- * для колод Мессье и звёзд.
+ * для формул блица, Мессье и звёзд.
  *
  * Правила:
- * - у карточки два направления вопроса,
- *   после правильного ответа они меняются,
- *   после ошибки остаются прежними;
- * - одна общая серия на карточку, карточка
- *   выучена после REQUIRED_STREAK правильных
- *   ответов подряд;
- * - ошибка обнуляет серию и возвращает
- *   карточку через одну позицию;
- * - правильный ответ возвращает карточку
- *   через REVIEW_GAPS[серия - 1] позиций.
+ * - карточка выучена после REQUIRED_STREAK
+ *   «знаю» подряд и тогда уходит из очереди;
+ * - «знаю» на новой карточке сразу даёт
+ *   серию FAST_START_STREAK: время уходит
+ *   на то, что ещё не выучено;
+ * - «знаю» ставит карточку в очередь
+ *   на место REVIEW_GAPS[серия - 1];
+ * - «не знаю» обнуляет серию и возвращает
+ *   карточку через WRONG_ANSWER_GAP;
+ * - примерно каждая CHECK_INTERVAL-я
+ *   карточка — проверка: случайная выученная
+ *   из выбранной колоды. Если очередь пуста,
+ *   идут одни проверки, а если в ней осталась
+ *   только что показанная карточка, проверка
+ *   встаёт между её повторами;
+ * - «знаю» на проверке оставляет карточку
+ *   выученной, «не знаю» возвращает её
+ *   в очередь с серией FAILED_CHECK_STREAK.
+ *
+ * Выученные карточки в очередь не попадают:
+ * проверка показывается вместо первой
+ * карточки очереди, не трогая её.
+ *
+ * У Мессье и звёзд есть два направления
+ * вопроса с одной общей серией: после
+ * правильного ответа (и на проверке тоже)
+ * они меняются, после ошибки остаются
+ * прежними.
  *
  * Модуль чистый: без React, сети
  * и localStorage.
@@ -22,19 +40,59 @@
 export type PromptKind = 'name' | 'position'
 
 
-export type ItemProgress = {
+export type CardProgress = {
     streak: number
     correctAnswers: number
     wrongAnswers: number
     learned: boolean
+}
+
+
+/*
+ * Карточка с двумя направлениями вопроса.
+ */
+export type ItemProgress = CardProgress & {
     nextPromptKind: PromptKind
 }
+
+
+export type CardProgressMap = Record<
+    string,
+    CardProgress
+>
 
 
 export type ProgressMap = Record<
     string,
     ItemProgress
 >
+
+
+export type DeckState<
+    T extends CardProgress = CardProgress,
+> = {
+    progress: Record<string, T>
+    queue: string[]
+}
+
+
+/*
+ * Состояние проверок. Живёт только
+ * до перезагрузки страницы.
+ */
+export type CheckState = {
+    /*
+     * Выученная карточка, которую показываем
+     * сейчас. null — идёт обычная очередь.
+     */
+    cardId: string | null
+
+    /*
+     * Сколько обычных карточек показано
+     * после последней проверки.
+     */
+    cardsSinceCheck: number
+}
 
 
 /*
@@ -52,36 +110,42 @@ export type ServerProgressItem = {
 }
 
 
-type LegacyDirectionProgress = {
-    streak: number
-    correctAnswers: number
-    wrongAnswers: number
-    learned: boolean
-}
-
-
-export const REQUIRED_STREAK = 16
-
-
-export const REVIEW_GAPS = [
-    5,
-    7,
-    10,
-    15,
-    20,
-    30,
-    40,
-    50,
-    80,
-    120,
-] as const
+/*
+ * Совпадает с REQUIRED_STREAK
+ * в backend/app/schemas.py.
+ */
+export const REQUIRED_STREAK = 8
 
 
 /*
- * После ошибки карточка возвращается
- * через одну позицию.
+ * Место в очереди, а не точное число карточек:
+ * другие возвращённые карточки встают раньше
+ * и отодвигают эту. Места подобраны симуляцией
+ * на 479 формулах так, чтобы на деле карточка
+ * возвращалась примерно через
+ * 5, 6, 9, 14, 17, 22 и 35 карточек.
  */
-const WRONG_ANSWER_GAP = 1
+export const REVIEW_GAPS = [
+    4,
+    5,
+    7,
+    10,
+    11,
+    13,
+    16,
+] as const
+
+
+export const WRONG_ANSWER_GAP = 3
+export const CHECK_INTERVAL = 10
+export const FAILED_CHECK_STREAK = 3
+
+
+/*
+ * Совпадает с FAST_START_STREAK
+ * в backend/app/schemas.py.
+ */
+export const FAST_START_STREAK = 4
 
 
 export function shuffle<T>(
@@ -120,88 +184,68 @@ export function getOppositePromptKind(
 }
 
 
-export function createDefaultProgress(
-    nextPromptKind: PromptKind,
-): ItemProgress {
-    return {
-        streak: 0,
-        correctAnswers: 0,
-        wrongAnswers: 0,
-        learned: false,
-        nextPromptKind,
-    }
-}
-
-
-export function getNextStreak(
-    currentStreak: number,
-): number {
-    return Math.min(
-        currentStreak + 1,
-        REQUIRED_STREAK,
-    )
+export function isCardLearned(
+    progress: CardProgressMap,
+    cardId: string,
+): boolean {
+    return progress[cardId]?.learned ?? false
 }
 
 
 /*
  * Новое состояние карточки после ответа.
+ * current — undefined, если на карточку
+ * ещё не отвечали.
  */
 export function getAnsweredProgress(
-    current: ItemProgress,
+    current: CardProgress | undefined,
     knowsAnswer: boolean,
-): ItemProgress {
-    const streak =
-        knowsAnswer
-            ? getNextStreak(
-                  current.streak,
-              )
-            : 0
+): CardProgress {
+    const previousStreak =
+        current?.streak ?? 0
+
+    let streak: number
+
+    if (!current && knowsAnswer) {
+        streak = FAST_START_STREAK
+    } else if (knowsAnswer) {
+        streak = Math.min(
+            previousStreak + 1,
+            REQUIRED_STREAK,
+        )
+    } else if (current?.learned) {
+        streak = FAILED_CHECK_STREAK
+    } else {
+        streak = 0
+    }
 
     return {
         streak,
 
         correctAnswers:
-            current.correctAnswers
+            (current?.correctAnswers ?? 0)
             + (knowsAnswer ? 1 : 0),
 
         wrongAnswers:
-            current.wrongAnswers
+            (current?.wrongAnswers ?? 0)
             + (knowsAnswer ? 0 : 1),
 
         learned:
-            knowsAnswer
-            && streak >= REQUIRED_STREAK,
-
-        /*
-         * После правильного ответа
-         * направление меняется.
-         *
-         * После ошибки остаётся прежним,
-         * чтобы пользователь повторил
-         * именно невыученное направление.
-         */
-        nextPromptKind:
-            knowsAnswer
-                ? getOppositePromptKind(
-                      current.nextPromptKind,
-                  )
-                : current.nextPromptKind,
+            streak >= REQUIRED_STREAK,
     }
 }
 
 
 /*
- * Интервал после правильного ответа:
- * gaps[серия - 1], дальше — последний.
+ * Место карточки в очереди после «знаю».
  */
-export function getReviewGap(
-    gaps: readonly number[],
+function getReviewGap(
     streak: number,
 ): number {
-    return gaps[
+    return REVIEW_GAPS[
         Math.min(
             streak - 1,
-            gaps.length - 1,
+            REVIEW_GAPS.length - 1,
         )
     ]
 }
@@ -212,7 +256,7 @@ export function getReviewGap(
  * было gap карточек (или в конец, если
  * очередь короче).
  */
-export function insertAfterGap<T>(
+function insertAfterGap<T>(
     queue: readonly T[],
     item: T,
     gap: number,
@@ -229,76 +273,234 @@ export function insertAfterGap<T>(
 }
 
 
-/*
- * Убирает первую карточку очереди и, если
- * она ещё не выучена, возвращает её
- * на позицию, зависящую от серии.
- */
-export function rescheduleQueueHead<T>(
-    queue: readonly T[],
-    answered: ItemProgress,
+function placeAnsweredCard<
+    T extends CardProgress,
+>(
+    deck: DeckState<T>,
+    cardId: string,
+    answered: T,
     knowsAnswer: boolean,
-): T[] {
-    const [head, ...remainingQueue] = queue
+): DeckState<T> {
+    const queue =
+        deck.queue.filter(
+            (id) => id !== cardId,
+        )
 
-    if (
-        queue.length === 0
-        || answered.learned
-    ) {
-        return remainingQueue
+    return {
+        progress: {
+            ...deck.progress,
+            [cardId]: answered,
+        },
+
+        queue: answered.learned
+            ? queue
+            : insertAfterGap(
+                  queue,
+                  cardId,
+                  knowsAnswer
+                      ? getReviewGap(
+                            answered.streak,
+                        )
+                      : WRONG_ANSWER_GAP,
+              ),
     }
+}
 
-    return insertAfterGap(
-        remainingQueue,
-        head,
-        knowsAnswer
-            ? getReviewGap(
-                  REVIEW_GAPS,
-                  answered.streak,
-              )
-            : WRONG_ANSWER_GAP,
+
+/*
+ * Ответ на показанную карточку: первую
+ * в очереди или выученную (проверка).
+ */
+export function applyAnswer(
+    deck: DeckState,
+    cardId: string,
+    knowsAnswer: boolean,
+): DeckState {
+    return placeAnsweredCard(
+        deck,
+        cardId,
+        getAnsweredProgress(
+            deck.progress[cardId],
+            knowsAnswer,
+        ),
+        knowsAnswer,
     )
 }
 
 
 /*
- * Ответ на первую карточку очереди:
- * обновлённый прогресс и новая очередь.
+ * То же для карточки с двумя направлениями.
+ * promptKind — направление, которое сейчас
+ * показано.
+ *
+ * После ошибки оно остаётся прежним, чтобы
+ * повторить именно невыученное направление.
  */
-export function applyAnswer<T>({
-    progress,
-    queue,
-    progressKey,
-    current,
-    knowsAnswer,
-}: {
-    progress: ProgressMap
-    queue: readonly T[]
-    progressKey: string
-    current: ItemProgress
-    knowsAnswer: boolean
-}): {
-    progress: ProgressMap
-    queue: T[]
-} {
-    const answered =
-        getAnsweredProgress(
-            current,
-            knowsAnswer,
+export function applyTwoSidedAnswer(
+    deck: DeckState<ItemProgress>,
+    cardId: string,
+    promptKind: PromptKind,
+    knowsAnswer: boolean,
+): DeckState<ItemProgress> {
+    return placeAnsweredCard(
+        deck,
+        cardId,
+        {
+            ...getAnsweredProgress(
+                deck.progress[cardId],
+                knowsAnswer,
+            ),
+
+            nextPromptKind:
+                knowsAnswer
+                    ? getOppositePromptKind(
+                          promptKind,
+                      )
+                    : promptKind,
+        },
+        knowsAnswer,
+    )
+}
+
+
+/*
+ * Решает, будет ли следующая карточка
+ * проверкой. cardsSinceCheck — сколько обычных
+ * карточек уже показано после последней
+ * проверки, lastCardId — только что отвеченная.
+ */
+export function getNextCheck(
+    deck: DeckState,
+    activeCardIds: readonly string[],
+    cardsSinceCheck: number,
+    lastCardId: string | null,
+): CheckState {
+    const learnedIds =
+        activeCardIds.filter(
+            (id) =>
+                isCardLearned(
+                    deck.progress,
+                    id,
+                ),
         )
 
-    return {
-        progress: {
-            ...progress,
-            [progressKey]: answered,
-        },
-
-        queue: rescheduleQueueHead(
-            queue,
-            answered,
-            knowsAnswer,
-        ),
+    /*
+     * Пока проверять нечего, счёт не идёт:
+     * первая выученная карточка не должна
+     * вернуться на проверку сразу же.
+     */
+    if (learnedIds.length === 0) {
+        return {
+            cardId: null,
+            cardsSinceCheck: 0,
+        }
     }
+
+    const isQueueEmpty =
+        deck.queue.length === 0
+
+    /*
+     * В очереди одна карточка: без проверки
+     * она показалась бы два раза подряд.
+     */
+    const wouldRepeat =
+        !isQueueEmpty
+        && deck.queue[0] === lastCardId
+
+    if (
+        !isQueueEmpty
+        && !wouldRepeat
+        && cardsSinceCheck
+            < CHECK_INTERVAL - 1
+    ) {
+        return {
+            cardId: null,
+            cardsSinceCheck,
+        }
+    }
+
+    const otherIds =
+        learnedIds.filter(
+            (id) => id !== lastCardId,
+        )
+
+    /*
+     * Выучена только что показанная карточка:
+     * проверим её чуть позже. Если больше
+     * показывать нечего, придётся повторить.
+     */
+    if (
+        otherIds.length === 0
+        && !isQueueEmpty
+    ) {
+        return {
+            cardId: null,
+            cardsSinceCheck,
+        }
+    }
+
+    const candidates =
+        otherIds.length > 0
+            ? otherIds
+            : learnedIds
+
+    return {
+        cardId:
+            candidates[
+                Math.floor(
+                    Math.random()
+                    * candidates.length,
+                )
+            ],
+        cardsSinceCheck: 0,
+    }
+}
+
+
+/*
+ * Новая очередь: сначала начатые карточки,
+ * потом новые, и те и другие вперемешку.
+ * Если разбросать начатые по всей колоде,
+ * они вернутся слишком поздно.
+ */
+export function buildQueue(
+    unlearnedCardIds: readonly string[],
+    progress: CardProgressMap,
+): string[] {
+    const started =
+        unlearnedCardIds.filter(
+            (id) => id in progress,
+        )
+
+    const fresh =
+        unlearnedCardIds.filter(
+            (id) => !(id in progress),
+        )
+
+    return [
+        ...shuffle(started),
+        ...shuffle(fresh),
+    ]
+}
+
+
+/*
+ * «Начать заново»: выбранные карточки
+ * снова становятся не начатыми.
+ */
+export function clearProgress<
+    T extends CardProgress,
+>(
+    progress: Record<string, T>,
+    cardIds: readonly string[],
+): Record<string, T> {
+    const cleared = new Set(cardIds)
+
+    return Object.fromEntries(
+        Object.entries(progress).filter(
+            ([id]) => !cleared.has(id),
+        ),
+    )
 }
 
 
@@ -411,15 +613,15 @@ export function progressMapToServerItems(
  * независимых серий.
  *
  * Например:
- * name = 8, position = 8 → 16
+ * name = 4, position = 4 → 8
  * name = 10, position = 0 → 1
- * name = 7, position = 6 → 13
+ * name = 3, position = 2 → 5
  */
 export function migrateLegacyDirections(
     nameProgress:
-        LegacyDirectionProgress | undefined,
+        CardProgress | undefined,
     positionProgress:
-        LegacyDirectionProgress | undefined,
+        CardProgress | undefined,
     defaultPromptKind: PromptKind,
 ): ItemProgress | null {
     if (

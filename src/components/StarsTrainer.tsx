@@ -18,7 +18,6 @@ import { getAccessToken } from '../auth/tokenStorage'
 import {
     mainStars,
     stars,
-    type Star,
 } from '../data/stars'
 import { useFlashcardControls } from '../hooks/useFlashcardControls'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
@@ -38,9 +37,12 @@ import {
     preloadImages,
 } from '../progress/progressSync'
 import {
-    applyAnswer,
-    createDefaultProgress,
-    getNextStreak,
+    applyTwoSidedAnswer,
+    buildQueue,
+    clearProgress,
+    getAnsweredProgress,
+    getNextCheck,
+    isCardLearned,
     migrateLegacyDirections,
     progressMapToServerItems,
     REQUIRED_STREAK,
@@ -49,6 +51,8 @@ import {
     shuffle,
 } from '../progress/spacedRepetition'
 import type {
+    CheckState,
+    DeckState,
     ItemProgress,
     ProgressMap,
     PromptKind,
@@ -106,13 +110,12 @@ const text = defineText({
         loadFailed: 'Не удалось загрузить прогресс',
         retry: 'Попробовать снова',
         saveError: 'Ошибка сохранения:',
-        deckDone: 'Колода завершена',
-        allLearnedTitle: 'Все звёзды этого режима выучены',
-        allLearnedBody: (count: number, streak: number) =>
-            `У каждой из ${count} звёзд набрана серия из ${streak}`
-            + ' правильных ответов подряд с чередованием направлений.',
-        goFullDeck: 'Перейти ко всей колоде',
-        startOver: 'Начать заново',
+        allLearned:
+            'Все звёзды колоды выучены, дальше идут'
+            + ' проверки: после ответа «Не знаю» звезда'
+            + ' вернётся в очередь.',
+        checkStatus: 'Проверка выученной звезды',
+        newStatus: 'Новая звезда',
         inQueue: 'В очереди',
         learnedStars: 'Выучено звёзд',
         currentStreak: 'Серия текущей',
@@ -134,6 +137,9 @@ const text = defineText({
         dontKnow: 'Не знаю',
         dontKnowHint: 'Серия обнулится, направление останется',
         know: 'Знаю',
+        failedCheckHint: (streak: number, required: number) =>
+            `Серия станет ${streak}/${required}, направление останется`,
+        staysLearnedHint: 'Звезда останется выученной',
         knowHint: (streak: number, required: number) =>
             `Серия станет ${streak}/${required}, направление сменится`,
         sourceNote: (total: number, main: number) =>
@@ -169,13 +175,13 @@ const text = defineText({
         loadFailed: 'Could not load your progress',
         retry: 'Try again',
         saveError: 'Could not save progress:',
-        deckDone: 'Deck complete',
-        allLearnedTitle: 'You have learned every star in this mode',
-        allLearnedBody: (count: number, streak: number) =>
-            `Each of the ${count} stars has a streak of ${streak}`
-            + ' correct answers in a row, with alternating directions.',
-        goFullDeck: 'Go to the full deck',
-        startOver: 'Start over',
+        allLearned:
+            'You have learned every star in the deck.'
+            + ' Now come the checks: if you answer'
+            + ' “I don\'t know”, the star goes back'
+            + ' into the queue.',
+        checkStatus: 'Checking a learned star',
+        newStatus: 'New star',
         inQueue: 'In queue',
         learnedStars: 'Stars learned',
         currentStreak: 'Current streak',
@@ -197,6 +203,9 @@ const text = defineText({
         dontKnow: 'I don\'t know',
         dontKnowHint: 'The streak resets, the direction stays',
         know: 'I know',
+        failedCheckHint: (streak: number, required: number) =>
+            `The streak becomes ${streak}/${required}, the direction stays`,
+        staysLearnedHint: 'The star stays learned',
         knowHint: (streak: number, required: number) =>
             `The streak becomes ${streak}/${required}, the direction switches`,
         sourceNote: (total: number, main: number) =>
@@ -224,13 +233,17 @@ const starOrderById = new Map(
 )
 
 
-const starsByMode:
+const starIdsByMode:
     Record<
         StarsStudyMode,
-        readonly Star[]
+        readonly string[]
     > = {
-        main: mainStars,
-        all: stars,
+        main: mainStars.map(
+            (star) => star.id,
+        ),
+        all: stars.map(
+            (star) => star.id,
+        ),
     }
 
 
@@ -243,15 +256,6 @@ function getDefaultPromptKind(
     return starOrder % 2 === 0
         ? 'name'
         : 'position'
-}
-
-
-function getDefaultProgress(
-    starId: string,
-): ItemProgress {
-    return createDefaultProgress(
-        getDefaultPromptKind(starId),
-    )
 }
 
 
@@ -337,25 +341,8 @@ function getUnlearnedStarIds(
     mode: StarsStudyMode,
     progress: ProgressMap,
 ): string[] {
-    return starsByMode[mode]
-        .filter((star) => {
-            return !progress[
-                star.id
-            ]?.learned
-        })
-        .map((star) => star.id)
-}
-
-
-function buildQueue(
-    mode: StarsStudyMode,
-    progress: ProgressMap,
-): string[] {
-    return shuffle(
-        getUnlearnedStarIds(
-            mode,
-            progress,
-        ),
+    return starIdsByMode[mode].filter(
+        (id) => !isCardLearned(progress, id),
     )
 }
 
@@ -425,7 +412,10 @@ function initializeStarsProgress(
 
                 const localQueue =
                     buildQueue(
-                        mode,
+                        getUnlearnedStarIds(
+                            mode,
+                            localProgress,
+                        ),
                         localProgress,
                     )
 
@@ -523,15 +513,17 @@ function StarsTrainer() {
         () => loadStudyMode(),
     )
 
-    const [
-        progress,
-        setProgress,
-    ] = useState<ProgressMap>({})
+    const [deck, setDeck] =
+        useState<DeckState<ItemProgress>>({
+            progress: {},
+            queue: [],
+        })
 
-    const [
-        queue,
-        setQueue,
-    ] = useState<string[]>([])
+    const [check, setCheck] =
+        useState<CheckState>({
+            cardId: null,
+            cardsSinceCheck: 0,
+        })
 
     const [
         isAnswerVisible,
@@ -647,19 +639,30 @@ function StarsTrainer() {
                         serverProgress.items,
                     )
 
-                const restoredQueue =
-                    restoreServerQueue(
+                const restoredDeck = {
+                    progress: restoredProgress,
+                    queue: restoreServerQueue(
                         studyMode,
                         restoredProgress,
                         serverProgress.queue,
-                    )
+                    ),
+                }
 
                 if (!isActive) {
                     return
                 }
 
-                setProgress(restoredProgress)
-                setQueue(restoredQueue)
+                setDeck(restoredDeck)
+
+                setCheck(
+                    getNextCheck(
+                        restoredDeck,
+                        starIdsByMode[studyMode],
+                        0,
+                        null,
+                    ),
+                )
+
                 setIsAnswerVisible(false)
 
                 finishLoading('')
@@ -684,11 +687,16 @@ function StarsTrainer() {
     ])
 
 
-    const activeStars =
-        starsByMode[studyMode]
+    const activeStarIds =
+        starIdsByMode[studyMode]
 
+    /*
+     * Проверка выученной звезды показывается
+     * вместо первой карточки очереди.
+     */
     const currentStarId =
-        queue[0]
+        check.cardId
+        ?? deck.queue[0]
 
     const currentStar =
         currentStarId === undefined
@@ -697,25 +705,37 @@ function StarsTrainer() {
                   currentStarId,
               )
 
-    const currentProgress =
+    const isCheck =
+        check.cardId !== null
+
+    /*
+     * undefined — на карточку
+     * ещё не отвечали.
+     */
+    const currentProgress:
+        ItemProgress | undefined =
+            currentStarId === undefined
+                ? undefined
+                : deck.progress[currentStarId]
+
+    const currentPromptKind =
         currentStar
             ? (
-                  progress[currentStar.id]
-                  ?? getDefaultProgress(
+                  currentProgress?.nextPromptKind
+                  ?? getDefaultPromptKind(
                       currentStar.id,
                   )
               )
             : undefined
 
-    const currentPromptKind =
-        currentProgress?.nextPromptKind
-
     const learnedStarsCount =
-        activeStars.filter((star) => {
-            return progress[
-                star.id
-            ]?.learned
-        }).length
+        activeStarIds.filter(
+            (id) =>
+                isCardLearned(
+                    deck.progress,
+                    id,
+                ),
+        ).length
 
     const hasCurrentCard =
         !isProgressLoading
@@ -729,7 +749,9 @@ function StarsTrainer() {
      */
     const preloadKey = [
         ...getStarImageUrls(currentStarId),
-        ...getStarImageUrls(queue[1]),
+        ...getStarImageUrls(
+            deck.queue[isCheck ? 0 : 1],
+        ),
     ].join('\n')
 
 
@@ -744,19 +766,16 @@ function StarsTrainer() {
 
     function persistState(
         mode: StarsStudyMode,
-        nextProgress: ProgressMap,
-        nextQueue: readonly string[],
+        nextDeck: DeckState<ItemProgress>,
     ): void {
         const payload = {
             items:
                 progressMapToServerItems(
-                    nextProgress,
+                    nextDeck.progress,
                     getStarOrder,
                 ),
 
-            queue: [
-                ...nextQueue,
-            ],
+            queue: nextDeck.queue,
         }
 
         enqueueSave(
@@ -797,29 +816,36 @@ function StarsTrainer() {
     ): void {
         if (
             !currentStar
-            || !currentProgress
+            || !currentPromptKind
             || isProgressLoading
         ) {
             return
         }
 
-        const next = applyAnswer({
-            progress,
-            queue,
-            progressKey: currentStar.id,
-            current: currentProgress,
-            knowsAnswer,
-        })
+        const nextDeck =
+            applyTwoSidedAnswer(
+                deck,
+                currentStar.id,
+                currentPromptKind,
+                knowsAnswer,
+            )
 
-        setProgress(next.progress)
-        setQueue(next.queue)
+        setDeck(nextDeck)
+
+        setCheck(
+            getNextCheck(
+                nextDeck,
+                activeStarIds,
+                isCheck
+                    ? 0
+                    : check.cardsSinceCheck + 1,
+                currentStar.id,
+            ),
+        )
+
         setIsAnswerVisible(false)
 
-        persistState(
-            studyMode,
-            next.progress,
-            next.queue,
-        )
+        persistState(studyMode, nextDeck)
     }
 
 
@@ -872,29 +898,13 @@ function StarsTrainer() {
             return
         }
 
-        const itemIds =
-            activeStars.map(
-                (star) => star.id,
-            )
-
-        const itemIdSet =
-            new Set(itemIds)
-
-        const nextProgress =
-            Object.fromEntries(
-                Object.entries(progress)
-                    .filter(([starId]) => {
-                        return !itemIdSet.has(
-                            starId,
-                        )
-                    }),
-            ) as ProgressMap
-
-        const nextQueue =
-            buildQueue(
-                studyMode,
-                nextProgress,
-            )
+        const nextDeck = {
+            progress: clearProgress(
+                deck.progress,
+                activeStarIds,
+            ),
+            queue: shuffle(activeStarIds),
+        }
 
         setIsBusy(true)
         setIsAnswerVisible(false)
@@ -908,16 +918,16 @@ function StarsTrainer() {
             await clearStarsProgress(
                 token,
                 studyMode,
-                itemIds,
+                activeStarIds,
                 {
                     items:
                         progressMapToServerItems(
-                            nextProgress,
+                            nextDeck.progress,
                             getStarOrder,
                         ),
 
                     queue:
-                        nextQueue,
+                        nextDeck.queue,
                 },
             )
 
@@ -925,8 +935,13 @@ function StarsTrainer() {
                 return
             }
 
-            setProgress(nextProgress)
-            setQueue(nextQueue)
+            setDeck(nextDeck)
+
+            setCheck({
+                cardId: null,
+                cardsSinceCheck: 0,
+            })
+
             setSaveError('')
         } catch (error) {
             if (isMountedRef.current) {
@@ -944,19 +959,31 @@ function StarsTrainer() {
     }
 
 
+    /*
+     * Если сейчас показана проверка, она
+     * уступает место первой карточке
+     * перемешанной очереди.
+     */
     function reshuffleRemainingStars():
         void {
-        const nextQueue =
-            shuffle(queue)
+        const nextDeck = {
+            ...deck,
+            queue: buildQueue(
+                deck.queue,
+                deck.progress,
+            ),
+        }
 
-        setQueue(nextQueue)
+        setDeck(nextDeck)
+
+        setCheck({
+            ...check,
+            cardId: null,
+        })
+
         setIsAnswerVisible(false)
 
-        persistState(
-            studyMode,
-            progress,
-            nextQueue,
-        )
+        persistState(studyMode, nextDeck)
     }
 
 
@@ -1104,75 +1131,46 @@ function StarsTrainer() {
     }
 
 
+    /*
+     * Колода не заканчивается: когда всё
+     * выучено, идут проверки. Условие
+     * нужно только для типов.
+     */
     if (
         !currentStar
-        || !currentProgress
         || !currentPromptKind
     ) {
-        return (
-            <section className="stars-trainer">
-                {modePicker}
-
-                {saveError ? (
-                    <p className="stars-source-note stars-source-note--error">
-                        {t.saveError}
-                        {' '}
-                        {saveError}
-                    </p>
-                ) : null}
-
-                <div className="stars-complete">
-                    <p className="stars-card-kicker">
-                        {t.deckDone}
-                    </p>
-
-                    <h3>
-                        {t.allLearnedTitle}
-                    </h3>
-
-                    <p>
-                        {t.allLearnedBody(
-                            activeStars.length,
-                            REQUIRED_STREAK,
-                        )}
-                    </p>
-
-                    <div className="stars-complete-actions">
-                        {studyMode === 'main' ? (
-                            <button
-                                className={
-                                    'btn btn--primary stars-button '
-                                    + 'stars-button--primary'
-                                }
-                                onClick={() => {
-                                    void changeStudyMode(
-                                        'all',
-                                    )
-                                }}
-                                type="button"
-                            >
-                                {t.goFullDeck}
-                            </button>
-                        ) : null}
-
-                        <button
-                            className={
-                                'btn stars-button '
-                                + 'stars-button--secondary'
-                            }
-                            onClick={() => {
-                                void resetProgress()
-                            }}
-                            type="button"
-                        >
-                            {t.startOver}
-                        </button>
-                    </div>
-                </div>
-            </section>
-        )
+        return null
     }
 
+
+    const streakAfterCorrect =
+        getAnsweredProgress(
+            currentProgress,
+            true,
+        ).streak
+
+    const streakAfterWrong =
+        getAnsweredProgress(
+            currentProgress,
+            false,
+        ).streak
+
+    /*
+     * Статус виден только вместе с ответом:
+     * до него «новая» или «проверка»
+     * были бы подсказкой.
+     */
+    const cardStatus =
+        isCheck || !currentProgress
+            ? (
+                <p className="stars-card-status">
+                    {isCheck
+                        ? t.checkStatus
+                        : t.newStatus}
+                </p>
+            )
+            : null
 
     const positionImageUrl =
         getAssetUrl(
@@ -1199,7 +1197,7 @@ function StarsTrainer() {
                     </span>
 
                     <strong>
-                        {queue.length}
+                        {deck.queue.length}
                     </strong>
                 </div>
 
@@ -1211,7 +1209,7 @@ function StarsTrainer() {
                     <strong>
                         {learnedStarsCount}
                         /
-                        {activeStars.length}
+                        {activeStarIds.length}
                     </strong>
                 </div>
 
@@ -1221,15 +1219,19 @@ function StarsTrainer() {
                     </span>
 
                     <strong>
-                        {currentProgress.streak}
-                        /
-                        {REQUIRED_STREAK}
+                        {/* До ответа серия была бы подсказкой. */}
+                        {isAnswerVisible
+                            ? `${currentProgress?.streak ?? 0}/${REQUIRED_STREAK}`
+                            : '–'}
                     </strong>
                 </div>
 
                 <div className="stars-toolbar-actions">
                     <button
                         className="btn"
+                        disabled={
+                            deck.queue.length === 0
+                        }
                         onClick={
                             reshuffleRemainingStars
                         }
@@ -1249,6 +1251,12 @@ function StarsTrainer() {
                     </button>
                 </div>
             </div>
+
+            {deck.queue.length === 0 ? (
+                <p className="stars-deck-learned">
+                    {t.allLearned}
+                </p>
+            ) : null}
 
             <article
                 aria-live="polite"
@@ -1316,6 +1324,8 @@ function StarsTrainer() {
                                 <p className="stars-card-kicker">
                                     {t.answer}
                                 </p>
+
+                                {cardStatus}
 
                                 <h3>
                                     {starName(
@@ -1413,7 +1423,12 @@ function StarsTrainer() {
                                 {t.dontKnow}
 
                                 <span>
-                                    {t.dontKnowHint}
+                                    {isCheck
+                                        ? t.failedCheckHint(
+                                              streakAfterWrong,
+                                              REQUIRED_STREAK,
+                                          )
+                                        : t.dontKnowHint}
                                 </span>
                             </button>
 
@@ -1432,13 +1447,12 @@ function StarsTrainer() {
                                 {t.know}
 
                                 <span>
-                                    {t.knowHint(
-                                        getNextStreak(
-                                            currentProgress
-                                                .streak,
-                                        ),
-                                        REQUIRED_STREAK,
-                                    )}
+                                    {isCheck
+                                        ? t.staysLearnedHint
+                                        : t.knowHint(
+                                              streakAfterCorrect,
+                                              REQUIRED_STREAK,
+                                          )}
                                 </span>
                             </button>
                         </div>

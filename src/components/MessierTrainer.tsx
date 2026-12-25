@@ -34,9 +34,11 @@ import {
     preloadImages,
 } from '../progress/progressSync'
 import {
-    applyAnswer,
-    createDefaultProgress,
-    getNextStreak,
+    applyTwoSidedAnswer,
+    buildQueue,
+    getAnsweredProgress,
+    getNextCheck,
+    isCardLearned,
     migrateLegacyDirections,
     progressMapToServerItems,
     REQUIRED_STREAK,
@@ -45,6 +47,8 @@ import {
     shuffle,
 } from '../progress/spacedRepetition'
 import type {
+    CheckState,
+    DeckState,
     ItemProgress,
     ProgressMap,
     PromptKind,
@@ -87,13 +91,12 @@ const text = defineText({
         syncError: 'Ошибка синхронизации',
         loadFailed: 'Не удалось загрузить прогресс',
         retry: 'Попробовать снова',
-        deckDone: 'Колода завершена',
-        allLearnedTitle: 'Все объекты выучены',
-        allLearnedBody: (count: number, streak: number) =>
-            `У каждого из ${count} объектов набрана серия`
-            + ` из ${streak} правильных ответов подряд`
-            + ' с чередованием двух направлений.',
-        startOver: 'Начать заново',
+        allLearned:
+            'Все объекты выучены, дальше идут проверки:'
+            + ' после ответа «Не знаю» объект вернётся'
+            + ' в очередь.',
+        checkStatus: 'Проверка выученного объекта',
+        newStatus: 'Новый объект',
         inQueue: 'Объектов в очереди',
         learnedObjects: 'Выучено объектов',
         objectStreak: 'Серия объекта',
@@ -102,7 +105,8 @@ const text = defineText({
         trainingNote: (streak: number) =>
             'Направления чередуются автоматически.'
             + ` Объект считается выученным после серии из ${streak}`
-            + ' правильных ответов подряд.',
+            + ' правильных ответов подряд, а потом иногда'
+            + ' возвращается на проверку.',
         saveError: 'Ошибка сохранения:',
         promptName: 'Название → объект и положение',
         promptPosition: 'Положение на карте → название',
@@ -127,8 +131,9 @@ const text = defineText({
         dontKnow: 'Не знаю',
         dontKnowHint: 'Серия обнулится',
         know: 'Знаю',
-        knowHint: (streak: number, required: number) =>
+        streakHint: (streak: number, required: number) =>
             `Серия станет ${streak}/${required}`,
+        staysLearnedHint: 'Объект останется выученным',
     },
     en: {
         accountUnknown: 'Could not identify your account.',
@@ -140,13 +145,13 @@ const text = defineText({
         syncError: 'Sync error',
         loadFailed: 'Could not load your progress',
         retry: 'Try again',
-        deckDone: 'Deck complete',
-        allLearnedTitle: 'You have learned every object',
-        allLearnedBody: (count: number, streak: number) =>
-            `Each of the ${count} objects has a streak`
-            + ` of ${streak} correct answers in a row`
-            + ' across both alternating directions.',
-        startOver: 'Start over',
+        allLearned:
+            'You have learned every object.'
+            + ' Now come the checks: if you answer'
+            + ' “I don\'t know”, the object goes back'
+            + ' into the queue.',
+        checkStatus: 'Checking a learned object',
+        newStatus: 'New object',
         inQueue: 'Objects in queue',
         learnedObjects: 'Objects learned',
         objectStreak: 'Object streak',
@@ -155,7 +160,8 @@ const text = defineText({
         trainingNote: (streak: number) =>
             'Directions alternate automatically.'
             + ` An object counts as learned after ${streak}`
-            + ' correct answers in a row.',
+            + ' correct answers in a row and then comes back'
+            + ' for a check from time to time.',
         saveError: 'Could not save progress:',
         promptName: 'Name → object and position',
         promptPosition: 'Position on the map → name',
@@ -180,22 +186,30 @@ const text = defineText({
         dontKnow: 'I don\'t know',
         dontKnowHint: 'The streak resets',
         know: 'I know',
-        knowHint: (streak: number, required: number) =>
+        streakHint: (streak: number, required: number) =>
             `The streak becomes ${streak}/${required}`,
+        staysLearnedHint: 'The object stays learned',
     },
 })
 
 
-const objectsByNumber = new Map(
+const getProgressKey =
+    getMessierProgressKey
+
+
+const objectsById = new Map(
     messierObjects.map((object) => [
-        object.number,
+        getProgressKey(object.number),
         object,
     ]),
 )
 
 
-const getProgressKey =
-    getMessierProgressKey
+const objectIds =
+    messierObjects.map(
+        (object) =>
+            getProgressKey(object.number),
+    )
 
 
 function getDefaultPromptKind(
@@ -207,32 +221,12 @@ function getDefaultPromptKind(
 }
 
 
-function getDefaultProgress(
-    objectNumber: number,
-): ItemProgress {
-    return createDefaultProgress(
-        getDefaultPromptKind(
-            objectNumber,
-        ),
-    )
-}
-
-
-function getUnlearnedObjectNumbers(
+function getUnlearnedObjectIds(
     progress: ProgressMap,
-): number[] {
-    return messierObjects
-        .filter((object) => {
-            return !progress[
-                getProgressKey(
-                    object.number,
-                )
-            ]?.learned
-        })
-        .map(
-            (object) =>
-                object.number,
-        )
+): string[] {
+    return objectIds.filter(
+        (id) => !isCardLearned(progress, id),
+    )
 }
 
 
@@ -316,57 +310,44 @@ function loadProgress(): ProgressMap {
 }
 
 
-function buildQueue(
-    progress: ProgressMap,
-): number[] {
-    return shuffle(
-        getUnlearnedObjectNumbers(
-            progress,
-        ),
-    )
-}
-
-
+/*
+ * Старая локальная очередь хранила
+ * номера объектов, а не их id.
+ */
 function loadQueue(
     progress: ProgressMap,
-): number[] {
-    const unlearnedObjectNumbers =
-        getUnlearnedObjectNumbers(
-            progress,
-        )
+): string[] {
+    const unlearnedObjectIds =
+        getUnlearnedObjectIds(progress)
 
     try {
-        const savedQueue =
-            localStorage.getItem(
-                QUEUE_STORAGE_KEY,
+        const savedQueue: unknown =
+            JSON.parse(
+                localStorage.getItem(
+                    QUEUE_STORAGE_KEY,
+                ) ?? 'null',
             )
 
-        if (!savedQueue) {
-            return shuffle(
-                unlearnedObjectNumbers,
-            )
-        }
-
-        const parsedQueue: unknown =
-            JSON.parse(savedQueue)
-
-        if (!Array.isArray(parsedQueue)) {
-            return shuffle(
-                unlearnedObjectNumbers,
+        if (!Array.isArray(savedQueue)) {
+            return buildQueue(
+                unlearnedObjectIds,
+                progress,
             )
         }
 
         return restoreQueue(
-            unlearnedObjectNumbers,
-            parsedQueue.filter(
-                (value): value is number =>
-                    typeof value === 'number'
-                    && Number.isInteger(value),
-            ),
+            unlearnedObjectIds,
+            savedQueue
+                .filter(
+                    (value): value is number =>
+                        typeof value === 'number',
+                )
+                .map(getProgressKey),
         )
     } catch {
-        return shuffle(
-            unlearnedObjectNumbers,
+        return buildQueue(
+            unlearnedObjectIds,
+            progress,
         )
     }
 }
@@ -376,19 +357,6 @@ function getObjectOrder(
     itemId: string,
 ): number {
     return Number(itemId.slice(1))
-}
-
-
-function restoreServerQueue(
-    progress: ProgressMap,
-    savedQueue: readonly string[],
-): number[] {
-    return restoreQueue(
-        getUnlearnedObjectNumbers(
-            progress,
-        ),
-        savedQueue.map(getObjectOrder),
-    )
 }
 
 
@@ -447,10 +415,7 @@ function initializeMessierProgress(
                                 getObjectOrder,
                             ),
 
-                        queue:
-                            localQueue.map(
-                                getProgressKey,
-                            ),
+                        queue: localQueue,
                     },
                 )
 
@@ -492,11 +457,17 @@ function MessierTrainer() {
 
     const t = useText(text)
 
-    const [progress, setProgress] =
-        useState<ProgressMap>({})
+    const [deck, setDeck] =
+        useState<DeckState<ItemProgress>>({
+            progress: {},
+            queue: [],
+        })
 
-    const [queue, setQueue] =
-        useState<number[]>([])
+    const [check, setCheck] =
+        useState<CheckState>({
+            cardId: null,
+            cardsSinceCheck: 0,
+        })
 
     const [
         isAnswerVisible,
@@ -588,22 +559,29 @@ function MessierTrainer() {
                         serverProgress.items,
                     )
 
-                const restoredQueue =
-                    restoreServerQueue(
-                        restoredProgress,
+                const restoredDeck = {
+                    progress: restoredProgress,
+                    queue: restoreQueue(
+                        getUnlearnedObjectIds(
+                            restoredProgress,
+                        ),
                         serverProgress.queue,
-                    )
+                    ),
+                }
 
                 if (!isActive) {
                     return
                 }
 
-                setProgress(
-                    restoredProgress,
-                )
+                setDeck(restoredDeck)
 
-                setQueue(
-                    restoredQueue,
+                setCheck(
+                    getNextCheck(
+                        restoredDeck,
+                        objectIds,
+                        0,
+                        null,
+                    ),
                 )
 
                 setIsAnswerVisible(
@@ -646,14 +624,11 @@ function MessierTrainer() {
         const payload = {
             items:
                 progressMapToServerItems(
-                    progress,
+                    deck.progress,
                     getObjectOrder,
                 ),
 
-            queue:
-                queue.map(
-                    getProgressKey,
-                ),
+            queue: deck.queue,
         }
 
         enqueueSave(
@@ -664,53 +639,65 @@ function MessierTrainer() {
                 ),
         )
     }, [
-        progress,
-        queue,
+        deck,
         hasLoadedServerProgress,
         userId,
         enqueueSave,
     ])
 
 
-    const currentObjectNumber =
-        queue[0]
+    /*
+     * Проверка выученного объекта показывается
+     * вместо первой карточки очереди.
+     */
+    const currentObjectId =
+        check.cardId
+        ?? deck.queue[0]
 
 
     const currentObject =
-        currentObjectNumber === undefined
+        currentObjectId === undefined
             ? undefined
-            : objectsByNumber.get(
-                  currentObjectNumber,
+            : objectsById.get(
+                  currentObjectId,
               )
 
 
-    const currentProgress =
+    const isCheck =
+        check.cardId !== null
+
+
+    /*
+     * undefined — на карточку
+     * ещё не отвечали.
+     */
+    const currentProgress:
+        ItemProgress | undefined =
+            currentObjectId === undefined
+                ? undefined
+                : deck.progress[
+                      currentObjectId
+                  ]
+
+
+    const currentPromptKind =
         currentObject
             ? (
-                  progress[
-                      getProgressKey(
-                          currentObject.number,
-                      )
-                  ]
-                  ?? getDefaultProgress(
+                  currentProgress?.nextPromptKind
+                  ?? getDefaultPromptKind(
                       currentObject.number,
                   )
               )
             : undefined
 
 
-    const currentPromptKind =
-        currentProgress?.nextPromptKind
-
-
     const learnedObjectsCount =
-        messierObjects.filter(
-            (object) =>
-                progress[
-                    getProgressKey(
-                        object.number,
-                    )
-                ]?.learned,
+        objectIds.filter(
+            (id) =>
+                isCardLearned(
+                    deck.progress,
+                    id,
+                ),
         ).length
 
 
@@ -724,18 +711,18 @@ function MessierTrainer() {
      * Картинки текущей карточки и следующей
      * в очереди загружаются заранее.
      */
-    const nextObjectNumber =
-        queue[1]
+    const nextObjectId =
+        deck.queue[isCheck ? 0 : 1]
 
     const preloadKey = [
         ...getObjectImageUrls(
             currentObject,
         ),
         ...getObjectImageUrls(
-            nextObjectNumber === undefined
+            nextObjectId === undefined
                 ? undefined
-                : objectsByNumber.get(
-                      nextObjectNumber,
+                : objectsById.get(
+                      nextObjectId,
                   ),
         ),
     ].join('\n')
@@ -754,25 +741,32 @@ function MessierTrainer() {
         knowsAnswer: boolean,
     ) {
         if (
-            !currentObject
-            || !currentProgress
+            currentObjectId === undefined
+            || !currentPromptKind
         ) {
             return
         }
 
-        const next = applyAnswer({
-            progress,
-            queue,
-            progressKey:
-                getProgressKey(
-                    currentObject.number,
-                ),
-            current: currentProgress,
-            knowsAnswer,
-        })
+        const nextDeck =
+            applyTwoSidedAnswer(
+                deck,
+                currentObjectId,
+                currentPromptKind,
+                knowsAnswer,
+            )
 
-        setProgress(next.progress)
-        setQueue(next.queue)
+        setDeck(nextDeck)
+
+        setCheck(
+            getNextCheck(
+                nextDeck,
+                objectIds,
+                isCheck
+                    ? 0
+                    : check.cardsSinceCheck + 1,
+                currentObjectId,
+            ),
+        )
 
         setIsAnswerVisible(
             false,
@@ -838,11 +832,15 @@ function MessierTrainer() {
                 token,
             )
 
-            setProgress({})
+            setDeck({
+                progress: {},
+                queue: shuffle(objectIds),
+            })
 
-            setQueue(
-                buildQueue({}),
-            )
+            setCheck({
+                cardId: null,
+                cardsSinceCheck: 0,
+            })
 
             setIsAnswerVisible(
                 false,
@@ -859,13 +857,24 @@ function MessierTrainer() {
     }
 
 
+    /*
+     * Если сейчас показана проверка, она
+     * уступает место первой карточке
+     * перемешанной очереди.
+     */
     function reshuffleRemainingObjects() {
-        setQueue(
-            (previousQueue) =>
-                shuffle(
-                    previousQueue,
-                ),
-        )
+        setDeck({
+            ...deck,
+            queue: buildQueue(
+                deck.queue,
+                deck.progress,
+            ),
+        })
+
+        setCheck({
+            ...check,
+            cardId: null,
+        })
 
         setIsAnswerVisible(
             false,
@@ -925,43 +934,46 @@ function MessierTrainer() {
     }
 
 
+    /*
+     * Колода не заканчивается: когда всё
+     * выучено, идут проверки. Условие
+     * нужно только для типов.
+     */
     if (
         !currentObject
-        || !currentProgress
         || !currentPromptKind
     ) {
-        return (
-            <section className="messier-complete">
-                <p className="messier-card-kicker">
-                    {t.deckDone}
-                </p>
-
-                <h3>
-                    {t.allLearnedTitle}
-                </h3>
-
-                <p>
-                    {t.allLearnedBody(
-                        messierObjects.length,
-                        REQUIRED_STREAK,
-                    )}
-                </p>
-
-                <button
-                    className="
-                        btn
-                        messier-button
-                        messier-button--secondary
-                    "
-                    onClick={resetProgress}
-                    type="button"
-                >
-                    {t.startOver}
-                </button>
-            </section>
-        )
+        return null
     }
 
+
+    const streakAfterCorrect =
+        getAnsweredProgress(
+            currentProgress,
+            true,
+        ).streak
+
+    const streakAfterWrong =
+        getAnsweredProgress(
+            currentProgress,
+            false,
+        ).streak
+
+    /*
+     * Статус виден только вместе с ответом:
+     * до него «новая» или «проверка»
+     * были бы подсказкой.
+     */
+    const cardStatus =
+        isCheck || !currentProgress
+            ? (
+                <p className="messier-card-status">
+                    {isCheck
+                        ? t.checkStatus
+                        : t.newStatus}
+                </p>
+            )
+            : null
 
     const objectImageUrl =
         currentObject.objectImage
@@ -987,7 +999,7 @@ function MessierTrainer() {
                     </span>
 
                     <strong>
-                        {queue.length}
+                        {deck.queue.length}
                     </strong>
                 </div>
 
@@ -1010,8 +1022,10 @@ function MessierTrainer() {
                     </span>
 
                     <strong>
-                        {currentProgress.streak}
-                        /{REQUIRED_STREAK}
+                        {/* До ответа серия была бы подсказкой. */}
+                        {isAnswerVisible
+                            ? `${currentProgress?.streak ?? 0}/${REQUIRED_STREAK}`
+                            : '–'}
                     </strong>
                 </div>
 
@@ -1019,6 +1033,9 @@ function MessierTrainer() {
                 <div className="messier-toolbar-actions">
                     <button
                         className="btn"
+                        disabled={
+                            deck.queue.length === 0
+                        }
                         onClick={
                             reshuffleRemainingObjects
                         }
@@ -1043,6 +1060,12 @@ function MessierTrainer() {
             <p className="messier-training-note">
                 {t.trainingNote(REQUIRED_STREAK)}
             </p>
+
+            {deck.queue.length === 0 ? (
+                <p className="messier-training-note">
+                    {t.allLearned}
+                </p>
+            ) : null}
 
             {saveError ? (
                 <p className="messier-training-note messier-training-note--error">
@@ -1123,6 +1146,8 @@ function MessierTrainer() {
                                 <p className="messier-card-kicker">
                                     {t.answer}
                                 </p>
+
+                                {cardStatus}
 
                                 <h3>
                                     {currentObject.title}
@@ -1241,7 +1266,12 @@ function MessierTrainer() {
                                 {t.dontKnow}
 
                                 <span>
-                                    {t.dontKnowHint}
+                                    {isCheck
+                                        ? t.streakHint(
+                                              streakAfterWrong,
+                                              REQUIRED_STREAK,
+                                          )
+                                        : t.dontKnowHint}
                                 </span>
                             </button>
 
@@ -1263,13 +1293,12 @@ function MessierTrainer() {
                                 {t.know}
 
                                 <span>
-                                    {t.knowHint(
-                                        getNextStreak(
-                                            currentProgress
-                                                .streak,
-                                        ),
-                                        REQUIRED_STREAK,
-                                    )}
+                                    {isCheck
+                                        ? t.staysLearnedHint
+                                        : t.streakHint(
+                                              streakAfterCorrect,
+                                              REQUIRED_STREAK,
+                                          )}
                                 </span>
                             </button>
                         </div>

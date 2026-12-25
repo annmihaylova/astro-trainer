@@ -14,18 +14,15 @@ import type { Language } from '../i18n/language'
 import { localizeBlitzFormula } from '../i18n/localizedData'
 import { defineText } from '../i18n/text'
 import {
-    BLITZ_REQUIRED_STREAK,
-} from './blitzRepetition'
-import type {
-    BlitzProgressMap,
-} from './blitzRepetition'
-import {
     buildDeckOverview,
     indexProgressItems,
 } from './deckOverview'
 import type {
     DeckProgressOverview,
 } from './deckOverview'
+import type {
+    CardProgressMap,
+} from './spacedRepetition'
 
 
 const text = defineText({
@@ -564,8 +561,8 @@ export function saveBlitzListLevels(
 
 export function serverItemsToBlitzProgress(
     items: readonly BlitzProgressItem[],
-): BlitzProgressMap {
-    const progress: BlitzProgressMap = {}
+): CardProgressMap {
+    const progress: CardProgressMap = {}
 
     for (const item of items) {
         if (!blitzCardIdSet.has(item.item_id)) {
@@ -587,7 +584,7 @@ export function serverItemsToBlitzProgress(
 
 
 export function blitzProgressToServerItems(
-    progress: BlitzProgressMap,
+    progress: CardProgressMap,
 ): BlitzProgressItem[] {
     return Object.entries(progress).map(
         ([itemId, cardProgress]) => ({
@@ -616,6 +613,5 @@ export function getBlitzProgressOverview(
             (card) => card.id,
         ),
         indexProgressItems(items),
-        BLITZ_REQUIRED_STREAK,
     )
 }

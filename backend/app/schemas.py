@@ -288,7 +288,45 @@ class PasswordResetResponse(BaseModel):
 # от переполнения INTEGER в PostgreSQL.
 MAX_ANSWER_COUNT = 1_000_000
 
-MESSIER_REQUIRED_STREAK = 16
+# Правила повторения общие для блица, Мессье и звёзд.
+# Обе константы совпадают с REQUIRED_STREAK
+# и FAST_START_STREAK в spacedRepetition.ts.
+REQUIRED_STREAK = 8
+# «Знаю» на новой карточке сразу даёт эту серию.
+FAST_START_STREAK = 4
+
+
+def validate_learning_state(
+    streak: int,
+    correct_answers: int,
+    learned: bool,
+) -> None:
+    if learned != (streak >= REQUIRED_STREAK):
+        raise ValueError(
+            t(
+                "learned должен быть true только "
+                "при streak, равном 8",
+                "learned must be true only when streak equals 8",
+            ),
+        )
+
+    # Быстрый старт засчитывает первый
+    # правильный ответ за несколько.
+    if (
+        correct_answers
+        + FAST_START_STREAK
+        - 1
+        < streak
+    ):
+        raise ValueError(
+            t(
+                "Слишком мало правильных ответов "
+                "для такой серии",
+                "Too few correct answers for this streak",
+            ),
+        )
+
+
 MESSIER_OBJECTS_COUNT = 110
 
 
@@ -352,7 +390,7 @@ class MessierProgressItem(BaseModel):
 
     streak: int = Field(
         ge=0,
-        le=MESSIER_REQUIRED_STREAK,
+        le=REQUIRED_STREAK,
     )
 
     correct_answers: int = Field(
@@ -383,35 +421,14 @@ class MessierProgressItem(BaseModel):
         )
 
     @model_validator(mode="after")
-    def validate_learning_state(
+    def check_learning_state(
         self,
     ) -> Self:
-        expected_learned = (
-            self.streak
-            >= MESSIER_REQUIRED_STREAK
+        validate_learning_state(
+            self.streak,
+            self.correct_answers,
+            self.learned,
         )
-
-        if self.learned != expected_learned:
-            raise ValueError(
-                t(
-                    "learned должен быть true только "
-                    "при streak, равном 16",
-                    "learned must be true only when streak equals 16",
-                ),
-            )
-
-        if (
-            self.correct_answers
-            < self.streak
-        ):
-            raise ValueError(
-                t(
-                    "Количество правильных ответов "
-                    "не может быть меньше streak",
-                    "The number of correct answers "
-                    "cannot be less than streak",
-                ),
-            )
 
         return self
 
@@ -499,7 +516,6 @@ class MessierProgressRead(BaseModel):
 class ProgressResetResponse(BaseModel):
     message: str
 
-STARS_REQUIRED_STREAK = 16
 STARS_ALL_COUNT = 229
 
 
@@ -545,7 +561,7 @@ class StarsProgressItem(BaseModel):
 
     streak: int = Field(
         ge=0,
-        le=STARS_REQUIRED_STREAK,
+        le=REQUIRED_STREAK,
     )
 
     correct_answers: int = Field(
@@ -576,35 +592,14 @@ class StarsProgressItem(BaseModel):
         )
 
     @model_validator(mode="after")
-    def validate_learning_state(
+    def check_learning_state(
         self,
     ) -> Self:
-        expected_learned = (
-            self.streak
-            >= STARS_REQUIRED_STREAK
+        validate_learning_state(
+            self.streak,
+            self.correct_answers,
+            self.learned,
         )
-
-        if self.learned != expected_learned:
-            raise ValueError(
-                t(
-                    "learned должен быть true только "
-                    "при streak, равном 16",
-                    "learned must be true only when streak equals 16",
-                ),
-            )
-
-        if (
-            self.correct_answers
-            < self.streak
-        ):
-            raise ValueError(
-                t(
-                    "Количество правильных ответов "
-                    "не может быть меньше streak",
-                    "The number of correct answers "
-                    "cannot be less than streak",
-                ),
-            )
 
         return self
 
@@ -720,9 +715,6 @@ class StarsProgressResetRequest(BaseModel):
         return values
 
 
-BLITZ_REQUIRED_STREAK = 8
-# «Знаю» на новой формуле сразу даёт эту серию.
-BLITZ_FAST_START_STREAK = 4
 BLITZ_MAX_CARDS = 1000
 BLITZ_MAX_ANSWERS = MAX_ANSWER_COUNT
 
@@ -760,7 +752,7 @@ class BlitzProgressItem(BaseModel):
 
     streak: int = Field(
         ge=0,
-        le=BLITZ_REQUIRED_STREAK,
+        le=REQUIRED_STREAK,
     )
 
     correct_answers: int = Field(
@@ -786,38 +778,14 @@ class BlitzProgressItem(BaseModel):
         )
 
     @model_validator(mode="after")
-    def validate_learning_state(
+    def check_learning_state(
         self,
     ) -> Self:
-        expected_learned = (
-            self.streak
-            >= BLITZ_REQUIRED_STREAK
+        validate_learning_state(
+            self.streak,
+            self.correct_answers,
+            self.learned,
         )
-
-        if self.learned != expected_learned:
-            raise ValueError(
-                t(
-                    "learned должен быть true только "
-                    "при streak, равном 8",
-                    "learned must be true only when streak equals 8",
-                ),
-            )
-
-        # Быстрый старт засчитывает первый
-        # правильный ответ за несколько.
-        if (
-            self.correct_answers
-            + BLITZ_FAST_START_STREAK
-            - 1
-            < self.streak
-        ):
-            raise ValueError(
-                t(
-                    "Слишком мало правильных ответов "
-                    "для такой серии",
-                    "Too few correct answers for this streak",
-                ),
-            )
 
         return self
 

@@ -37,9 +37,7 @@ export function indexProgressItems<
 
 /*
  * Сводка по колоде для полосы прогресса
- * в профиле. requiredStreak — серия, после
- * которой карточка выучена: 16 у Мессье
- * и звёзд, у блица своя.
+ * в профиле.
  */
 export function buildDeckOverview(
     itemIds: readonly string[],
@@ -48,13 +46,12 @@ export function buildDeckOverview(
             string,
             OverviewProgressItem
         >,
-    requiredStreak = REQUIRED_STREAK,
 ): DeckProgressOverview {
     const inProgressStreakCounts =
         Array.from(
             {
                 length:
-                    requiredStreak - 1,
+                    REQUIRED_STREAK - 1,
             },
             () => 0,
         )
@@ -71,7 +68,7 @@ export function buildDeckOverview(
             || (
                 progress?.streak
                 ?? 0
-            ) >= requiredStreak
+            ) >= REQUIRED_STREAK
         ) {
             learned += 1
             continue
@@ -94,7 +91,7 @@ export function buildDeckOverview(
              * уровень, то есть как серию 1.
              */
             const visualStreak = Math.min(
-                requiredStreak - 1,
+                REQUIRED_STREAK - 1,
                 Math.max(
                     1,
                     progress.streak,
@@ -119,7 +116,8 @@ export function buildDeckOverview(
             - learned
             - inProgress,
 
-        requiredStreak,
+        requiredStreak:
+            REQUIRED_STREAK,
 
         inProgressStreakCounts,
     }

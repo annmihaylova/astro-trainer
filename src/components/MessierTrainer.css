@@ -62,6 +62,12 @@
     font-weight: 400;
 }
 
+.messier-card-status {
+    margin: var(--space-1) 0 0;
+    color: var(--text-faint);
+    font-size: var(--text-xs);
+}
+
 .messier-question h3,
 .messier-answer-header h3,
 .messier-complete h3 {

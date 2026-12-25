@@ -32,23 +32,21 @@ import {
     saveBlitzLevels,
     serverItemsToBlitzProgress,
 } from '../progress/blitzProgress'
-import {
-    applyBlitzAnswer,
-    BLITZ_REQUIRED_STREAK,
-    buildBlitzQueue,
-    clearBlitzProgress,
-    getNextBlitzCheck,
-    isBlitzCardLearned,
-} from '../progress/blitzRepetition'
-import type {
-    BlitzCheckState,
-    BlitzDeckState,
-    BlitzProgressMap,
-} from '../progress/blitzRepetition'
 import { getProgressErrorMessage } from '../progress/progressSync'
 import {
+    applyAnswer,
+    buildQueue,
+    clearProgress,
+    getNextCheck,
+    isCardLearned,
+    REQUIRED_STREAK,
     restoreQueue,
     shuffle,
+} from '../progress/spacedRepetition'
+import type {
+    CardProgressMap,
+    CheckState,
+    DeckState,
 } from '../progress/spacedRepetition'
 import { useLanguage } from '../i18n/language'
 import {
@@ -174,12 +172,12 @@ const text = defineText({
  *
  * Формула выучена после 8 «знаю» подряд,
  * выученные иногда возвращаются на проверку.
- * Все правила — в progress/blitzRepetition.ts.
+ * Все правила — в progress/spacedRepetition.ts.
  */
 
 
 function deckToServerPayload(
-    deck: BlitzDeckState,
+    deck: DeckState,
 ) {
     return {
         items:
@@ -196,7 +194,7 @@ function deckToServerPayload(
  * разделов и уровней.
  */
 function getUnlearnedCardIds(
-    progress: BlitzProgressMap,
+    progress: CardProgressMap,
     categories: readonly string[],
     levels: readonly BlitzLevel[],
 ): string[] {
@@ -205,7 +203,7 @@ function getUnlearnedCardIds(
         levels,
     ).filter(
         (id) =>
-            !isBlitzCardLearned(progress, id),
+            !isCardLearned(progress, id),
     )
 }
 
@@ -248,13 +246,13 @@ function BlitzFormulaTrainer() {
     )
 
     const [deck, setDeck] =
-        useState<BlitzDeckState>({
+        useState<DeckState>({
             progress: {},
             queue: [],
         })
 
     const [check, setCheck] =
-        useState<BlitzCheckState>({
+        useState<CheckState>({
             cardId: null,
             cardsSinceCheck: 0,
         })
@@ -356,7 +354,7 @@ function BlitzFormulaTrainer() {
      * порядок PUT сохраняется.
      */
     function persistDeck(
-        nextDeck: BlitzDeckState,
+        nextDeck: DeckState,
     ): void {
         const payload =
             deckToServerPayload(nextDeck)
@@ -426,7 +424,7 @@ function BlitzFormulaTrainer() {
                 const savedLevels =
                     loadBlitzLevels()
 
-                const nextDeck: BlitzDeckState = {
+                const nextDeck: DeckState = {
                     progress,
                     queue: restoreQueue(
                         getUnlearnedCardIds(
@@ -445,7 +443,7 @@ function BlitzFormulaTrainer() {
                 setDeck(nextDeck)
 
                 setCheck(
-                    getNextBlitzCheck(
+                    getNextCheck(
                         nextDeck,
                         getBlitzCardIds(
                             savedCategories,
@@ -534,7 +532,7 @@ function BlitzFormulaTrainer() {
     const learnedActiveCount =
         activeCardIds.filter(
             (id) =>
-                isBlitzCardLearned(
+                isCardLearned(
                     deck.progress,
                     id,
                 ),
@@ -559,8 +557,8 @@ function BlitzFormulaTrainer() {
 
 
     function commitDeck(
-        nextDeck: BlitzDeckState,
-        nextCheck: BlitzCheckState,
+        nextDeck: DeckState,
+        nextCheck: CheckState,
     ) {
         setDeck(nextDeck)
         setCheck(nextCheck)
@@ -577,7 +575,7 @@ function BlitzFormulaTrainer() {
         }
 
         const nextDeck =
-            applyBlitzAnswer(
+            applyAnswer(
                 deck,
                 currentCard.id,
                 knowsFormula,
@@ -585,7 +583,7 @@ function BlitzFormulaTrainer() {
 
         commitDeck(
             nextDeck,
-            getNextBlitzCheck(
+            getNextCheck(
                 nextDeck,
                 activeCardIds,
                 isCheck
@@ -606,7 +604,7 @@ function BlitzFormulaTrainer() {
         commitDeck(
             {
                 ...deck,
-                queue: buildBlitzQueue(
+                queue: buildQueue(
                     deck.queue,
                     deck.progress,
                 ),
@@ -631,7 +629,7 @@ function BlitzFormulaTrainer() {
 
         commitDeck(
             {
-                progress: clearBlitzProgress(
+                progress: clearProgress(
                     deck.progress,
                     activeCardIds,
                 ),
@@ -676,9 +674,9 @@ function BlitzFormulaTrainer() {
         setLevels(nextLevels)
         saveBlitzLevels(nextLevels)
 
-        const nextDeck: BlitzDeckState = {
+        const nextDeck: DeckState = {
             ...deck,
-            queue: buildBlitzQueue(
+            queue: buildQueue(
                 getUnlearnedCardIds(
                     deck.progress,
                     nextCategories,
@@ -690,7 +688,7 @@ function BlitzFormulaTrainer() {
 
         commitDeck(
             nextDeck,
-            getNextBlitzCheck(
+            getNextCheck(
                 nextDeck,
                 getBlitzCardIds(
                     nextCategories,
@@ -1037,6 +1035,11 @@ function BlitzFormulaTrainer() {
         currentCard !== null
         && !(currentCard.id in deck.progress)
 
+    /*
+     * Статус виден только вместе с ответом:
+     * до него «новая» или «проверка»
+     * были бы подсказкой.
+     */
     const cardStatus = (
         <p className="blitz-card-status">
             {isCheck
@@ -1045,7 +1048,7 @@ function BlitzFormulaTrainer() {
                     ? t.newStatus
                     : t.streak(
                         currentStreak,
-                        BLITZ_REQUIRED_STREAK,
+                        REQUIRED_STREAK,
                     )}
         </p>
     )
@@ -1144,8 +1147,6 @@ function BlitzFormulaTrainer() {
                         <p className="blitz-card-kicker">
                             {blitzCategoryName(currentCard.category, language)}
                         </p>
-
-                        {cardStatus}
 
                         <h2>
                             {currentCard.title}
