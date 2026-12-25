@@ -16,11 +16,13 @@ import { useAuth } from '../auth/useAuth'
 import {
     getAccessToken,
 } from '../auth/tokenStorage'
+import { constellationLabel } from '../data/constellationNames'
 import { messierObjects } from '../data/messierObjects'
 import type { MessierObject } from '../data/messierObjects'
 import { useFlashcardControls } from '../hooks/useFlashcardControls'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import { useTouchLayout } from '../hooks/useTouchLayout'
+import { useLanguage } from '../i18n/language'
 import {
     currentText,
     defineText,
@@ -456,6 +458,8 @@ function MessierTrainer() {
         useTouchLayout()
 
     const t = useText(text)
+
+    const language = useLanguage()
 
     const [deck, setDeck] =
         useState<DeckState<ItemProgress>>({
@@ -1212,10 +1216,11 @@ function MessierTrainer() {
                                     </dt>
 
                                     <dd>
-                                        {
+                                        {constellationLabel(
                                             currentObject
-                                                .constellation
-                                        }
+                                                .constellation,
+                                            language,
+                                        )}
                                     </dd>
                                 </div>
 
