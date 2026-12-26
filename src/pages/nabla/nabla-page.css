@@ -15,11 +15,6 @@
     font-size: var(--text-2xl);
 }
 
-.nabla-intro p {
-    max-width: 640px;
-    color: var(--text-muted);
-}
-
 
 /*
  * Обзор: карточки режимов.
@@ -65,19 +60,6 @@
 
 .nabla-module-card h3 {
     font-size: var(--text-lg);
-}
-
-.nabla-module-card p {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
-.nabla-module-arrow {
-    margin-top: auto;
-    padding-top: var(--space-2);
-    color: var(--accent);
-    font-size: var(--text-sm);
-    font-weight: 500;
 }
 
 

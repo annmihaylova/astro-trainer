@@ -17,47 +17,37 @@ const text = defineText({
         passwordsDiffer: 'Пароли не совпадают',
         serverUnavailable: 'Не удалось связаться с сервером',
         title: 'Создание аккаунта',
-        lead:
-            'Аккаунт нужен, чтобы сохранять '
-            + 'выученные карточки и результаты '
-            + 'тренажёров.',
         firstName: 'Имя',
         lastName: 'Фамилия',
         email: 'Электронная почта',
         login: 'Логин',
         loginHint:
-            'От 3 до 32 символов: '
-            + 'латинские буквы, цифры и '
-            + 'специальные знаки без пробелов.',
+            '3–32 символа: латинские буквы, '
+            + 'цифры и знаки без пробелов',
         password: 'Пароль',
-        passwordHint: 'Минимум 8 символов.',
+        passwordHint: 'Минимум 8 символов',
         passwordRepeat: 'Повторите пароль',
         submitting: 'Создаём аккаунт...',
         submit: 'Создать аккаунт',
-        back: '← Вернуться на главную',
+        back: 'Уже есть аккаунт? Войти',
     },
     en: {
         passwordsDiffer: 'The passwords do not match',
         serverUnavailable: 'Could not reach the server',
         title: 'Create an account',
-        lead:
-            'An account lets you save the cards '
-            + 'you have learned and your '
-            + 'trainer results.',
         firstName: 'First name',
         lastName: 'Last name',
         email: 'Email',
         login: 'Username',
         loginHint:
-            '3 to 32 characters: '
-            + 'Latin letters, digits and '
-            + 'special characters, no spaces.',
+            '3–32 characters: Latin letters, '
+            + 'digits and symbols, no spaces',
         password: 'Password',
-        passwordHint: 'At least 8 characters.',
+        passwordHint: 'At least 8 characters',
         passwordRepeat: 'Repeat the password',
         submitting: 'Creating account...',
         submit: 'Create account',
-        back: '← Back to home',
+        back: 'Already have an account? Sign in',
     },
 })
 
@@ -143,10 +133,6 @@ function RegisterPage() {
                     </p>
 
                     <h1>{t.title}</h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
                 <form
@@ -166,7 +152,6 @@ function RegisterPage() {
                                         event.target.value,
                                     )
                                 }
-                                placeholder={t.firstName}
                                 required
                                 type="text"
                                 value={firstName}
@@ -185,7 +170,6 @@ function RegisterPage() {
                                         event.target.value,
                                     )
                                 }
-                                placeholder={t.lastName}
                                 required
                                 type="text"
                                 value={lastName}
@@ -205,7 +189,6 @@ function RegisterPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="email@example.com"
                             required
                             type="email"
                             value={email}
@@ -225,7 +208,6 @@ function RegisterPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="login"
                             required
                             type="text"
                             value={login}
@@ -300,7 +282,7 @@ function RegisterPage() {
 
                 <Link
                     className="auth-back-link"
-                    to="/"
+                    to="/login"
                 >
                     {t.back}
                 </Link>

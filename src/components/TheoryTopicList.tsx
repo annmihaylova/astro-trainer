@@ -25,7 +25,7 @@ type TheoryTopicListProps = {
 
 /*
  * Список тем теории: оглавление и карточки.
- * У каждой темы — когда она нужна, короткая
+ * У каждой темы короткая
  * выжимка, рисунки, таблица, формулы и один
  * разобранный пример (раскрывается по нажатию).
  */
@@ -79,10 +79,7 @@ function TheoryTopicList({
                             {index + 1}
                         </span>
 
-                        <div>
-                            <h3>{topic.title}</h3>
-                            <p>{topic.summary}</p>
-                        </div>
+                        <h3>{topic.title}</h3>
                     </header>
 
                     <ul className="theory-topic-rules">

@@ -26,29 +26,27 @@ import {
 
 const text = defineText({
     ru: {
-        instruction: 'Нажмите на звезду на карте, затем укажите её название и обозначение Байера',
-        selectedStar: 'Выбранная звезда на карте',
+        instruction: 'Нажмите на звезду на карте и подпишите её',
+        selectedStar: 'Выбранная звезда',
         done: 'Готово',
         starName: 'Название звезды',
         choose: 'Выберите',
         greekLetter: 'Греческая буква',
         constellation: 'Созвездие',
-        deleteMarker: 'Удалить эту отметку',
-        clickFirst: 'Сначала нажмите на нужную звезду прямо на карте.',
+        deleteMarker: 'Удалить',
         marked: '✓ отмечено',
         absent: 'нет на карте',
         absentButton: 'Нет на карте',
     },
     en: {
-        instruction: 'Click a star on the chart, then enter its name and Bayer designation',
-        selectedStar: 'Selected star on the chart',
+        instruction: 'Click a star on the chart and label it',
+        selectedStar: 'Selected star',
         done: 'Done',
         starName: 'Star name',
         choose: 'Choose',
         greekLetter: 'Greek letter',
         constellation: 'Constellation',
-        deleteMarker: 'Delete this mark',
-        clickFirst: 'First click the star on the chart.',
+        deleteMarker: 'Delete',
         marked: '✓ marked',
         absent: 'not on the chart',
         absentButton: 'Not on the chart',
@@ -217,12 +215,6 @@ function SkyChartStarTaskPanel({
                         {t.deleteMarker}
                     </button>
                 </div>
-            )}
-
-            {!editingMarker && (
-                <p className="skychart-star-instruction">
-                    {t.clickFirst}
-                </p>
             )}
 
             <div className="skychart-star-status-list">

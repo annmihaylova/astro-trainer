@@ -4,24 +4,6 @@
 }
 
 /* Выбор режима: основные звёзды или вся колода. */
-.stars-mode-picker {
-    display: grid;
-    grid-template-columns: minmax(220px, 0.65fr) minmax(0, 1.35fr);
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    align-items: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-}
-
-.stars-mode-copy h3 {
-    margin: var(--space-1) 0 0;
-    color: var(--text);
-    font-size: var(--text-xl);
-    font-weight: 600;
-}
-
 .stars-mode-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -127,13 +109,6 @@
     text-align: center;
 }
 
-.stars-card-kicker {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 400;
-}
-
 .stars-deck-learned {
     margin: 0;
     color: var(--text-muted);
@@ -155,9 +130,7 @@
     font-size: clamp(26px, 4vw, 36px);
 }
 
-.stars-question-hint,
-.stars-question-title,
-.stars-complete > p:not(.stars-card-kicker) {
+.stars-complete > p {
     max-width: 620px;
     margin: 0 0 var(--space-6);
     color: var(--text-muted);
@@ -170,12 +143,6 @@
     width: min(100%, 760px);
     margin: var(--space-4) 0 var(--space-6);
     gap: var(--space-3);
-}
-
-.stars-position-prompt strong {
-    color: var(--text);
-    font-size: clamp(24px, 3.5vw, 36px);
-    font-weight: 600;
 }
 
 /*
@@ -224,18 +191,13 @@
 
 .stars-group-badge {
     padding: 2px var(--space-3);
-    color: var(--text-muted);
-    border: 1px solid var(--border-strong);
+    color: var(--text);
+    border: 1px solid var(--accent);
     border-radius: var(--radius-sm);
+    background: var(--accent-soft);
     font-size: var(--text-sm);
     font-weight: 500;
     white-space: nowrap;
-}
-
-.stars-group-badge--main {
-    color: var(--text);
-    border-color: var(--accent);
-    background: var(--accent-soft);
 }
 
 .stars-answer-content {
@@ -253,11 +215,6 @@
     gap: var(--space-2);
 }
 
-.stars-image-panel figcaption {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
 .stars-image-panel img {
     width: 100%;
     min-height: 320px;
@@ -272,7 +229,7 @@
 .stars-details {
     display: grid;
     align-content: start;
-    margin: var(--space-5) 0 0;
+    margin: 0;
     border-top: 1px solid var(--border);
 }
 
@@ -321,14 +278,8 @@
     opacity: 0.85;
 }
 
-.stars-source-note {
+.stars-save-error {
     margin: 0;
-    color: var(--text-faint);
-    font-size: var(--text-xs);
-    line-height: 1.6;
-}
-
-.stars-source-note--error {
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--danger-border);
     border-radius: var(--radius);
@@ -338,21 +289,12 @@
 }
 
 @media (max-width: 980px) {
-    .stars-mode-picker,
     .stars-answer-content {
         grid-template-columns: 1fr;
-    }
-
-    .stars-details {
-        margin-top: 0;
     }
 }
 
 @media (max-width: 760px) {
-    .stars-mode-options {
-        grid-template-columns: 1fr;
-    }
-
     .stars-toolbar-actions {
         width: 100%;
         margin-left: 0;
@@ -369,10 +311,6 @@
 }
 
 @media (max-width: 520px) {
-    .stars-mode-picker {
-        padding: var(--space-4);
-    }
-
     .stars-question,
     .stars-complete {
         min-height: 480px;

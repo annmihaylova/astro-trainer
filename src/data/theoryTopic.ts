@@ -27,8 +27,6 @@ export type TheoryTable = {
 export type TheoryTopic = {
     id: string
     title: string
-    // Одна строка: когда это нужно.
-    summary: string
     rules: readonly string[]
     figures?: readonly TheoryFigure[]
     table?: TheoryTable
@@ -51,7 +49,7 @@ export type TheoryFigureText = {
 
 export type TheoryTopicText = Pick<
     TheoryTopic,
-    'title' | 'summary' | 'rules' | 'table' | 'formulas' | 'example'
+    'title' | 'rules' | 'table' | 'formulas' | 'example'
 > & {
     figures?: readonly TheoryFigureText[]
 }

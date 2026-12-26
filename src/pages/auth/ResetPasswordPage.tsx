@@ -23,9 +23,7 @@ const text = defineText({
         canSignIn: 'Теперь можно войти с новым паролем.',
         signIn: 'Войти',
         title: 'Новый пароль',
-        lead:
-            'Придумайте новый пароль: '
-            + 'от 8 до 128 символов.',
+        lead: 'От 8 до 128 символов',
         newPassword: 'Новый пароль',
         passwordRepeat: 'Повторите пароль',
         submitting: 'Сохраняем...',
@@ -44,9 +42,7 @@ const text = defineText({
         canSignIn: 'You can now sign in with the new password.',
         signIn: 'Sign in',
         title: 'New password',
-        lead:
-            'Choose a new password '
-            + 'of 8 to 128 characters.',
+        lead: '8 to 128 characters',
         newPassword: 'New password',
         passwordRepeat: 'Repeat the password',
         submitting: 'Saving...',

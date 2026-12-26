@@ -24,27 +24,19 @@ import './cheatsheet.css'
 const pageText = defineText({
     ru: {
         title: 'Шпаргалка по Python',
-        lead: 'Приёмы, которые встречались в праках, с рабочими '
-            + 'примерами. Файлы с данными не нужны: достаточно '
-            + 'скопировать импорты и любую карточку после них.',
         loading: 'Загрузка…',
         search: 'Поиск по шпаргалке',
         searchPlaceholder: 'curve_fit, азимут…',
         contents: 'Оглавление шпаргалки',
-        nothingFound: 'Ничего не нашлось. Попробуйте '
-            + 'одно слово или имя функции.',
+        nothingFound: 'Ничего не нашлось',
     },
     en: {
         title: 'Python cheat sheet',
-        lead: 'Techniques that came up in the practical rounds, with working '
-            + 'examples. No data files are needed: copy the imports '
-            + 'and any card after them.',
         loading: 'Loading…',
         search: 'Search the cheat sheet',
         searchPlaceholder: 'curve_fit, azimuth…',
         contents: 'Cheat sheet contents',
-        nothingFound: 'Nothing found. Try a single word '
-            + 'or a function name.',
+        nothingFound: 'Nothing found',
     },
 })
 
@@ -177,13 +169,7 @@ function PracticeCheatsheetPage() {
     return (
         <>
             <header className="page-header cheat-header">
-                <div>
-                    <h1>{t.title}</h1>
-
-                    <p className="page-lead">
-                        {t.lead}
-                    </p>
-                </div>
+                <h1>{t.title}</h1>
 
                 <div className="practice-downloads">
                     {['ipynb', 'pdf'].map((type) => (

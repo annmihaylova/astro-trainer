@@ -30,9 +30,6 @@ const text = defineText({
         noToken: 'В ссылке отсутствует токен подтверждения.',
         serverUnavailable: 'Не удалось связаться с сервером.',
         title: 'Подтверждение почты',
-        lead:
-            'Проверяем одноразовую '
-            + 'ссылку подтверждения.',
         toProfile: 'Перейти в профиль',
         signIn: 'Войти в аккаунт',
         backToProfile: 'Вернуться в профиль',
@@ -43,9 +40,6 @@ const text = defineText({
         noToken: 'The link has no confirmation token.',
         serverUnavailable: 'Could not reach the server.',
         title: 'Email confirmation',
-        lead:
-            'Checking your one-time '
-            + 'confirmation link.',
         toProfile: 'Go to profile',
         signIn: 'Sign in',
         backToProfile: 'Back to profile',
@@ -229,10 +223,6 @@ function VerifyEmailPage() {
                     <h1>
                         {t.title}
                     </h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
 

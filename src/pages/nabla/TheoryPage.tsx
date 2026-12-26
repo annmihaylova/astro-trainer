@@ -10,17 +10,11 @@ import { defineText, useText } from '../../i18n/text'
 const text = defineText({
     ru: {
         title: 'Как читать карту неба',
-        lead: 'Всё, что нужно для скайчарта и тестов '
-            + 'по круглым картам: стороны света, широта, '
-            + 'звёздное время, координаты и особые точки.',
         contents: 'Темы теории',
         steps: 'Порядок действий на скайчарте',
     },
     en: {
         title: 'How to read a sky chart',
-        lead: 'Everything you need for the sky chart round and '
-            + 'tests on round charts: cardinal points, latitude, '
-            + 'sidereal time, coordinates and special points.',
         contents: 'Theory topics',
         steps: 'Working through a sky chart, step by step',
     },
@@ -40,10 +34,6 @@ function TheoryPage() {
         <section className="nabla-content-page">
             <div className="nabla-intro">
                 <h2>{t.title}</h2>
-
-                <p>
-                    {t.lead}
-                </p>
             </div>
 
             <TheoryTopicList

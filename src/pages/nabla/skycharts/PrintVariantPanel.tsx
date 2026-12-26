@@ -21,8 +21,7 @@ const text = defineText({
     ru: {
         numberRange: (max: string) => `Номер варианта — от 1 до ${max}`,
         buildFailed: 'Не получилось собрать PDF. Попробуйте ещё раз.',
-        title: 'Вариант для печати',
-        description: 'Четыре листа, как на квале: задания и три карты, а ответы в отдельном файле.',
+        title: 'Вариант для печати (PDF)',
         variantNumber: 'Вариант №',
         another: 'Другой',
         building: 'Собираем…',
@@ -32,8 +31,7 @@ const text = defineText({
     en: {
         numberRange: (max: string) => `The variant number must be from 1 to ${max}`,
         buildFailed: 'Could not build the PDF. Please try again.',
-        title: 'Printable variant',
-        description: 'Four sheets, as in the qualifying round: the tasks and three charts, with the answers in a separate file.',
+        title: 'Printable variant (PDF)',
         variantNumber: 'Variant no.',
         another: 'Another',
         building: 'Building…',
@@ -135,10 +133,6 @@ function PrintVariantPanel({ reference }: PrintVariantPanelProps) {
             className="skychart-print"
         >
             <h3 id="skychart-print-title">{t.title}</h3>
-
-            <p>
-                {t.description}
-            </p>
 
             <div className="skychart-print-number">
                 <label>

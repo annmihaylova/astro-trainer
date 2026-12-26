@@ -29,30 +29,22 @@ type HomeSection = {
 type HomeSectionText = {
     title: string
     subtitle: string
-    description: string
     topics: readonly string[]
 }
 
 
 const text = defineText<{
     title: string
-    lead: string
     inProgress: string
     sections: Record<HomeSectionKey, HomeSectionText>
 }>({
     ru: {
         title: 'Подготовка к отборам',
-        lead:
-            'Тренажёры и материалы для повторения '
-            + 'перед отборами на международную олимпиаду '
-            + 'по астрономии и астрофизике.',
         inProgress: 'В работе',
         sections: {
             nabla: {
                 title: 'Набла',
                 subtitle: 'наблюдательный тур',
-                description:
-                    'Объекты Мессье, звёзды, скайчарты и теория по работе с картой неба.',
                 topics: [
                     'Мессье',
                     'Звёзды',
@@ -63,8 +55,6 @@ const text = defineText<{
             blitz: {
                 title: 'Блиц',
                 subtitle: 'быстрое повторение',
-                description:
-                    'Карточки со всеми формулами, которые встречаются в задачах блица.',
                 topics: [
                     'Формулы',
                     'Теория',
@@ -73,8 +63,6 @@ const text = defineText<{
             practice: {
                 title: 'Праки',
                 subtitle: 'практический тур',
-                description:
-                    'Решения прошлых практических туров в Jupyter и шпаргалка по Python, Astropy и SciPy.',
                 topics: [
                     'Решения прошлых туров',
                     'Шпаргалка по Python',
@@ -83,8 +71,6 @@ const text = defineText<{
             theory: {
                 title: 'Теорка',
                 subtitle: 'теоретический тур',
-                description:
-                    'Астрофизический дивертисмент, конспекты сложных тем и подборки задач.',
                 topics: [
                     'Дивертисмент',
                     'Конспекты',
@@ -94,17 +80,11 @@ const text = defineText<{
     },
     en: {
         title: 'Olympiad selection training',
-        lead:
-            'Trainers and review materials '
-            + 'for the selection rounds of the International '
-            + 'Olympiad on Astronomy and Astrophysics.',
         inProgress: 'In progress',
         sections: {
             nabla: {
                 title: 'Nabla',
                 subtitle: 'observational round',
-                description:
-                    'Messier objects, stars, sky charts and the theory of working with a sky map.',
                 topics: [
                     'Messier',
                     'Stars',
@@ -115,8 +95,6 @@ const text = defineText<{
             blitz: {
                 title: 'Blitz',
                 subtitle: 'quick review',
-                description:
-                    'Flashcards with every formula that comes up in blitz problems.',
                 topics: [
                     'Formulas',
                     'Theory',
@@ -125,8 +103,6 @@ const text = defineText<{
             practice: {
                 title: 'Practicals',
                 subtitle: 'practical round',
-                description:
-                    'Solutions to past practical rounds in Jupyter and a cheat sheet on Python, Astropy and SciPy.',
                 topics: [
                     'Past round solutions',
                     'Python cheat sheet',
@@ -135,8 +111,6 @@ const text = defineText<{
             theory: {
                 title: 'Theory',
                 subtitle: 'theory round',
-                description:
-                    'An astrophysics miscellany, notes on difficult topics and problem sets.',
                 topics: [
                     'Miscellany',
                     'Notes',
@@ -204,10 +178,6 @@ function HomePage() {
         <main className="page">
             <header className="page-header">
                 <h1>{t.title}</h1>
-
-                <p className="page-lead">
-                    {t.lead}
-                </p>
             </header>
 
             <div className="home-grid">
@@ -258,10 +228,6 @@ function HomePage() {
                                     </span>
                                 )}
                             </div>
-
-                            <p className="home-card-description">
-                                {sectionText.description}
-                            </p>
 
                             <ul className="home-card-links">
                                 {section.topicPaths.map((path, index) => (

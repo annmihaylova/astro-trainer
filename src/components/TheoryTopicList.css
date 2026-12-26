@@ -65,7 +65,7 @@
 .theory-topic-header {
     display: flex;
     gap: var(--space-3);
-    align-items: flex-start;
+    align-items: center;
 }
 
 .theory-topic-number {
@@ -84,12 +84,6 @@
 
 .theory-topic-header h3 {
     font-size: var(--text-lg);
-}
-
-.theory-topic-header p {
-    margin-top: var(--space-1);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
 }
 
 .theory-topic-rules {

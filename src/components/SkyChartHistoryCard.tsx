@@ -53,7 +53,7 @@ const text = defineText({
         showAll: 'Показать все',
         loading: 'Загружаем результаты…',
         retry: 'Попробовать снова',
-        empty: 'Здесь появятся результаты проверенных скайчартов',
+        empty: 'Пока нет результатов',
     },
     en: {
         title: 'Sky charts',
@@ -69,7 +69,7 @@ const text = defineText({
         showAll: 'Show all',
         loading: 'Loading results…',
         retry: 'Try again',
-        empty: 'Results of checked sky charts will appear here',
+        empty: 'No results yet',
     },
 })
 

@@ -13,7 +13,7 @@ if (!API_URL) {
 
 const text = defineText({
     ru: {
-        backendError: 'Backend вернул ошибку',
+        backendError: 'Ошибка сервера',
         invalidData: 'Введённые данные не прошли проверку',
     },
     en: {

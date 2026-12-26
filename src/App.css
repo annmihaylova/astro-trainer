@@ -156,11 +156,6 @@
     font-size: var(--text-sm);
 }
 
-.home-card-description {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
 .home-card-links {
     display: flex;
     flex-wrap: wrap;

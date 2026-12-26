@@ -14,16 +14,10 @@ import './practice-page.css'
 const text = defineText({
     ru: {
         title: 'Практический тур',
-        lead: 'Решения задач прошлых практических туров в Jupyter. '
-            + 'Полные условия и данные лежат на astroedu.ru, '
-            + 'ссылки есть у каждой задачи.',
         loading: 'Загрузка…',
     },
     en: {
         title: 'Practical round',
-        lead: 'Jupyter solutions to problems from past practical rounds. '
-            + 'Full statements and data are on astroedu.ru, '
-            + 'with a link on every problem page.',
         loading: 'Loading…',
     },
 })
@@ -69,10 +63,6 @@ function PracticeListPage() {
         <>
             <header className="page-header">
                 <h1>{t.title}</h1>
-
-                <p className="page-lead">
-                    {t.lead}
-                </p>
             </header>
 
             {error ? (

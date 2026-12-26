@@ -11,7 +11,6 @@ import { defineText, useText } from '../../../i18n/text'
 
 const text = defineText({
     ru: {
-        title: 'Параметры карты',
         hemisphere: 'Полушарие',
         field: 'Участок неба',
         latitude: 'Широта, °',
@@ -21,13 +20,10 @@ const text = defineText({
         diameter: 'Угловой диаметр карты, °',
         rotation: 'Поворот карты, °',
         limitingMagnitude: 'Предельная звёздная величина',
-        generate: 'Построить карту и задания',
-        generateRandom: 'Случайная карта и задания',
-        dataFailed: 'Данные для карты не загрузились.',
-        loading: 'Загружаем каталог и эталон…',
+        generate: 'Построить карту',
+        generateRandom: 'Случайная карта',
     },
     en: {
-        title: 'Chart parameters',
         hemisphere: 'Hemisphere',
         field: 'Sky region',
         latitude: 'Latitude, °',
@@ -37,10 +33,8 @@ const text = defineText({
         diameter: 'Angular diameter of the chart, °',
         rotation: 'Chart rotation, °',
         limitingMagnitude: 'Limiting magnitude',
-        generate: 'Build chart and tasks',
-        generateRandom: 'Random chart and tasks',
-        dataFailed: 'The chart data did not load.',
-        loading: 'Loading the catalog and reference data…',
+        generate: 'Build chart',
+        generateRandom: 'Random chart',
     },
 })
 
@@ -51,7 +45,6 @@ type GeneratorFormProps = {
     onGenerate: () => void
     onGenerateRandom: () => void
     dataReady: boolean
-    dataFailed: boolean
 }
 
 function inputNumber(event: ChangeEvent<HTMLInputElement>) {
@@ -66,14 +59,11 @@ function GeneratorForm({
     onGenerate,
     onGenerateRandom,
     dataReady,
-    dataFailed,
 }: GeneratorFormProps) {
     const t = useText(text)
 
     return (
         <div className="skychart-generator-settings">
-            <h3>{t.title}</h3>
-
             <div className="skychart-mode-switch">
                 <button
                     type="button"
@@ -228,18 +218,6 @@ function GeneratorForm({
                     {t.generateRandom}
                 </button>
             </div>
-
-            {!dataReady && (
-                <p className={
-                    dataFailed
-                        ? 'skychart-lock-note skychart-lock-note--error'
-                        : 'skychart-lock-note'
-                }>
-                    {dataFailed
-                        ? t.dataFailed
-                        : t.loading}
-                </p>
-            )}
         </div>
     )
 }

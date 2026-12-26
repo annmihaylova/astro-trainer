@@ -38,7 +38,6 @@ import {
 import {
     applyTwoSidedAnswer,
     buildQueue,
-    getAnsweredProgress,
     getNextCheck,
     isCardLearned,
     migrateLegacyDirections,
@@ -87,38 +86,20 @@ const text = defineText({
         accountUnknown: 'Не удалось определить аккаунт.',
         signInRequired: 'Необходимо войти в аккаунт.',
         resetConfirm: 'Сбросить весь прогресс по объектам Мессье?',
-        syncKicker: 'Синхронизация',
-        loadingTitle: 'Загружаем прогресс',
-        loadingBody: 'Получаем карточки и очередь из вашего аккаунта.',
-        syncError: 'Ошибка синхронизации',
+        loadingTitle: 'Загружаем прогресс…',
         loadFailed: 'Не удалось загрузить прогресс',
         retry: 'Попробовать снова',
-        allLearned:
-            'Все объекты выучены, дальше идут проверки:'
-            + ' после ответа «Не знаю» объект вернётся'
-            + ' в очередь.',
-        inQueue: 'Объектов в очереди',
-        learnedObjects: 'Выучено объектов',
-        objectStreak: 'Серия объекта',
+        allLearned: 'Всё выучено, идут проверки',
+        inQueue: 'В очереди',
+        learnedObjects: 'Выучено',
+        objectStreak: 'Серия',
         shuffle: 'Перемешать',
         resetProgress: 'Сбросить прогресс',
-        trainingNote: (streak: number) =>
-            'Направления чередуются автоматически.'
-            + ` Объект считается выученным после серии из ${streak}`
-            + ' правильных ответов подряд, а потом иногда'
-            + ' возвращается на проверку.',
         saveError: 'Ошибка сохранения:',
-        nameHint:
-            'Вспомните внешний вид объекта и его положение'
-            + ' на карте неба.',
-        whichObject: 'Какой это объект Мессье?',
         positionPromptAlt: 'Положение объекта Мессье на карте неба',
-        noPositionMapHint: 'Карта положения отсутствует.',
         showAnswer: 'Показать ответ',
-        objectImageCaption: 'Изображение объекта',
         objectAlt: (title: string) => `Объект ${title}`,
         noPhoto: 'Фотография отсутствует',
-        positionCaption: 'Положение на карте неба',
         positionAlt: (title: string) =>
             `Положение ${title} на карте неба`,
         noPositionMap: 'Карта положения отсутствует',
@@ -126,49 +107,26 @@ const text = defineText({
         rightAscension: 'Прямое восхождение',
         declination: 'Склонение',
         dontKnow: 'Не знаю',
-        dontKnowHint: 'Серия обнулится',
         know: 'Знаю',
-        streakHint: (streak: number, required: number) =>
-            `Серия станет ${streak}/${required}`,
-        staysLearnedHint: 'Объект останется выученным',
     },
     en: {
         accountUnknown: 'Could not identify your account.',
         signInRequired: 'You need to sign in.',
         resetConfirm: 'Reset all your progress on Messier objects?',
-        syncKicker: 'Syncing',
-        loadingTitle: 'Loading your progress',
-        loadingBody: 'Fetching your cards and queue from your account.',
-        syncError: 'Sync error',
+        loadingTitle: 'Loading progress…',
         loadFailed: 'Could not load your progress',
         retry: 'Try again',
-        allLearned:
-            'You have learned every object.'
-            + ' Now come the checks: if you answer'
-            + ' “I don\'t know”, the object goes back'
-            + ' into the queue.',
-        inQueue: 'Objects in queue',
-        learnedObjects: 'Objects learned',
-        objectStreak: 'Object streak',
+        allLearned: 'All learned, only checks left',
+        inQueue: 'In queue',
+        learnedObjects: 'Learned',
+        objectStreak: 'Streak',
         shuffle: 'Shuffle',
         resetProgress: 'Reset progress',
-        trainingNote: (streak: number) =>
-            'Directions alternate automatically.'
-            + ` An object counts as learned after ${streak}`
-            + ' correct answers in a row and then comes back'
-            + ' for a check from time to time.',
         saveError: 'Could not save progress:',
-        nameHint:
-            'Recall what the object looks like and where it is'
-            + ' on the sky map.',
-        whichObject: 'Which Messier object is this?',
         positionPromptAlt: 'Position of the Messier object on the sky map',
-        noPositionMapHint: 'No position map for this object.',
         showAnswer: 'Show answer',
-        objectImageCaption: 'Object image',
         objectAlt: (title: string) => `Image of ${title}`,
         noPhoto: 'No photo available',
-        positionCaption: 'Position on the sky map',
         positionAlt: (title: string) =>
             `Position of ${title} on the sky map`,
         noPositionMap: 'No position map available',
@@ -176,11 +134,7 @@ const text = defineText({
         rightAscension: 'Right ascension',
         declination: 'Declination',
         dontKnow: 'I don\'t know',
-        dontKnowHint: 'The streak resets',
         know: 'I know',
-        streakHint: (streak: number, required: number) =>
-            `The streak becomes ${streak}/${required}`,
-        staysLearnedHint: 'The object stays learned',
     },
 })
 
@@ -879,17 +833,9 @@ function MessierTrainer() {
     if (isProgressLoading) {
         return (
             <section className="messier-complete">
-                <p className="messier-card-kicker">
-                    {t.syncKicker}
-                </p>
-
                 <h3>
                     {t.loadingTitle}
                 </h3>
-
-                <p>
-                    {t.loadingBody}
-                </p>
             </section>
         )
     }
@@ -898,10 +844,6 @@ function MessierTrainer() {
     if (loadError) {
         return (
             <section className="messier-complete">
-                <p className="messier-card-kicker">
-                    {t.syncError}
-                </p>
-
                 <h3>
                     {t.loadFailed}
                 </h3>
@@ -940,18 +882,6 @@ function MessierTrainer() {
         return null
     }
 
-
-    const streakAfterCorrect =
-        getAnsweredProgress(
-            currentProgress,
-            true,
-        ).streak
-
-    const streakAfterWrong =
-        getAnsweredProgress(
-            currentProgress,
-            false,
-        ).streak
 
     const objectImageUrl =
         currentObject.objectImage
@@ -1035,10 +965,6 @@ function MessierTrainer() {
             </div>
 
 
-            <p className="messier-training-note">
-                {t.trainingNote(REQUIRED_STREAK)}
-            </p>
-
             {deck.queue.length === 0 ? (
                 <p className="messier-training-note">
                     {t.allLearned}
@@ -1061,38 +987,24 @@ function MessierTrainer() {
                     <div className="messier-question">
                         {currentPromptKind
                             === 'name' ? (
-                            <>
-                                <h3>
-                                    {currentObject.title}
-                                </h3>
-
-                                <p className="messier-question-hint">
-                                    {t.nameHint}
-                                </p>
-                            </>
+                            <h3>
+                                {currentObject.title}
+                            </h3>
+                        ) : positionImageUrl ? (
+                            <img
+                                alt={t.positionPromptAlt}
+                                className="
+                                    messier-position-prompt
+                                "
+                                decoding="async"
+                                src={
+                                    positionImageUrl
+                                }
+                            />
                         ) : (
-                            <>
-                                <p className="messier-question-title">
-                                    {t.whichObject}
-                                </p>
-
-                                {positionImageUrl ? (
-                                    <img
-                                        alt={t.positionPromptAlt}
-                                        className="
-                                            messier-position-prompt
-                                        "
-                                        decoding="async"
-                                        src={
-                                            positionImageUrl
-                                        }
-                                    />
-                                ) : (
-                                    <p className="messier-question-hint">
-                                        {t.noPositionMapHint}
-                                    </p>
-                                )}
-                            </>
+                            <p className="messier-question-missing">
+                                {t.noPositionMap}
+                            </p>
                         )}
 
 
@@ -1123,10 +1035,6 @@ function MessierTrainer() {
                         <div className="messier-answer-content">
                             <div className="messier-visuals">
                                 <figure className="messier-image-panel">
-                                    <figcaption>
-                                        {t.objectImageCaption}
-                                    </figcaption>
-
                                     {objectImageUrl ? (
                                         <img
                                             alt={
@@ -1146,10 +1054,6 @@ function MessierTrainer() {
 
 
                                 <figure className="messier-image-panel">
-                                    <figcaption>
-                                        {t.positionCaption}
-                                    </figcaption>
-
                                     {positionImageUrl ? (
                                         <img
                                             alt={
@@ -1229,15 +1133,6 @@ function MessierTrainer() {
                                 type="button"
                             >
                                 {t.dontKnow}
-
-                                <span>
-                                    {isCheck
-                                        ? t.streakHint(
-                                              streakAfterWrong,
-                                              REQUIRED_STREAK,
-                                          )
-                                        : t.dontKnowHint}
-                                </span>
                             </button>
 
 
@@ -1256,15 +1151,6 @@ function MessierTrainer() {
                                 type="button"
                             >
                                 {t.know}
-
-                                <span>
-                                    {isCheck
-                                        ? t.staysLearnedHint
-                                        : t.streakHint(
-                                              streakAfterCorrect,
-                                              REQUIRED_STREAK,
-                                          )}
-                                </span>
                             </button>
                         </div>
                     </div>

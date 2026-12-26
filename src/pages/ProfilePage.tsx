@@ -62,12 +62,11 @@ const text = defineText({
         linkFailed:
             'Не удалось создать '
             + 'ссылку подтверждения.',
-        kicker: 'Личный кабинет',
         login: 'Логин',
         email: 'Электронная почта',
         emailConfirmation: 'Подтверждение почты',
         verified: 'Подтверждена',
-        notVerified: 'Пока не подтверждена',
+        notVerified: 'Не подтверждена',
         sendingLink: 'Создаём ссылку...',
         resendLink: 'Отправить ссылку ещё раз',
         registrationDate: 'Дата регистрации',
@@ -77,9 +76,7 @@ const text = defineText({
         messier: 'Объекты Мессье',
         mainStars: 'Основные звёзды',
         allStars: 'Вся колода звёзд',
-        totalStars: 'Всего звёзд',
         blitz: 'Формулы блица',
-        totalCards: 'Всего карточек',
     },
     en: {
         loadFailed:
@@ -94,12 +91,11 @@ const text = defineText({
         linkFailed:
             'Could not create '
             + 'a confirmation link.',
-        kicker: 'Profile',
         login: 'Username',
         email: 'Email',
         emailConfirmation: 'Email confirmation',
         verified: 'Confirmed',
-        notVerified: 'Not confirmed yet',
+        notVerified: 'Not confirmed',
         sendingLink: 'Creating link...',
         resendLink: 'Send the link again',
         registrationDate: 'Registered on',
@@ -109,9 +105,7 @@ const text = defineText({
         messier: 'Messier objects',
         mainStars: 'Main stars',
         allStars: 'Full star deck',
-        totalStars: 'Total stars',
         blitz: 'Blitz formulas',
-        totalCards: 'Total cards',
     },
 })
 
@@ -360,10 +354,6 @@ function ProfilePage() {
         <main className="page profile-page">
             <section className="profile-card">
                 <div className="profile-heading">
-                    <p className="profile-kicker">
-                        {t.kicker}
-                    </p>
-
                     <h1>
                         {user.first_name}{' '}
                         {user.last_name}
@@ -546,7 +536,6 @@ function ProfilePage() {
                                             .main
                                             .total
                                     }
-                                    totalLabel={t.totalStars}
                                 />
 
                                 <DeckProgressStrip
@@ -581,7 +570,6 @@ function ProfilePage() {
                                             .all
                                             .total
                                     }
-                                    totalLabel={t.totalStars}
                                 />
                             </div>
 
@@ -611,7 +599,6 @@ function ProfilePage() {
                                     blitzProgress
                                         .total
                                 }
-                                totalLabel={t.totalCards}
                             />
                         </div>
                     )}

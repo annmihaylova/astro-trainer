@@ -82,11 +82,11 @@ const blitzLevelTextEn: Record<BlitzLevel, {
 }> = {
     base: {
         label: 'Basic',
-        hint: 'school olympiad level, usually known already',
+        hint: 'school olympiad level',
     },
     selection: {
         label: 'Selection',
-        hint: 'needed for the selection tests',
+        hint: 'for the selection tests',
     },
     rare: {
         label: 'Rare',
@@ -141,7 +141,6 @@ function localizeTopic(
     return {
         ...topic,
         title: text.title,
-        summary: text.summary,
         rules: text.rules,
         table: text.table ?? topic.table,
         formulas: text.formulas,

@@ -59,6 +59,7 @@ import {
     plural,
     useText,
 } from '../i18n/text'
+import FlashcardHints from './FlashcardHints'
 import MathFormula from './MathFormula'
 import './BlitzFormulaTrainer.css'
 
@@ -70,28 +71,24 @@ const text = defineText({
         confirmRestart: 'Обнулить прогресс всех карточек '
             + 'выбранной колоды? '
             + 'В профиле они станут не начатыми.',
-        deckChoice: 'Выбор колоды',
-        whatToLearn: 'Что учить?',
+        deck: 'Колода',
         cardsSelected: (count: number) =>
             plural('ru', count, {
-                one: 'карточка выбрана',
-                few: 'карточки выбрано',
-                many: 'карточек выбрано',
+                one: 'карточка',
+                few: 'карточки',
+                many: 'карточек',
             }),
         level: 'Уровень',
         sections: 'Разделы',
         allSections: 'Все разделы',
         clearAll: 'Снять всё',
-        startDeck: 'Начать выбранную колоду',
-        syncKicker: 'Синхронизация',
-        loadingTitle: 'Загружаем прогресс',
-        loadingText: 'Получаем отметки карточек из вашего аккаунта.',
-        syncErrorKicker: 'Ошибка синхронизации',
+        startDeck: 'Начать',
+        loadingTitle: 'Загружаем прогресс…',
         loadErrorTitle: 'Не удалось загрузить прогресс',
         retry: 'Попробовать снова',
         emptyTitle: 'В колоде нет карточек',
-        emptyText: 'Выберите другие разделы или уровни.',
-        checkStatus: 'Проверка выученной формулы',
+        emptyText: 'Выберите другие разделы или уровни',
+        checkStatus: 'Проверка',
         streak: (streak: number, required: number) =>
             `Серия ${streak} из ${required}`,
         remaining: 'Осталось',
@@ -99,18 +96,9 @@ const text = defineText({
         inDeck: 'В колоде',
         shuffle: 'Перемешать',
         restart: 'Начать заново',
-        allLearned: 'Все формулы колоды выучены, '
-            + 'дальше идут проверки: после '
-            + 'ответа «Не знаю» формула '
-            + 'вернётся в очередь.',
-        spaceKey: 'Пробел',
-        revealHint: ' или клик — показать формулу',
-        dontKnowHint: 'не знаю',
-        knowHint: 'знаю',
-        swipeHint: 'на телефоне — свайп',
+        allLearned: 'Всё выучено, идут проверки',
         cardAnswerLabel: 'Формула и ответ',
         reveal: 'Показать формулу',
-        whichFormula: 'Какая формула:',
         dontKnow: 'Не знаю',
         know: 'Знаю',
     },
@@ -120,27 +108,23 @@ const text = defineText({
         confirmRestart: 'Reset progress for all cards '
             + 'in the selected deck? '
             + 'Your profile will show them as not started.',
-        deckChoice: 'Deck',
-        whatToLearn: 'What to learn?',
+        deck: 'Deck',
         cardsSelected: (count: number) =>
             plural('en', count, {
-                one: 'card selected',
-                many: 'cards selected',
+                one: 'card',
+                many: 'cards',
             }),
         level: 'Level',
         sections: 'Sections',
         allSections: 'All sections',
         clearAll: 'Clear all',
-        startDeck: 'Start the selected deck',
-        syncKicker: 'Syncing',
-        loadingTitle: 'Loading progress',
-        loadingText: 'Getting your card marks from your account.',
-        syncErrorKicker: 'Sync error',
+        startDeck: 'Start',
+        loadingTitle: 'Loading progress…',
         loadErrorTitle: 'Could not load progress',
         retry: 'Try again',
         emptyTitle: 'The deck is empty',
-        emptyText: 'Choose other sections or levels.',
-        checkStatus: 'Checking a learned formula',
+        emptyText: 'Choose other sections or levels',
+        checkStatus: 'Check',
         streak: (streak: number, required: number) =>
             `Streak ${streak} of ${required}`,
         remaining: 'Left',
@@ -148,17 +132,9 @@ const text = defineText({
         inDeck: 'In deck',
         shuffle: 'Shuffle',
         restart: 'Start over',
-        allLearned: 'You have learned every formula in the deck. '
-            + 'Now come the checks: if you answer “Don’t know”, '
-            + 'the formula goes back into the queue.',
-        spaceKey: 'Space',
-        revealHint: ' or click to show the formula',
-        dontKnowHint: 'don’t know',
-        knowHint: 'know',
-        swipeHint: 'swipe on a phone',
+        allLearned: 'All learned, only checks left',
         cardAnswerLabel: 'Formula and answer',
         reveal: 'Show formula',
-        whichFormula: 'Which formula:',
         dontKnow: 'Don’t know',
         know: 'Know',
     },
@@ -760,15 +736,9 @@ function BlitzFormulaTrainer() {
     const categoryPicker = (
         <section className="blitz-deck-picker">
             <div className="blitz-deck-picker-header">
-                <div>
-                    <p className="blitz-card-kicker">
-                        {t.deckChoice}
-                    </p>
-
-                    <h3>
-                        {t.whatToLearn}
-                    </h3>
-                </div>
+                <h3>
+                    {t.deck}
+                </h3>
 
                 <div className="blitz-deck-picker-meta">
                     <strong>
@@ -939,17 +909,9 @@ function BlitzFormulaTrainer() {
         return (
             <section className="blitz-trainer">
                 <div className="blitz-complete">
-                    <p className="blitz-card-kicker">
-                        {t.syncKicker}
-                    </p>
-
                     <h2>
                         {t.loadingTitle}
                     </h2>
-
-                    <p>
-                        {t.loadingText}
-                    </p>
                 </div>
             </section>
         )
@@ -960,10 +922,6 @@ function BlitzFormulaTrainer() {
         return (
             <section className="blitz-trainer">
                 <div className="blitz-complete">
-                    <p className="blitz-card-kicker">
-                        {t.syncErrorKicker}
-                    </p>
-
                     <h2>
                         {t.loadErrorTitle}
                     </h2>
@@ -1104,26 +1062,7 @@ function BlitzFormulaTrainer() {
                 </p>
             ) : null}
 
-            <p className="blitz-instructions">
-                <span>
-                    <kbd>{t.spaceKey}</kbd>
-                    {t.revealHint}
-                </span>
-
-                <span>
-                    <kbd>←</kbd>
-                    {t.dontKnowHint}
-                </span>
-
-                <span>
-                    <kbd>→</kbd>
-                    {t.knowHint}
-                </span>
-
-                <span>
-                    {t.swipeHint}
-                </span>
-            </p>
+            <FlashcardHints />
 
             <article
                 aria-label={
@@ -1146,8 +1085,6 @@ function BlitzFormulaTrainer() {
 
                         {currentCard.label ? (
                             <p className="blitz-card-target">
-                                <span>{t.whichFormula}</span>
-                                {' '}
                                 {currentCard.label}
                             </p>
                         ) : null}
@@ -1175,8 +1112,6 @@ function BlitzFormulaTrainer() {
 
                             {currentCard.label ? (
                                 <p className="blitz-card-target blitz-card-target--answer">
-                                    <span>{t.whichFormula}</span>
-                                    {' '}
                                     {currentCard.label}
                                 </p>
                             ) : null}

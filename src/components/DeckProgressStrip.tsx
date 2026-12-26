@@ -7,11 +7,10 @@ import './DeckProgressStrip.css'
 
 const text = defineText({
     ru: {
-        totalObjects: 'Всего объектов',
+        total: 'Всего',
         learned: 'Выучено',
         inProgress: 'В процессе',
         notStarted: 'Не начато',
-        fullyLearned: 'полностью выучено',
         of: 'из',
         summary: (
             title: string,
@@ -25,11 +24,10 @@ const text = defineText({
             + `не начато ${notStarted} из ${total}`,
     },
     en: {
-        totalObjects: 'Total objects',
+        total: 'Total',
         learned: 'Learned',
         inProgress: 'In progress',
         notStarted: 'Not started',
-        fullyLearned: 'fully learned',
         of: 'of',
         summary: (
             title: string,
@@ -54,7 +52,6 @@ type DeckProgressStripProps = {
     requiredStreak: number
     inProgressStreakCounts:
         readonly number[]
-    totalLabel?: string
 }
 
 
@@ -150,7 +147,6 @@ function DeckProgressStrip({
     notStarted,
     requiredStreak,
     inProgressStreakCounts,
-    totalLabel,
 }: DeckProgressStripProps) {
     const t = useText(text)
 
@@ -191,10 +187,6 @@ function DeckProgressStrip({
                     <strong>
                         {learnedPercentage}%
                     </strong>
-
-                    <span>
-                        {t.fullyLearned}
-                    </span>
                 </div>
             </header>
 
@@ -303,7 +295,7 @@ function DeckProgressStrip({
                 </div>
 
                 <div className="deck-progress-total">
-                    {totalLabel ?? t.totalObjects}: {total}
+                    {t.total}: {total}
                 </div>
             </div>
         </article>

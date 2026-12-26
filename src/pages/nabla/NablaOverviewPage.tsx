@@ -13,12 +13,10 @@ import { defineText, useText } from '../../i18n/text'
 
 const text = defineText({
     ru: {
-        title: 'Выберите режим подготовки',
-        open: 'Открыть',
+        title: 'Наблюдательный тур',
     },
     en: {
-        title: 'Choose what to practice',
-        open: 'Open',
+        title: 'Observational round',
     },
 })
 
@@ -57,11 +55,6 @@ function NablaOverviewPage() {
                         </div>
 
                         <h3>{section.title}</h3>
-                        <p>{section.description}</p>
-
-                        <span className="nabla-module-arrow">
-                            {t.open}
-                        </span>
                     </Link>
                 ))}
             </div>

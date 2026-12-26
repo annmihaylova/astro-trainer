@@ -5046,12 +5046,12 @@ export const blitzLevels:
         {
             value: 'base',
             label: 'База',
-            hint: 'ВсОШ 9–10, обычно уже известны',
+            hint: 'ВсОШ 9–10',
         },
         {
             value: 'selection',
             label: 'Отбор',
-            hint: 'нужно для отборочных тестов',
+            hint: 'для отборочных тестов',
         },
         {
             value: 'rare',

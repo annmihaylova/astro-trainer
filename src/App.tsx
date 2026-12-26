@@ -39,13 +39,9 @@ import PracticeTaskPage from './pages/practice/PracticeTaskPage'
 const text = defineText({
     ru: {
         theoryTitle: 'Теоретический тур',
-        theoryDescription:
-            'Здесь появятся решения старых квалификаций, конспекты и астрономический дивертисмент.',
     },
     en: {
         theoryTitle: 'Theory round',
-        theoryDescription:
-            'Solutions to past qualifying rounds, study notes and an astronomy miscellany will appear here.',
     },
 })
 
@@ -96,7 +92,6 @@ function App() {
                     element={
                         <SectionPlaceholderPage
                             title={t.theoryTitle}
-                            description={t.theoryDescription}
                         />
                     }
                 />

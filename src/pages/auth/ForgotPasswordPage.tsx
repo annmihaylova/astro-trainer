@@ -13,29 +13,22 @@ const text = defineText({
     ru: {
         serverUnavailable: 'Не удалось связаться с сервером',
         title: 'Восстановление доступа',
-        lead:
-            'Укажите почту, с которой '
-            + 'регистрировались. Мы пришлём '
-            + 'ваш логин и ссылку, чтобы задать '
-            + 'новый пароль.',
+        lead: 'Пришлём логин и ссылку для нового пароля',
         email: 'Электронная почта',
         checkSpam: 'Проверьте и папку «Спам».',
         submitting: 'Отправляем...',
         submit: 'Отправить письмо',
-        backToLogin: 'Вспомнили пароль? Войти',
+        backToLogin: 'Войти',
     },
     en: {
         serverUnavailable: 'Could not reach the server',
         title: 'Recover access',
-        lead:
-            'Enter the email you signed up with. '
-            + 'We will send you your username '
-            + 'and a link to set a new password.',
+        lead: 'We will send your username and a link to set a new password',
         email: 'Email',
         checkSpam: 'Check your spam folder too.',
         submitting: 'Sending...',
         submit: 'Send email',
-        backToLogin: 'Remembered your password? Sign in',
+        backToLogin: 'Sign in',
     },
 })
 
@@ -109,7 +102,6 @@ function ForgotPasswordPage() {
                             onChange={(event) =>
                                 setEmail(event.target.value)
                             }
-                            placeholder="email@example.com"
                             required
                             type="email"
                             value={email}

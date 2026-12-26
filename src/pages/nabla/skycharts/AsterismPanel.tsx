@@ -19,11 +19,10 @@ const text = defineText({
         clearAll: 'Очистить всё',
         checkTitle: 'После проверки линии нельзя будет изменить',
         check: 'Проверить',
-        note: 'Звёзды почти на одной прямой можно соединять напрямую. Допускается одна лишняя ветка, а если их больше, созвездие не засчитывается.',
+        note: 'Звёзды почти на одной прямой можно соединять напрямую. Допускается одна лишняя ветка.',
         perfect: 'Все видимые созвездия распознаны',
         score: (percent: number) => `Оценка: ${percent}%`,
         correct: 'Правильных созвездий:',
-        incorrect: 'Неправильных:',
         extraLines: 'Лишних линий:',
         missingLines: 'Не дорисовано:',
     },
@@ -38,11 +37,10 @@ const text = defineText({
         clearAll: 'Clear all',
         checkTitle: 'After checking, the lines cannot be changed',
         check: 'Check',
-        note: 'Stars that lie almost in a straight line can be joined directly. One extra branch is allowed; with more, the constellation is not counted.',
+        note: 'Stars that lie almost in a straight line can be joined directly. One extra branch is allowed.',
         perfect: 'All visible constellations recognized',
         score: (percent: number) => `Score: ${percent}%`,
         correct: 'Correct constellations:',
-        incorrect: 'Incorrect:',
         extraLines: 'Extra lines:',
         missingLines: 'Missing lines:',
     },
@@ -174,9 +172,6 @@ function AsterismPanel({
                         {evaluation.correctConstellationCount}
                         {' / '}
                         {evaluation.checkedConstellationCount}
-                    </span>
-                    <span>
-                        {t.incorrect} {evaluation.incorrectConstellationCount}
                     </span>
                     <span>
                         {t.extraLines} {evaluation.extraLineCount}

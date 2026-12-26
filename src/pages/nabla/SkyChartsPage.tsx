@@ -1,6 +1,7 @@
 import './skycharts.css'
 import './skycharts-exercise.css'
 
+import { ChevronDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { stars as starDeck } from '../../data/stars'
 import SkyChartSvg from '../../features/skycharts/SkyChartSvg'
@@ -107,45 +108,29 @@ const text = defineText({
         title: 'Скайчарты',
         mark: 'Отметка',
         referenceHint: 'Выберите точку и отметьте её на карте',
-        referenceEraseHint: 'Нажмите или проведите по отметке, которую хотите стереть',
-        boundaryHint: 'Выберите линию и поставьте две точки на границе карты',
-        boundaryEraseHint: 'Нажмите или проведите по точке, которую хотите стереть',
-        pairOrder: 'Порядок двух точек в паре не учитывается.',
-        messierHint: 'Выберите объект и отметьте его положение треугольником',
-        messierEraseHint: 'Нажмите или проведите по объекту, который хотите стереть',
-        hideGenerator: 'Скрыть параметры генератора',
-        showGenerator: 'Параметры генератора',
-        exerciseLocked: 'Упражнение проверено, ответы зафиксированы.',
-        taskLocked: 'Задание проверено, ответ зафиксирован.',
-        tryAgain: 'Чтобы решать заново, постройте новую карту.',
-        loading: 'Загружаем каталог, эталон и задания…',
-        hint: 'Переключайте задания слева. Всё уже нанесённое остаётся '
-            + 'на общей карте: активный слой показывается полностью, '
-            + 'остальные полупрозрачно. Ластик удаляет только '
-            + 'отметки текущего задания и не меняет ответ на '
-            + '«нет на карте».',
+        referenceEraseHint: 'Нажмите на отметку или проведите по ней',
+        boundaryHint: 'Выберите линию и отметьте две точки на границе',
+        boundaryEraseHint: 'Нажмите на точку или проведите по ней',
+        messierHint: 'Выберите объект и отметьте его на карте',
+        messierEraseHint: 'Нажмите на объект или проведите по нему',
+        generator: 'Параметры карты',
+        exerciseLocked: 'Проверено, ответы изменить нельзя',
+        taskLocked: 'Задание проверено, ответ изменить нельзя',
+        loading: 'Загружаем карту…',
     },
     en: {
         title: 'Sky charts',
         mark: 'Mark',
         referenceHint: 'Choose a point and mark it on the chart',
-        referenceEraseHint: 'Click or swipe over the mark you want to erase',
-        boundaryHint: 'Choose a line and place two points on the chart boundary',
-        boundaryEraseHint: 'Click or swipe over the point you want to erase',
-        pairOrder: 'The order of the two points in a pair does not matter.',
-        messierHint: 'Choose an object and mark its position with a triangle',
-        messierEraseHint: 'Click or swipe over the object you want to erase',
-        hideGenerator: 'Hide generator settings',
-        showGenerator: 'Generator settings',
-        exerciseLocked: 'The exercise has been checked and the answers are locked.',
-        taskLocked: 'The task has been checked and the answer is locked.',
-        tryAgain: 'To solve it again, build a new chart.',
-        loading: 'Loading the catalog, reference data and tasks…',
-        hint: 'Switch between tasks on the left. Everything you have already '
-            + 'drawn stays on the shared chart: the active layer is shown in '
-            + 'full and the others are semi-transparent. The eraser removes '
-            + 'only the marks of the current task and does not change '
-            + '“Not on the chart” answers.',
+        referenceEraseHint: 'Click a mark or swipe over it',
+        boundaryHint: 'Choose a line and mark two points on the boundary',
+        boundaryEraseHint: 'Click a point or swipe over it',
+        messierHint: 'Choose an object and mark it on the chart',
+        messierEraseHint: 'Click an object or swipe over it',
+        generator: 'Chart parameters',
+        exerciseLocked: 'Checked, the answers are locked',
+        taskLocked: 'Task checked, the answer is locked',
+        loading: 'Loading the chart…',
     },
 })
 
@@ -880,9 +865,6 @@ function SkyChartsPage() {
                             )
                         })}
                     </div>
-                    <p className="skychart-task-note">
-                        {t.pairOrder}
-                    </p>
                 </div>
             )
         }
@@ -995,9 +977,8 @@ function SkyChartsPage() {
                         aria-expanded={generatorOpen}
                         onClick={() => setGeneratorOpen((open) => !open)}
                     >
-                        {generatorOpen
-                            ? t.hideGenerator
-                            : t.showGenerator}
+                        {t.generator}
+                        <ChevronDown aria-hidden="true" size={16} />
                     </button>
 
                     {generatorOpen && (
@@ -1014,7 +995,6 @@ function SkyChartsPage() {
                                 true,
                             )}
                             dataReady={Boolean(boundReference)}
-                            dataFailed={Boolean(catalogError || stellariumError)}
                         />
                     )}
 
@@ -1045,8 +1025,6 @@ function SkyChartsPage() {
                                     {exerciseChecked
                                         ? t.exerciseLocked
                                         : t.taskLocked}
-                                    {' '}
-                                    {t.tryAgain}
                                 </p>
                             )}
 
@@ -1135,9 +1113,6 @@ function SkyChartsPage() {
                                         : undefined
                                 }
                             />
-                            <p className="skychart-hint">
-                                {t.hint}
-                            </p>
                         </>
                     )}
 

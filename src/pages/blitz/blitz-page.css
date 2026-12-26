@@ -73,16 +73,6 @@
 }
 
 
-/*
- * Страница «Методы»: вводная строка. Темы —
- * в components/TheoryTopicList.css.
- */
-.blitz-methods-lead {
-    max-width: 680px;
-    color: var(--text-muted);
-}
-
-
 @media (max-width: 760px) {
     .blitz-intro h2 {
         font-size: var(--text-xl);

@@ -18,28 +18,22 @@ const text = defineText({
     ru: {
         serverUnavailable: 'Не удалось связаться с сервером',
         title: 'Вход в аккаунт',
-        lead:
-            'Войдите, чтобы продолжить обучение '
-            + 'и открыть сохранённый прогресс.',
         login: 'Логин',
         password: 'Пароль',
         submitting: 'Входим...',
         submit: 'Войти',
         forgot: 'Забыли пароль или логин?',
-        register: 'Нет аккаунта? Создать',
+        register: 'Создать аккаунт',
     },
     en: {
         serverUnavailable: 'Could not reach the server',
         title: 'Sign in',
-        lead:
-            'Sign in to continue studying '
-            + 'and pick up your saved progress.',
         login: 'Username',
         password: 'Password',
         submitting: 'Signing in...',
         submit: 'Sign in',
         forgot: 'Forgot your password or username?',
-        register: 'No account yet? Create one',
+        register: 'Create account',
     },
 })
 
@@ -118,10 +112,6 @@ function LoginPage() {
                     </p>
 
                     <h1>{t.title}</h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
                 <form
@@ -141,7 +131,6 @@ function LoginPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="login"
                             required
                             type="text"
                             value={loginValue}

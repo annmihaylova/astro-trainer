@@ -7,6 +7,14 @@
     width: 100%;
 }
 
+.skychart-generator-toggle svg {
+    transition: transform 120ms ease;
+}
+
+.skychart-generator-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+
 .skychart-generator-settings {
     margin-top: var(--space-4);
 }
@@ -257,11 +265,6 @@
     gap: var(--space-2);
 }
 
-.skychart-star-instruction {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
 
 /* Отметки ответов на карте (рисуются для белой карты). */
 .sky-chart-svg--point-selection {
@@ -414,13 +417,6 @@
     color: var(--danger-text);
 }
 
-.skychart-global-result-note {
-    margin: var(--space-2) 0 0;
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-}
-
 /* Результат не удалось сохранить в аккаунт. */
 .skychart-save-notice {
     display: grid;
@@ -540,12 +536,6 @@
     line-height: 1.45;
 }
 
-.skychart-lock-note--error {
-    border-color: var(--danger-border);
-    background: var(--danger-soft);
-    color: var(--danger-text);
-}
-
 
 /* Комплект «как на квале» в PDF — под картой. */
 .skychart-print {
@@ -559,22 +549,11 @@
     border-top: 1px solid var(--border);
 }
 
-.skychart-print h3,
-.skychart-print > p {
+.skychart-print h3 {
     width: 100%;
     margin: 0;
-}
-
-.skychart-print h3 {
     font-size: var(--text-base);
     font-weight: 600;
-}
-
-.skychart-print > p {
-    margin-top: calc(-1 * var(--space-2));
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.5;
 }
 
 .skychart-print-number,
@@ -609,9 +588,12 @@
     font-variant-numeric: tabular-nums;
 }
 
-.skychart-print > .skychart-print-error {
-    margin-top: 0;
+.skychart-print-error {
+    width: 100%;
+    margin: 0;
     color: var(--danger-text);
+    font-size: var(--text-sm);
+    line-height: 1.5;
 }
 
 @media (max-width: 560px) {

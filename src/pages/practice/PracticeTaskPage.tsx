@@ -19,43 +19,38 @@ import './practice-page.css'
 
 const text = defineText({
     ru: {
-        // подписи к файлам для скачивания по расширению
-        fileLabels: {
-            ipynb: 'Тетрадка .ipynb',
-            py: 'Код .py',
-            pdf: 'PDF',
-        } as Record<string, string>,
         notFound: 'Такой задачи нет',
         allTasks: 'Все задачи',
-        gist: 'Условие коротко',
-        statement: 'Полное условие (astroedu.ru)',
+        gist: 'Условие',
+        statement: 'Полное условие',
         originalTitle: '',
-        data: 'Данные (astroedu.ru, zip)',
+        data: 'Данные (zip)',
         solution: 'Решение',
-        dataNote: 'Чтобы запустить тетрадку, положите файлы '
-            + 'из архива с данными в ту же папку.',
+        dataNote: 'Данные положите в папку с тетрадкой',
         show: 'Показать решение',
         loading: 'Загрузка…',
     },
     en: {
-        fileLabels: {
-            ipynb: 'Notebook .ipynb',
-            py: 'Code .py',
-            pdf: 'PDF',
-        },
         notFound: 'There is no such problem',
         allTasks: 'All problems',
-        gist: 'The problem in brief',
-        statement: 'Full statement (astroedu.ru, in Russian)',
+        gist: 'Problem',
+        statement: 'Full statement (in Russian)',
         originalTitle: 'Official title:',
-        data: 'Data (astroedu.ru, zip)',
+        data: 'Data (zip)',
         solution: 'Solution',
-        dataNote: 'To run the notebook, put the files '
-            + 'from the data archive in the same folder.',
+        dataNote: 'Put the data in the same folder as the notebook',
         show: 'Show solution',
         loading: 'Loading…',
     },
 })
+
+
+// подпись файла для скачивания: .ipynb, .py или PDF
+function getFileLabel(file: string): string {
+    const extension = file.split('.').pop() ?? file
+
+    return extension === 'pdf' ? 'PDF' : '.' + extension
+}
 
 
 /*
@@ -200,8 +195,7 @@ function PracticeTaskPage() {
                                     key={file}
                                 >
                                     <Download size={16} />
-                                    {t.fileLabels[file.split('.').pop() ?? '']
-                                        ?? file}
+                                    {getFileLabel(file)}
                                 </a>
                             ))}
                         </div>

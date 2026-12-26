@@ -35,20 +35,6 @@
     align-items: center;
 }
 
-/* Подсказка по управлению: одна тихая строка. */
-.blitz-instructions {
-    display: flex;
-    margin: 0;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    align-items: center;
-    justify-content: center;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    text-align: center;
-}
-
 /* Очередь пуста, идут только проверки. */
 .blitz-deck-learned {
     margin: 0;
@@ -56,12 +42,6 @@
     font-size: var(--text-sm);
     line-height: 1.5;
     text-align: center;
-}
-
-.blitz-instructions > span {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
 }
 
 /*
@@ -185,14 +165,6 @@
     line-height: 1.1;
 }
 
-.blitz-question-hint {
-    max-width: 540px;
-    margin: 0 0 var(--space-5);
-    color: var(--text-muted);
-    font-size: var(--text-base);
-    line-height: 1.6;
-}
-
 /*
  * Внешний вид кнопок задают общие
  * классы .btn из index.css.
@@ -254,11 +226,6 @@
     font-size: var(--text-xl);
     font-weight: 500;
     line-height: 1.35;
-}
-
-.blitz-card-target span {
-    color: var(--text-muted);
-    font-weight: 400;
 }
 
 .blitz-card-target--answer {
@@ -363,11 +330,6 @@
         font-size: var(--text-xs);
     }
 
-    .blitz-instructions {
-        gap: var(--space-1) var(--space-3);
-        font-size: var(--text-xs);
-    }
-
     .blitz-study-card,
     .blitz-question,
     .blitz-answer {
@@ -387,10 +349,6 @@
 
     .blitz-question h2 {
         font-size: clamp(28px, 9vw, 40px);
-    }
-
-    .blitz-question-hint {
-        font-size: var(--text-sm);
     }
 
     .blitz-question > .blitz-button--primary {

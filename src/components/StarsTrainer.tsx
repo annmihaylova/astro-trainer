@@ -40,7 +40,6 @@ import {
     applyTwoSidedAnswer,
     buildQueue,
     clearProgress,
-    getAnsweredProgress,
     getNextCheck,
     isCardLearned,
     migrateLegacyDirections,
@@ -91,55 +90,32 @@ const text = defineText({
         resetAll: (count: number) =>
             `Сбросить прогресс по всем ${count} звёздам?`,
         deckChoice: 'Выбор колоды',
-        modeKicker: 'Режим повторения',
-        modeQuestion: 'Какие звёзды изучать?',
-        mainOnly: 'Только основные',
+        mainOnly: 'Основные',
         starCount: (count: number) =>
             `${count} ${plural('ru', count, {
                 one: 'звезда',
                 few: 'звезды',
                 many: 'звёзд',
             })}`,
-        sharedProgress: 'общий прогресс',
         fullDeck: 'Вся колода',
-        includesMain: 'включает основные',
-        syncKicker: 'Синхронизация',
-        loadingTitle: 'Загружаем прогресс',
-        loadingBody: 'Получаем звёзды и очередь из вашего аккаунта.',
-        syncError: 'Ошибка синхронизации',
+        loadingTitle: 'Загружаем прогресс…',
         loadFailed: 'Не удалось загрузить прогресс',
         retry: 'Попробовать снова',
         saveError: 'Ошибка сохранения:',
-        allLearned:
-            'Все звёзды колоды выучены, дальше идут'
-            + ' проверки: после ответа «Не знаю» звезда'
-            + ' вернётся в очередь.',
+        allLearned: 'Всё выучено, идут проверки',
         inQueue: 'В очереди',
-        learnedStars: 'Выучено звёзд',
-        currentStreak: 'Серия текущей',
+        learnedStars: 'Выучено',
+        currentStreak: 'Серия',
         shuffle: 'Перемешать',
         resetProgress: 'Сбросить прогресс',
-        whichStar: 'Как называется эта звезда?',
         showAnswer: 'Показать ответ',
         positionPromptAlt: 'Положение звезды на карте неба',
         mainBadge: 'Основная',
-        otherBadge: 'Дополнительная',
-        positionCaption: 'Положение на карте неба',
         positionAlt: (name: string) =>
             `Положение звезды ${name} на карте неба`,
-        nameLabel: 'Название',
         designationLabel: 'Обозначение',
         dontKnow: 'Не знаю',
-        dontKnowHint: 'Серия обнулится',
         know: 'Знаю',
-        staysLearnedHint: 'Звезда останется выученной',
-        streakHint: (streak: number, required: number) =>
-            `Серия станет ${streak}/${required}`,
-        sourceNote: (total: number, main: number) =>
-            `В колоду вошли ${total} звёзд из выгруженной выборки`
-            + ` тестов astroedu. Основные ${main} звёзд входят`
-            + ' в полную колоду, поэтому их прогресс общий'
-            + ' для обоих режимов.',
     },
     en: {
         accountUnknown: 'Could not identify your account.',
@@ -150,55 +126,31 @@ const text = defineText({
         resetAll: (count: number) =>
             `Reset progress for all ${count} stars?`,
         deckChoice: 'Choose a deck',
-        modeKicker: 'Review mode',
-        modeQuestion: 'Which stars do you want to study?',
-        mainOnly: 'Main stars only',
+        mainOnly: 'Main stars',
         starCount: (count: number) =>
             `${count} ${plural('en', count, {
                 one: 'star',
                 many: 'stars',
             })}`,
-        sharedProgress: 'shared progress',
         fullDeck: 'Full deck',
-        includesMain: 'includes the main stars',
-        syncKicker: 'Syncing',
-        loadingTitle: 'Loading your progress',
-        loadingBody: 'Fetching your stars and queue from your account.',
-        syncError: 'Sync error',
+        loadingTitle: 'Loading progress…',
         loadFailed: 'Could not load your progress',
         retry: 'Try again',
         saveError: 'Could not save progress:',
-        allLearned:
-            'You have learned every star in the deck.'
-            + ' Now come the checks: if you answer'
-            + ' “I don\'t know”, the star goes back'
-            + ' into the queue.',
+        allLearned: 'All learned, only checks left',
         inQueue: 'In queue',
-        learnedStars: 'Stars learned',
-        currentStreak: 'Current streak',
+        learnedStars: 'Learned',
+        currentStreak: 'Streak',
         shuffle: 'Shuffle',
         resetProgress: 'Reset progress',
-        whichStar: 'Which star is this?',
         showAnswer: 'Show answer',
         positionPromptAlt: 'Position of the star on the sky map',
         mainBadge: 'Main',
-        otherBadge: 'Additional',
-        positionCaption: 'Position on the sky map',
         positionAlt: (name: string) =>
             `Position of ${name} on the sky map`,
-        nameLabel: 'Name',
         designationLabel: 'Designation',
         dontKnow: 'I don\'t know',
-        dontKnowHint: 'The streak resets',
         know: 'I know',
-        staysLearnedHint: 'The star stays learned',
-        streakHint: (streak: number, required: number) =>
-            `The streak becomes ${streak}/${required}`,
-        sourceNote: (total: number, main: number) =>
-            `The deck has ${total} stars taken from the exported set`
-            + ` of astroedu tests. The ${main} main stars are part`
-            + ' of the full deck, so their progress is shared'
-            + ' between both modes.',
     },
 })
 
@@ -975,85 +927,67 @@ function StarsTrainer() {
 
     const modePicker = (
         <div
-            className="stars-mode-picker"
             aria-label={t.deckChoice}
+            className="stars-mode-options"
+            role="group"
         >
-            <div className="stars-mode-copy">
-                <p className="stars-card-kicker">
-                    {t.modeKicker}
-                </p>
-
-                <h3>
-                    {t.modeQuestion}
-                </h3>
-            </div>
-
-            <div
-                className="stars-mode-options"
-                role="group"
+            <button
+                aria-pressed={
+                    studyMode === 'main'
+                }
+                className={
+                    studyMode === 'main'
+                        ? (
+                              'stars-mode-option '
+                              + 'stars-mode-option--active'
+                          )
+                        : 'stars-mode-option'
+                }
+                disabled={isProgressLoading}
+                onClick={() => {
+                    void changeStudyMode(
+                        'main',
+                    )
+                }}
+                type="button"
             >
-                <button
-                    aria-pressed={
-                        studyMode === 'main'
-                    }
-                    className={
-                        studyMode === 'main'
-                            ? (
-                                  'stars-mode-option '
-                                  + 'stars-mode-option--active'
-                              )
-                            : 'stars-mode-option'
-                    }
-                    disabled={isProgressLoading}
-                    onClick={() => {
-                        void changeStudyMode(
-                            'main',
-                        )
-                    }}
-                    type="button"
-                >
-                    <strong>
-                        {t.mainOnly}
-                    </strong>
+                <strong>
+                    {t.mainOnly}
+                </strong>
 
-                    <span>
-                        {t.starCount(mainStars.length)}
-                        {' · '}
-                        {t.sharedProgress}
-                    </span>
-                </button>
+                <span>
+                    {t.starCount(mainStars.length)}
+                </span>
+            </button>
 
-                <button
-                    aria-pressed={
-                        studyMode === 'all'
-                    }
-                    className={
-                        studyMode === 'all'
-                            ? (
-                                  'stars-mode-option '
-                                  + 'stars-mode-option--active'
-                              )
-                            : 'stars-mode-option'
-                    }
-                    disabled={isProgressLoading}
-                    onClick={() => {
-                        void changeStudyMode(
-                            'all',
-                        )
-                    }}
-                    type="button"
-                >
-                    <strong>
-                        {t.fullDeck}
-                    </strong>
+            <button
+                aria-pressed={
+                    studyMode === 'all'
+                }
+                className={
+                    studyMode === 'all'
+                        ? (
+                              'stars-mode-option '
+                              + 'stars-mode-option--active'
+                          )
+                        : 'stars-mode-option'
+                }
+                disabled={isProgressLoading}
+                onClick={() => {
+                    void changeStudyMode(
+                        'all',
+                    )
+                }}
+                type="button"
+            >
+                <strong>
+                    {t.fullDeck}
+                </strong>
 
-                    <span>
-                        {t.starCount(stars.length)}
-                        {' · '}
-                        {t.includesMain}
-                    </span>
-                </button>
-            </div>
+                <span>
+                    {t.starCount(stars.length)}
+                </span>
+            </button>
         </div>
     )
 
@@ -1064,17 +998,9 @@ function StarsTrainer() {
                 {modePicker}
 
                 <div className="stars-complete">
-                    <p className="stars-card-kicker">
-                        {t.syncKicker}
-                    </p>
-
                     <h3>
                         {t.loadingTitle}
                     </h3>
-
-                    <p>
-                        {t.loadingBody}
-                    </p>
                 </div>
             </section>
         )
@@ -1087,10 +1013,6 @@ function StarsTrainer() {
                 {modePicker}
 
                 <div className="stars-complete">
-                    <p className="stars-card-kicker">
-                        {t.syncError}
-                    </p>
-
                     <h3>
                         {t.loadFailed}
                     </h3>
@@ -1130,18 +1052,6 @@ function StarsTrainer() {
     }
 
 
-    const streakAfterCorrect =
-        getAnsweredProgress(
-            currentProgress,
-            true,
-        ).streak
-
-    const streakAfterWrong =
-        getAnsweredProgress(
-            currentProgress,
-            false,
-        ).streak
-
     const positionImageUrl =
         getAssetUrl(
             currentStar.image,
@@ -1153,7 +1063,7 @@ function StarsTrainer() {
             {modePicker}
 
             {saveError ? (
-                <p className="stars-source-note stars-source-note--error">
+                <p className="stars-save-error">
                     {t.saveError}
                     {' '}
                     {saveError}
@@ -1247,23 +1157,17 @@ function StarsTrainer() {
                                       </h3>
                                   )
                                 : (
-                                      <>
-                                          <p className="stars-question-title">
-                                              {t.whichStar}
-                                          </p>
-
-                                          <div className="stars-position-prompt">
-                                              <img
-                                                  src={
-                                                      positionImageUrl
-                                                  }
-                                                  alt={
-                                                      t.positionPromptAlt
-                                                  }
-                                                  decoding="async"
-                                              />
-                                          </div>
-                                      </>
+                                      <div className="stars-position-prompt">
+                                          <img
+                                              src={
+                                                  positionImageUrl
+                                              }
+                                              alt={
+                                                  t.positionPromptAlt
+                                              }
+                                              decoding="async"
+                                          />
+                                      </div>
                                   )
                         }
 
@@ -1290,32 +1194,20 @@ function StarsTrainer() {
                                 </h3>
                             </div>
 
-                            <span
-                                className={
-                                    currentStar.group
-                                    === 'main'
-                                        ? (
-                                              'stars-group-badge '
-                                              + 'stars-group-badge--main'
-                                          )
-                                        : 'stars-group-badge'
-                                }
-                            >
-                                {
-                                    currentStar.group
-                                    === 'main'
-                                        ? t.mainBadge
-                                        : t.otherBadge
-                                }
-                            </span>
+                            {
+                                studyMode === 'all'
+                                && currentStar.group === 'main'
+                                    ? (
+                                          <span className="stars-group-badge">
+                                              {t.mainBadge}
+                                          </span>
+                                      )
+                                    : null
+                            }
                         </header>
 
                         <div className="stars-answer-content">
                             <figure className="stars-image-panel">
-                                <figcaption>
-                                    {t.positionCaption}
-                                </figcaption>
-
                                 <img
                                     src={
                                         positionImageUrl
@@ -1333,19 +1225,6 @@ function StarsTrainer() {
                             </figure>
 
                             <dl className="stars-details">
-                                <div>
-                                    <dt>
-                                        {t.nameLabel}
-                                    </dt>
-
-                                    <dd>
-                                        {starName(
-                                            currentStar,
-                                            language,
-                                        )}
-                                    </dd>
-                                </div>
-
                                 <div>
                                     <dt>
                                         {t.designationLabel}
@@ -1376,15 +1255,6 @@ function StarsTrainer() {
                                 type="button"
                             >
                                 {t.dontKnow}
-
-                                <span>
-                                    {isCheck
-                                        ? t.streakHint(
-                                              streakAfterWrong,
-                                              REQUIRED_STREAK,
-                                          )
-                                        : t.dontKnowHint}
-                                </span>
                             </button>
 
                             <button
@@ -1400,27 +1270,11 @@ function StarsTrainer() {
                                 type="button"
                             >
                                 {t.know}
-
-                                <span>
-                                    {isCheck
-                                        ? t.staysLearnedHint
-                                        : t.streakHint(
-                                              streakAfterCorrect,
-                                              REQUIRED_STREAK,
-                                          )}
-                                </span>
                             </button>
                         </div>
                     </div>
                 )}
             </article>
-
-            <p className="stars-source-note">
-                {t.sourceNote(
-                    stars.length,
-                    mainStars.length,
-                )}
-            </p>
         </section>
     )
 }

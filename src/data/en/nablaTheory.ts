@@ -10,7 +10,6 @@ import type { TheoryTopicText } from '../theoryTopic'
 export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     "round-chart": {
         "title": "How a round sky chart works",
-        "summary": "A hemisphere chart shows the whole sky above the horizon as seen from below.",
         "rules": [
             "The zenith is at the center, and the edge of the chart is the true horizon.",
             "With north at the top, east is on the left and west on the right, because the sky is viewed from below and a map of the Earth from above.",
@@ -44,7 +43,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "directions": {
         "title": "Cardinal points on a rotated chart",
-        "summary": "North is not always at the top of a chart, and the celestial pole helps to find it.",
         "rules": [
             "The line through the celestial pole and the center of the chart (the zenith) is the local meridian.",
             "If the north celestial pole is visible, the end of the meridian nearer to it is the north point N, and the far end is S.",
@@ -73,8 +71,8 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "latitude": {
         "title": "Latitude from a chart",
-        "summary": "The altitude of the celestial pole above the horizon equals the latitude.",
         "rules": [
+            "The altitude of the celestial pole above the horizon equals the latitude.",
             "The north celestial pole is visible for $\\varphi > 0$, and the south pole for $\\varphi < 0$. At the equator both lie on the horizon.",
             "The north pole is next to Polaris, about five Merak–Dubhe lengths from Dubhe. If the Big Dipper is low, Cassiopeia helps, since it lies on the opposite side of the pole.",
             "There is no bright star at the south pole. It lies on the extension of the long axis of the Southern Cross from Gacrux through Acrux, another 4.5 axis lengths beyond Acrux, and roughly halfway between Hadar and Achernar.",
@@ -120,7 +118,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "sidereal-time": {
         "title": "Sidereal time from a chart",
-        "summary": "The sidereal time equals the right ascension of the stars on the meridian.",
         "rules": [
             "Stars on the meridian between the pole and the far edge of the chart are at upper culmination and have $\\alpha = S$.",
             "Between the pole and the near edge they are at lower culmination, where $\\alpha = S \\pm 12$ h.",
@@ -265,7 +262,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "horizontal-coordinates": {
         "title": "Azimuth and altitude of a star",
-        "summary": "The altitude follows from the distance to the center, and the azimuth from the direction to the edge.",
         "rules": [
             "Tests ask for the astronomical azimuth, measured from the south point towards the west: S is $0^\\circ$, W is $90^\\circ$, N is $180^\\circ$, E is $270^\\circ$.",
             "The geographic azimuth is measured from north towards east and differs by $180^\\circ$, so check which of the two the problem asks for.",
@@ -302,7 +298,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "equatorial-coordinates": {
         "title": "Equatorial coordinates of a point",
-        "summary": "The coordinates of a point are measured from nearby stars whose coordinates are known.",
         "rules": [
             "First find the direction to the north celestial pole, towards which the declination increases. The right ascension increases to the east, that is, to the left when north is at the top.",
             "The Square of Pegasus makes a convenient ruler. Its right side (Scheat and Markab) is at $23.1$ h, and its left side (Alpheratz and Algenib) at $0.2$ h. The bottom is at $+15^\\circ$, and the top at $+28^\\circ$…$+29^\\circ$.",
@@ -337,7 +332,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "reference-points": {
         "title": "The points ♈︎, ♎︎, ♋︎, ♑︎, Γ and ε",
-        "summary": "The six points from the first task of a sky chart, each with its own landmark.",
         "rules": [
             "♈︎ and ♎︎ are the equinoxes, where the ecliptic crosses the celestial equator. ♋︎ and ♑︎ are the solstices, the northernmost and southernmost points of the ecliptic.",
             "Because of precession the points have moved out of the constellations they are named after: ♈︎ is in Pisces, ♎︎ in Virgo, ♋︎ in Taurus near the border with Gemini, and ♑︎ in Sagittarius.",
@@ -420,7 +414,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "great-circles": {
         "title": "The equator, the ecliptic and the galactic equator",
-        "summary": "The second task of a sky chart: where these three circles cross the edge of the chart.",
         "rules": [
             "All three are great circles, so each of them crosses the edge of the hemisphere at two diametrically opposite points.",
             "At any latitude except the poles, the celestial equator crosses the edge at E and W. It crosses the meridian at a distance $|\\varphi|$ from the zenith.",
@@ -451,7 +444,6 @@ export const nablaTheoryEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "season": {
         "title": "Season, date and time from a chart",
-        "summary": "The sidereal time, the date and the clock time are related, so any two of them give the third.",
         "rules": [
             "At local midnight the sidereal time depends only on the date: it is $0$ h around September 22 and then grows by $2$ h each month, or by almost $4$ minutes a day.",
             "The season at midnight can be told from what is on the meridian south of the zenith (see the table).",

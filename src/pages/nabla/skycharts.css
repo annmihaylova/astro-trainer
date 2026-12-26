@@ -306,15 +306,6 @@
     cursor: not-allowed;
 }
 
-.skychart-hint {
-    max-width: 640px;
-    margin: var(--space-4) 0 0;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    text-align: center;
-}
-
 .skychart-message {
     display: grid;
     min-height: 260px;

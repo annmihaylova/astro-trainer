@@ -5,20 +5,18 @@ import { defineText, useText } from '../../../i18n/text'
 
 const text = defineText({
     ru: {
-        newChart: 'Новая карта и задания',
+        newChart: 'Новая карта',
         checkTitle: 'После проверки ответы нельзя будет изменить',
         checkAll: 'Проверить все ответы',
-        total: 'Общий результат',
+        total: 'Результат',
         outOf: ' из ',
-        note: 'Ошибки отмечены в списке каждого задания и на карте',
     },
     en: {
-        newChart: 'New chart and tasks',
+        newChart: 'New chart',
         checkTitle: 'After checking, the answers cannot be changed',
         checkAll: 'Check all answers',
-        total: 'Overall result',
+        total: 'Result',
         outOf: ' of ',
-        note: 'Mistakes are marked in each task list and on the chart',
     },
 })
 
@@ -126,10 +124,6 @@ function ExerciseResults({
                             <strong>{taskEvaluation.scorePercent}%</strong>
                         </button>
                     ))}
-
-                    <p className="skychart-global-result-note">
-                        {t.note}
-                    </p>
                 </div>
             )}
         </div>
