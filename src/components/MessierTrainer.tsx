@@ -97,8 +97,6 @@ const text = defineText({
             'Все объекты выучены, дальше идут проверки:'
             + ' после ответа «Не знаю» объект вернётся'
             + ' в очередь.',
-        checkStatus: 'Проверка выученного объекта',
-        newStatus: 'Новый объект',
         inQueue: 'Объектов в очереди',
         learnedObjects: 'Выучено объектов',
         objectStreak: 'Серия объекта',
@@ -117,7 +115,6 @@ const text = defineText({
         positionPromptAlt: 'Положение объекта Мессье на карте неба',
         noPositionMapHint: 'Карта положения отсутствует.',
         showAnswer: 'Показать ответ',
-        answer: 'Ответ',
         objectImageCaption: 'Изображение объекта',
         objectAlt: (title: string) => `Объект ${title}`,
         noPhoto: 'Фотография отсутствует',
@@ -150,8 +147,6 @@ const text = defineText({
             + ' Now come the checks: if you answer'
             + ' “I don\'t know”, the object goes back'
             + ' into the queue.',
-        checkStatus: 'Checking a learned object',
-        newStatus: 'New object',
         inQueue: 'Objects in queue',
         learnedObjects: 'Objects learned',
         objectStreak: 'Object streak',
@@ -170,7 +165,6 @@ const text = defineText({
         positionPromptAlt: 'Position of the Messier object on the sky map',
         noPositionMapHint: 'No position map for this object.',
         showAnswer: 'Show answer',
-        answer: 'Answer',
         objectImageCaption: 'Object image',
         objectAlt: (title: string) => `Image of ${title}`,
         noPhoto: 'No photo available',
@@ -959,22 +953,6 @@ function MessierTrainer() {
             false,
         ).streak
 
-    /*
-     * Статус виден только вместе с ответом:
-     * до него «новая» или «проверка»
-     * были бы подсказкой.
-     */
-    const cardStatus =
-        isCheck || !currentProgress
-            ? (
-                <p className="messier-card-status">
-                    {isCheck
-                        ? t.checkStatus
-                        : t.newStatus}
-                </p>
-            )
-            : null
-
     const objectImageUrl =
         currentObject.objectImage
             ? getAssetUrl(
@@ -1135,12 +1113,6 @@ function MessierTrainer() {
                     <div className="messier-answer">
                         <header className="messier-answer-header">
                             <div>
-                                <p className="messier-card-kicker">
-                                    {t.answer}
-                                </p>
-
-                                {cardStatus}
-
                                 <h3>
                                     {currentObject.title}
                                 </h3>

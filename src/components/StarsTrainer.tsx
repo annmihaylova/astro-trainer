@@ -114,8 +114,6 @@ const text = defineText({
             'Все звёзды колоды выучены, дальше идут'
             + ' проверки: после ответа «Не знаю» звезда'
             + ' вернётся в очередь.',
-        checkStatus: 'Проверка выученной звезды',
-        newStatus: 'Новая звезда',
         inQueue: 'В очереди',
         learnedStars: 'Выучено звёзд',
         currentStreak: 'Серия текущей',
@@ -124,7 +122,6 @@ const text = defineText({
         whichStar: 'Как называется эта звезда?',
         showAnswer: 'Показать ответ',
         positionPromptAlt: 'Положение звезды на карте неба',
-        answer: 'Ответ',
         mainBadge: 'Основная',
         otherBadge: 'Дополнительная',
         positionCaption: 'Положение на карте неба',
@@ -133,13 +130,11 @@ const text = defineText({
         nameLabel: 'Название',
         designationLabel: 'Обозначение',
         dontKnow: 'Не знаю',
-        dontKnowHint: 'Серия обнулится, направление останется',
+        dontKnowHint: 'Серия обнулится',
         know: 'Знаю',
-        failedCheckHint: (streak: number, required: number) =>
-            `Серия станет ${streak}/${required}, направление останется`,
         staysLearnedHint: 'Звезда останется выученной',
-        knowHint: (streak: number, required: number) =>
-            `Серия станет ${streak}/${required}, направление сменится`,
+        streakHint: (streak: number, required: number) =>
+            `Серия станет ${streak}/${required}`,
         sourceNote: (total: number, main: number) =>
             `В колоду вошли ${total} звёзд из выгруженной выборки`
             + ` тестов astroedu. Основные ${main} звёзд входят`
@@ -178,8 +173,6 @@ const text = defineText({
             + ' Now come the checks: if you answer'
             + ' “I don\'t know”, the star goes back'
             + ' into the queue.',
-        checkStatus: 'Checking a learned star',
-        newStatus: 'New star',
         inQueue: 'In queue',
         learnedStars: 'Stars learned',
         currentStreak: 'Current streak',
@@ -188,7 +181,6 @@ const text = defineText({
         whichStar: 'Which star is this?',
         showAnswer: 'Show answer',
         positionPromptAlt: 'Position of the star on the sky map',
-        answer: 'Answer',
         mainBadge: 'Main',
         otherBadge: 'Additional',
         positionCaption: 'Position on the sky map',
@@ -197,13 +189,11 @@ const text = defineText({
         nameLabel: 'Name',
         designationLabel: 'Designation',
         dontKnow: 'I don\'t know',
-        dontKnowHint: 'The streak resets, the direction stays',
+        dontKnowHint: 'The streak resets',
         know: 'I know',
-        failedCheckHint: (streak: number, required: number) =>
-            `The streak becomes ${streak}/${required}, the direction stays`,
         staysLearnedHint: 'The star stays learned',
-        knowHint: (streak: number, required: number) =>
-            `The streak becomes ${streak}/${required}, the direction switches`,
+        streakHint: (streak: number, required: number) =>
+            `The streak becomes ${streak}/${required}`,
         sourceNote: (total: number, main: number) =>
             `The deck has ${total} stars taken from the exported set`
             + ` of astroedu tests. The ${main} main stars are part`
@@ -1152,22 +1142,6 @@ function StarsTrainer() {
             false,
         ).streak
 
-    /*
-     * Статус виден только вместе с ответом:
-     * до него «новая» или «проверка»
-     * были бы подсказкой.
-     */
-    const cardStatus =
-        isCheck || !currentProgress
-            ? (
-                <p className="stars-card-status">
-                    {isCheck
-                        ? t.checkStatus
-                        : t.newStatus}
-                </p>
-            )
-            : null
-
     const positionImageUrl =
         getAssetUrl(
             currentStar.image,
@@ -1308,12 +1282,6 @@ function StarsTrainer() {
                     <div className="stars-answer">
                         <header className="stars-answer-header">
                             <div>
-                                <p className="stars-card-kicker">
-                                    {t.answer}
-                                </p>
-
-                                {cardStatus}
-
                                 <h3>
                                     {starName(
                                         currentStar,
@@ -1411,7 +1379,7 @@ function StarsTrainer() {
 
                                 <span>
                                     {isCheck
-                                        ? t.failedCheckHint(
+                                        ? t.streakHint(
                                               streakAfterWrong,
                                               REQUIRED_STREAK,
                                           )
@@ -1436,7 +1404,7 @@ function StarsTrainer() {
                                 <span>
                                     {isCheck
                                         ? t.staysLearnedHint
-                                        : t.knowHint(
+                                        : t.streakHint(
                                               streakAfterCorrect,
                                               REQUIRED_STREAK,
                                           )}
