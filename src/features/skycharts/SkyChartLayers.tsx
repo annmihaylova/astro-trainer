@@ -17,7 +17,9 @@ export const ConstellationHighlightLayer = memo(
     }: {
         highlights: readonly ProjectedConstellationHighlight[]
     }) {
-        return highlights.flatMap((highlight) => {
+        // У Змеи две отдельные области с одним id, поэтому в ключе
+        // есть и номер области.
+        return highlights.flatMap((highlight, highlightIndex) => {
             const className = [
                 'sky-chart-constellation-highlight',
                 highlight.status === 'correct'
@@ -27,7 +29,7 @@ export const ConstellationHighlightLayer = memo(
 
             return highlight.paths.map((path, pathIndex) => (
                 <path
-                    key={`highlight-${highlight.id}-${pathIndex}`}
+                    key={`highlight-${highlight.id}-${highlightIndex}-${pathIndex}`}
                     d={path}
                     className={className}
                     fillRule="evenodd"
