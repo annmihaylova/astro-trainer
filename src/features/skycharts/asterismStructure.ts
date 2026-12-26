@@ -48,6 +48,10 @@ const MAX_CHAIN_LINES = 5
 
 // Кончик: доля от длины всей фигуры и яркость последней звезды.
 const MAX_TIP_SHARE = 0.07
+// В фигуре побольше конец длинной ветки может быть длиннее:
+// сама ветка остаётся (λ — ο Тельца).
+const MAX_BRANCH_END_SHARE = 0.14
+const MIN_LINES_FOR_BRANCH_END = 7
 const MIN_TIP_MAGNITUDE = 3.5
 // Совсем слабую звезду легко не заметить: такой кончик может быть
 // длиннее и отходить от звезды, где сходятся несколько линий.
@@ -65,6 +69,11 @@ const MAX_CORNER_BEND = 0.5
 // Срезать угол можно только мимо неяркой звезды:
 // Мицар в ручке ковша пропускать нельзя.
 const MIN_CUT_CORNER_MAGNITUDE = 2.9
+// Мимо слабой звезды угол можно срезать и покрупнее,
+// если он пологий (ψ Парусов).
+const FAINT_CORNER_MAGNITUDE = 3.5
+const MAX_FAINT_CORNER_SHARE = 0.045
+const MAX_FAINT_CORNER_BEND = 0.25
 
 // Кончик, через который можно провести линию:
 // доля от длины всей фигуры.
@@ -312,11 +321,9 @@ function findCutCorners(
     const cutCorners: Replacement[] = []
 
     for (const [cornerStarId, lines] of buildNeighbours(referenceLines)) {
-        if (
-            lines.length !== 2
-            || (sky.get(cornerStarId)?.magnitude ?? 0)
-                < MIN_CUT_CORNER_MAGNITUDE
-        ) {
+        const magnitude = sky.get(cornerStarId)?.magnitude ?? 0
+
+        if (lines.length !== 2 || magnitude < MIN_CUT_CORNER_MAGNITUDE) {
             continue
         }
 
@@ -329,8 +336,18 @@ function findCutCorners(
         if (
             cutLine
             && measured
-            && measured.bend <= MAX_CORNER_BEND
-            && measured.offset <= totalLength * MAX_CORNER_SHARE
+            && (
+                (
+                    measured.bend <= MAX_CORNER_BEND
+                    && measured.offset <= totalLength * MAX_CORNER_SHARE
+                )
+                || (
+                    magnitude >= FAINT_CORNER_MAGNITUDE
+                    && measured.bend <= MAX_FAINT_CORNER_BEND
+                    && measured.offset
+                        <= totalLength * MAX_FAINT_CORNER_SHARE
+                )
+            )
         ) {
             cutCorners.push({
                 coveredLineIds: lines.map((line) => line.id),
@@ -492,7 +509,11 @@ export function findTipLineIds(
             (
                 baseLineCount === 2
                 && magnitude >= MIN_TIP_MAGNITUDE
-                && share <= MAX_TIP_SHARE
+                && share <= (
+                    lines.length >= MIN_LINES_FOR_BRANCH_END
+                        ? MAX_BRANCH_END_SHARE
+                        : MAX_TIP_SHARE
+                )
             )
             || (
                 lines.length >= MIN_LINES_FOR_FAINT_TIP
