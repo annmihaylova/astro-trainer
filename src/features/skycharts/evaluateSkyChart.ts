@@ -2,6 +2,7 @@ import {
     buildAsterismSky,
     findStraightCover,
     findTipLineIds,
+    isSmallContourGap,
 } from './asterismStructure'
 import { clamp } from './math'
 import type {
@@ -21,8 +22,7 @@ export type EvaluatedConstellation = {
     missingLineIds: ReadonlySet<string>
     // Линии пользователя, которые касаются звёзд этого созвездия,
     // но не входят в выбранный вариант эталона (и не принадлежат
-    // соседнему созвездию). Одна лишняя ветка допускается,
-    // больше — созвездие неверно.
+    // соседнему созвездию). Любая такая линия — ошибка.
     extraLineIds: ReadonlySet<string>
     isCorrect: boolean
     matchedByAlternative: boolean
@@ -151,13 +151,6 @@ const REPLACED_LINE_HIP_PAIRS: Readonly<
     }],
 }
 
-/*
- * Фигура с одной правдоподобной лишней веткой
- * засчитывается. Веткой считается одна связная
- * цепочка лишних отрезков без развилок и циклов.
- */
-const MAX_EXTRA_BRANCH_SEGMENTS = 3
-
 export function buildSkyChartLineId(
     firstStarId: string,
     secondStarId: string,
@@ -255,60 +248,6 @@ function buildHipLineIds(
     }
 
     return lineIds
-}
-
-/*
- * true, если лишние линии образуют не больше
- * одной простой цепочки (пути) короче
- * MAX_EXTRA_BRANCH_SEGMENTS отрезков.
- */
-function isSingleExtraBranch(lines: readonly SkyChartLine[]) {
-    if (lines.length === 0) {
-        return true
-    }
-
-    if (lines.length > MAX_EXTRA_BRANCH_SEGMENTS) {
-        return false
-    }
-
-    const neighbours = new Map<string, string[]>()
-
-    for (const line of lines) {
-        neighbours.set(line.startStarId, [
-            ...(neighbours.get(line.startStarId) ?? []),
-            line.endStarId,
-        ])
-        neighbours.set(line.endStarId, [
-            ...(neighbours.get(line.endStarId) ?? []),
-            line.startStarId,
-        ])
-    }
-
-    // Путь: связный, без развилок, рёбер на одно
-    // меньше, чем вершин (значит, без циклов).
-    if (
-        [...neighbours.values()].some((ids) => ids.length > 2)
-        || lines.length !== neighbours.size - 1
-    ) {
-        return false
-    }
-
-    const [firstStarId] = neighbours.keys()
-    const visited = new Set([firstStarId])
-    const stack = [firstStarId]
-
-    while (stack.length > 0) {
-        const starId = stack.pop() as string
-
-        for (const nextStarId of neighbours.get(starId) ?? []) {
-            if (!visited.has(nextStarId)) {
-                visited.add(nextStarId)
-                stack.push(nextStarId)
-            }
-        }
-    }
-
-    return visited.size === neighbours.size
 }
 
 function buildBigDipperAlternativeLines(
@@ -570,6 +509,28 @@ export function evaluateSkyChart(
         return [...owners].some((owner) => owner !== iau)
     }
 
+    const figureStarIdsByIau = new Map(constellationReferences.map(
+        ({ constellation, fullReferenceLines, newerVersions }) => [
+            constellation.iau,
+            new Set([...fullReferenceLines, ...newerVersions.flat()].flatMap(
+                (line) => [line.startStarId, line.endStarId],
+            )),
+        ],
+    ))
+
+    // Лишняя линия между звёздами соседа — ошибка только соседа, даже
+    // если одна из звёзд общая (Альферац у Андромеды и Пегаса).
+    function isMistakeInOther(line: SkyChartLine, iau: string) {
+        const isInside = (starIds?: ReadonlySet<string>) => (
+            starIds !== undefined
+            && starIds.has(line.startStarId)
+            && starIds.has(line.endStarId)
+        )
+
+        return !isInside(figureStarIdsByIau.get(iau))
+            && [...figureStarIdsByIau.values()].some(isInside)
+    }
+
     const constellationExtraLineIds = new Set<string>()
 
     for (const {
@@ -629,6 +590,18 @@ export function evaluateSkyChart(
         const fullMissingLines = undrawnLines.filter(
             (line) => !isCoveredByPath(line, drawnNewerLines),
         )
+        // Ковш Большой Медведицы нужен целиком.
+        const hasSmallContourGap = (
+            fullMissingLines.length === 1
+            && !alternativeLines?.some(
+                (line) => line.id === fullMissingLines[0].id,
+            )
+            && isSmallContourGap(
+                fullMissingLines[0],
+                fullReferenceLines,
+                sky,
+            )
+        )
         const newerComplete = newerVersions.some((lines) => (
             missingLinesFrom(lines, userLineIds)
                 .every((line) => (
@@ -655,11 +628,8 @@ export function evaluateSkyChart(
             constellation,
             visibleStarIds,
         )
-        const constellationStarIdSet = new Set(constellationStarIds)
 
         // Лишние линии оцениваем относительно выбранного варианта.
-        // Одна лишняя ветка допускается (см. isSingleExtraBranch),
-        // но всё равно показывается как лишняя.
         // Линии полного эталона Stellarium никогда не считаются
         // лишними: если выбран упрощённый вариант (Ковш), дорисованные
         // официальные линии Большой Медведицы ошибкой не являются.
@@ -682,13 +652,15 @@ export function evaluateSkyChart(
                 line.id,
                 constellation.iau,
             )
+            && !isMistakeInOther(line, constellation.iau)
         ))
-        const reachedStarIds = new Set([
-            ...constellationStarIdSet,
-            ...newerVersions.flat().flatMap(
+        // Лапы и голову Большой Медведицы можно не рисовать, но если
+        // они нарисованы неверно, целый Ковш ошибку не отменяет.
+        const reachedStarIds = new Set(
+            [...fullReferenceLines, ...newerVersions.flat()].flatMap(
                 (line) => [line.startStarId, line.endStarId],
             ),
-        ])
+        )
         const extraLineIds = new Set<string>()
         let hasGrown = true
 
@@ -710,11 +682,11 @@ export function evaluateSkyChart(
                 }
             }
         }
-        const isCorrect = (
-            (fullComplete || alternativeComplete || newerComplete)
-            && isSingleExtraBranch(
-                userLines.filter((line) => extraLineIds.has(line.id)),
-            )
+        const isCorrect = extraLineIds.size === 0 && (
+            fullComplete
+            || alternativeComplete
+            || newerComplete
+            || hasSmallContourGap
         )
 
         extraLineIds.forEach((lineId) => {
