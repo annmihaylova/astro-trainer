@@ -92,7 +92,6 @@ const text = defineText({
         emptyTitle: 'В колоде нет карточек',
         emptyText: 'Выберите другие разделы или уровни.',
         checkStatus: 'Проверка выученной формулы',
-        newStatus: 'Новая формула',
         streak: (streak: number, required: number) =>
             `Серия ${streak} из ${required}`,
         remaining: 'Осталось',
@@ -142,7 +141,6 @@ const text = defineText({
         emptyTitle: 'The deck is empty',
         emptyText: 'Choose other sections or levels.',
         checkStatus: 'Checking a learned formula',
-        newStatus: 'New formula',
         streak: (streak: number, required: number) =>
             `Streak ${streak} of ${required}`,
         remaining: 'Left',
@@ -1031,25 +1029,19 @@ function BlitzFormulaTrainer() {
         deck.progress[currentCard.id]
             ?.streak ?? 0
 
-    const isNewCard =
-        currentCard !== null
-        && !(currentCard.id in deck.progress)
-
     /*
      * Статус виден только вместе с ответом:
-     * до него «новая» или «проверка»
+     * до него серия или «проверка»
      * были бы подсказкой.
      */
     const cardStatus = (
         <p className="blitz-card-status">
             {isCheck
                 ? t.checkStatus
-                : isNewCard
-                    ? t.newStatus
-                    : t.streak(
-                        currentStreak,
-                        REQUIRED_STREAK,
-                    )}
+                : t.streak(
+                    currentStreak,
+                    REQUIRED_STREAK,
+                )}
         </p>
     )
 
