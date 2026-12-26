@@ -121,8 +121,6 @@ const text = defineText({
         currentStreak: 'Серия текущей',
         shuffle: 'Перемешать',
         resetProgress: 'Сбросить прогресс',
-        promptName: 'Название → обозначение и положение',
-        promptPosition: 'Положение → обозначение и название',
         whichStar: 'Как называется эта звезда?',
         showAnswer: 'Показать ответ',
         positionPromptAlt: 'Положение звезды на карте неба',
@@ -187,8 +185,6 @@ const text = defineText({
         currentStreak: 'Current streak',
         shuffle: 'Shuffle',
         resetProgress: 'Reset progress',
-        promptName: 'Name → designation and position',
-        promptPosition: 'Position → designation and name',
         whichStar: 'Which star is this?',
         showAnswer: 'Show answer',
         positionPromptAlt: 'Position of the star on the sky map',
@@ -1265,15 +1261,6 @@ function StarsTrainer() {
             >
                 {!isAnswerVisible ? (
                     <div className="stars-question">
-                        <p className="stars-card-kicker">
-                            {
-                                currentPromptKind
-                                === 'name'
-                                    ? t.promptName
-                                    : t.promptPosition
-                            }
-                        </p>
-
                         {
                             currentPromptKind
                             === 'name'

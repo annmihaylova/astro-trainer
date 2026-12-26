@@ -110,8 +110,6 @@ const text = defineText({
             + ' правильных ответов подряд, а потом иногда'
             + ' возвращается на проверку.',
         saveError: 'Ошибка сохранения:',
-        promptName: 'Название → объект и положение',
-        promptPosition: 'Положение на карте → название',
         nameHint:
             'Вспомните внешний вид объекта и его положение'
             + ' на карте неба.',
@@ -165,8 +163,6 @@ const text = defineText({
             + ' correct answers in a row and then comes back'
             + ' for a check from time to time.',
         saveError: 'Could not save progress:',
-        promptName: 'Name → object and position',
-        promptPosition: 'Position on the map → name',
         nameHint:
             'Recall what the object looks like and where it is'
             + ' on the sky map.',
@@ -1085,14 +1081,6 @@ function MessierTrainer() {
             >
                 {!isAnswerVisible ? (
                     <div className="messier-question">
-                        <p className="messier-card-kicker">
-                            {currentPromptKind
-                                === 'name'
-                                ? t.promptName
-                                : t.promptPosition}
-                        </p>
-
-
                         {currentPromptKind
                             === 'name' ? (
                             <>
