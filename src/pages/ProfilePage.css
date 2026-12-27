@@ -26,8 +26,8 @@
     display: grid;
     margin: 0;
     border-radius: var(--radius-lg);
-    background: var(--material);
-    box-shadow: var(--material-rim);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
 }
 
 .profile-details > div {
@@ -99,8 +99,8 @@
     gap: var(--space-3);
     padding: var(--space-5);
     border-radius: var(--radius-lg);
-    background: var(--material);
-    box-shadow: var(--material-rim);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
     color: var(--text-muted);
 }
 

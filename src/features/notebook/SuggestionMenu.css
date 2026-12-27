@@ -10,7 +10,7 @@
     overscroll-behavior: contain;
     border-radius: var(--radius);
     background: var(--surface);
-    box-shadow: var(--menu-shadow);
+    box-shadow: var(--outline);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     list-style: none;
@@ -32,8 +32,8 @@
 }
 
 .suggestions li[aria-selected="true"] {
-    background: var(--primary);
-    color: var(--on-star);
+    background: var(--accent);
+    color: var(--on-accent);
 }
 
 /* Под палец строки выше, но кода видно больше. */

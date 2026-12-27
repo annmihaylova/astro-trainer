@@ -1,0 +1,41 @@
+/*
+ * Кнопки и панели, которые лежат поверх карты или неба:
+ * непрозрачные, с тонкой рамкой, чтобы читались на любом фоне.
+ */
+.study-card--sky .btn:not(.btn--primary, .btn--success),
+.sky-map-button,
+.sky-panel {
+    background: var(--surface);
+}
+
+.sky-map-button,
+.sky-panel {
+    box-shadow: var(--outline);
+}
+
+.sky-map-button:hover,
+.study-card--sky .btn:not(.btn--primary, .btn--success):hover {
+    background: var(--surface-raised);
+}
+
+
+/* Высокий контраст Windows: фон и тени система убирает. */
+@media (forced-colors: active) {
+    .study-card--sky,
+    .trainer-progress-bar {
+        forced-color-adjust: none;
+    }
+
+    .skychart-chip-dots .is-on {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    [aria-current="page"],
+    .skychart-chip[aria-current],
+    .sky-chart-tool[aria-pressed="true"],
+    .segmented button[aria-pressed="true"] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

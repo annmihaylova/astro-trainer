@@ -1,10 +1,9 @@
 /*
- * Темы сайта.
+ * Темы сайта: спокойная тёмная и светлая.
  *
- * Тёмная — ночное небо: синий фон, текст цвета
- * звёзд. Светлая — отпечатанный звёздный атлас.
- * Главное действие и всё выученное — фиолетовые
- * (--star, --star-fill), ссылки и выбор — синие (--accent).
+ * Серые поверхности без оттенка, тонкие линии, один синий
+ * акцент. Зелёное — выученное, синее — начатое. Без стекла,
+ * теней, свечения и градиентов.
  *
  * Все цвета, отступы и скругления берутся только
  * из этих переменных. Новые цвета в компонентах
@@ -23,55 +22,57 @@
     color-scheme: dark;
 
     /* Фон и поверхности */
-    --bg: #0f1628;
-    --surface: #161e35;
-    --surface-raised: #202a46;
-    --surface-sunken: #0b1120;
+    --bg: #15171a;
+    --surface: #1e2125;
+    --surface-raised: #25292e;
+    --surface-sunken: #111316;
 
     /* Линии */
-    --border: #27314f;
-    --border-strong: #3d4969;
+    --border: #2c3035;
+    --border-strong: #3f454c;
     /* край поля ввода заметнее обычной линии */
-    --field-border: #6b7899;
+    --field-border: #6f767d;
 
     /* Текст */
-    --text: #edf0f9;
-    --text-muted: #a8b2cd;
-    --text-faint: #8591b0;
+    --text: #ecedee;
+    --text-muted: #a5abb0;
+    --text-faint: #888f95;
 
-    /* Ссылки, выбор, фокус */
-    --accent: #9db8ff;
-    --accent-hover: #bccdff;
-    --accent-soft: rgba(157, 184, 255, 0.13);
+    /* Акцент: главное действие, ссылки, выбор, фокус */
+    --accent: #7aa2f7;
+    --accent-hover: #93b4f9;
+    --accent-soft: rgba(122, 162, 247, 0.14);
     --on-accent: #0c1424;
 
-    /* Главное действие и «выучено» */
-    --star: #b9a5ff;
-    --star-soft: rgba(185, 165, 255, 0.18);
-    --star-fill: #a395ff;
-    --primary: #5d5bd8;
-    --primary-hover: #6b69e2;
-    --on-star: #ffffff;
+    /* Цвета разделов: только для значков, не для фона */
+    --section-nabla: #8fb3ff;
+    --section-blitz: #5fc4b8;
+    --section-practice: #9ccb7a;
+    --section-theory: #e39ab3;
+
+    /* Выученное */
+    --learned: #6fb98a;
+    --learned-soft: rgba(111, 185, 138, 0.2);
 
     /* Смысловые цвета */
-    --success: #2f7a58;
-    --success-hover: #33835f;
-    --success-text: #86d3a8;
-    --success-soft: rgba(134, 211, 168, 0.12);
+    --success: #3a7551;
+    --success-hover: #427f5a;
+    --success-text: #7cc495;
+    --success-soft: rgba(124, 196, 149, 0.12);
 
-    --danger: #a84a43;
-    --danger-text: #f3a195;
-    --danger-border: #5d3a45;
-    --danger-soft: rgba(243, 161, 149, 0.1);
+    --danger: #a3473b;
+    --danger-text: #e8907f;
+    --danger-border: #5a3530;
+    --danger-soft: rgba(232, 144, 127, 0.1);
 
-    --warning-text: #ffb59a;
+    --warning-text: #e6b08a;
 
     /* Подсветка кода в решениях праков */
-    --code-keyword: #c3b1f5;
-    --code-string: #a5d6a0;
-    --code-number: #f4a9d0;
-    --code-comment: #8591b0;
-    --code-function: #9db8ff;
+    --code-keyword: #b8a4ec;
+    --code-string: #9ccb7a;
+    --code-number: #e6b08a;
+    --code-comment: #888f95;
+    --code-function: #7aa2f7;
     /* Графики matplotlib рисуются на белом */
     --code-figure-bg: #ffffff;
 
@@ -85,66 +86,38 @@
     --chart-galactic: #7252c7;
 
     /* Карта прогресса на главной */
-    --sky-disc: #0a1021;
-    --sky-line: #2a3658;
-    --sky-grid: #1b2542;
-    --sky-dot: #5a6890;
+    --sky-disc: #111316;
+    --sky-line: #363b41;
+    --sky-grid: #212529;
+    --sky-dot: #6b7279;
 
     /* Непрозрачные подсветки поверх карточки
        (для свайпа: сквозь карточку не видно фона) */
-    --success-tint: #1a3340;
-    --danger-tint: #2f2439;
+    --success-tint: #293532;
+    --danger-tint: #322c2e;
 
-    /* Полосы прогресса: выученное — --star, начатое — --progress */
-    --progress: #5f7cc4;
-    --bar-track: #2b3656;
+    /* Полосы прогресса: выученное — --learned, начатое — --progress */
+    --progress: #5b7fc7;
+    --bar-track: #3a3f45;
 
-    /*
-     * Стекло есть только у того, что плавает над содержанием:
-     * шапка, кнопки поверх неба, меню, окна. --glass — их заливка,
-     * --glass-bar — полосы, под которыми едет текст, --glass-strong —
-     * меню и окна, --glass-edge — блик на кромке: свет падает сверху
-     * слева и выходит снизу справа.
-     */
-    --glass: rgb(52 62 98 / 42%);
-    --glass-hover: rgb(78 90 134 / 54%);
-    --glass-bar: rgb(28 36 63 / 86%);
-    --glass-strong: rgb(27 34 58 / 86%);
-    --glass-edge: linear-gradient(
-        140deg,
-        rgb(255 255 255 / 48%),
-        rgb(255 255 255 / 9%) 34%,
-        rgb(255 255 255 / 5%) 64%,
-        rgb(255 255 255 / 28%)
-    );
-    --glass-shadow: 0 8px 28px rgb(0 0 0 / 22%);
-    --menu-shadow:
-        inset 0 0 0 1px rgb(255 255 255 / 9%),
-        0 16px 48px rgb(0 0 0 / 38%);
+    /* Кнопки и поля на странице; --selected — выбранный пункт */
+    --fill: #25292e;
+    --fill-hover: #2f343a;
+    --selected: #363c43;
 
-    /*
-     * Обычные кнопки и поля на странице: ровная заливка без стекла.
-     * --thumb — подложка выбранного пункта.
-     */
-    --fill: rgb(138 156 214 / 14%);
-    --fill-hover: rgb(138 156 214 / 23%);
-    --thumb: rgb(150 168 228 / 24%);
-
-    /* Карточки с содержанием */
-    --material: var(--surface);
-    --material-rim: 0 0 0 1px rgb(150 168 228 / 9%);
+    /* Край меню, окон и кнопок поверх карты */
+    --outline: 0 0 0 1px var(--border-strong);
 }
 
 :root {
     /* рамка фокуса карточки лежит на странице, а не на небе */
-    --page-accent: #9db8ff;
+    --page-accent: #7aa2f7;
     --bar-height: 6px;
 
-    /* Скругления: чем крупнее деталь, тем больше радиус */
-    --radius-sm: 8px;
-    --radius: 12px;
-    --radius-lg: 24px;
-    --radius-pill: 999px;
+    /* Скругления */
+    --radius-sm: 4px;
+    --radius: 6px;
+    --radius-lg: 8px;
 
     /* Отступы */
     --space-1: 4px;
@@ -157,7 +130,7 @@
 
     /* Ширина контента и высота шапки */
     --content-width: 1120px;
-    --header-height: 72px;
+    --header-height: 56px;
     /* панель вкладок внизу, только на телефоне */
     --tab-bar-height: 0px;
 
@@ -193,86 +166,68 @@
 [data-scheme="light"] ~ .dialog {
     color-scheme: light;
 
-    --bg: #f5f7fb;
+    --bg: #f6f6f4;
     --surface: #ffffff;
-    --surface-raised: #e9edf6;
-    --surface-sunken: #eef1f8;
+    --surface-raised: #ececea;
+    --surface-sunken: #f0f0ed;
 
-    --border: #d9dfeb;
-    --border-strong: #b4bdd1;
-    --field-border: #7e89a4;
+    --border: #dededa;
+    --border-strong: #bcbdb9;
+    --field-border: #82858a;
 
-    --text: #131a2e;
-    --text-muted: #4c5875;
-    --text-faint: #5a6581;
+    --text: #1b1d20;
+    --text-muted: #54585d;
+    --text-faint: #666a6f;
 
-    --accent: #2f4fb3;
-    --accent-hover: #213c91;
-    --accent-soft: rgba(47, 79, 179, 0.1);
+    --accent: #2f5fc4;
+    --accent-hover: #244da5;
+    --accent-soft: rgba(47, 95, 196, 0.1);
     --on-accent: #ffffff;
 
-    --star: #5a3fc9;
-    --star-soft: rgba(90, 63, 201, 0.14);
-    --star-fill: #6a58d6;
-    --primary: #5450cf;
-    --primary-hover: #4844bd;
-    --on-star: #ffffff;
+    --section-nabla: #2f5fc4;
+    --section-blitz: #17786c;
+    --section-practice: #4b7a26;
+    --section-theory: #a8426a;
 
-    --success: #2a7a55;
-    --success-hover: #216546;
-    --success-text: #1d6a47;
-    --success-soft: rgba(42, 122, 85, 0.1);
+    --learned: #3b8659;
+    --learned-soft: rgba(59, 134, 89, 0.2);
+
+    --success: #2f7a51;
+    --success-hover: #266642;
+    --success-text: #226841;
+    --success-soft: rgba(47, 122, 81, 0.1);
 
     --danger: #b3453c;
     --danger-text: #a4362d;
     --danger-border: #e0b6b1;
     --danger-soft: rgba(179, 69, 60, 0.08);
 
-    --warning-text: #a2441c;
+    --warning-text: #96491c;
 
     --code-keyword: #6a3fb5;
     --code-string: #2b6e2f;
-    --code-number: #a02c70;
-    --code-comment: #5a6581;
-    --code-function: #2f4fb3;
+    --code-number: #96491c;
+    --code-comment: #666a6f;
+    --code-function: #2f5fc4;
 
     --sky-disc: #ffffff;
-    --sky-line: #cdd5e6;
-    --sky-grid: #e6eaf3;
-    --sky-dot: #9aa5bf;
+    --sky-line: #d0d1cd;
+    --sky-grid: #ebebe8;
+    --sky-dot: #a0a3a6;
 
-    --success-tint: #e4f3eb;
-    --danger-tint: #fbe9e7;
+    --success-tint: #e4f1e8;
+    --danger-tint: #fae9e6;
 
-    --progress: #9db4ee;
-    --bar-track: #d3daea;
+    --progress: #8face6;
+    --bar-track: #d6d7d3;
 
-    --glass: rgb(255 255 255 / 62%);
-    --glass-hover: rgb(255 255 255 / 84%);
-    --glass-bar: rgb(255 255 255 / 70%);
-    --glass-strong: rgb(255 255 255 / 90%);
-    --glass-edge: linear-gradient(
-        140deg,
-        #ffffff,
-        rgb(60 76 130 / 14%) 34%,
-        rgb(60 76 130 / 16%) 64%,
-        rgb(255 255 255 / 90%)
-    );
-    --glass-shadow: 0 6px 24px rgb(38 50 96 / 14%);
-    --menu-shadow:
-        0 0 0 1px rgb(44 62 112 / 9%),
-        0 16px 48px rgb(38 50 96 / 22%);
-
-    --fill: rgb(70 88 150 / 9%);
-    --fill-hover: rgb(70 88 150 / 15%);
-    --thumb: rgb(70 88 150 / 14%);
-
-    --material: var(--surface);
-    --material-rim: 0 0 0 1px rgb(44 62 112 / 9%);
+    --fill: #e9e9e6;
+    --fill-hover: #dededa;
+    --selected: #ffffff;
 }
 
 :root[data-theme="light"] {
-    --page-accent: #2f4fb3;
+    --page-accent: #2f5fc4;
 }
 
 [data-scheme] {
@@ -289,7 +244,7 @@
  * и в цветах темы.
  */
 html {
-    scrollbar-color: var(--thumb) transparent;
+    scrollbar-color: var(--selected) transparent;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
 }
@@ -351,16 +306,14 @@ a {
 @media (max-width: 640px) {
     :root {
         --header-height: 0px;
-        /* панель висит над краем экрана */
-        --tab-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));
-        --tab-bar-height: calc(62px + var(--tab-bar-bottom));
+        --tab-bar-height: calc(56px + env(safe-area-inset-bottom));
     }
 }
 
 /* Телефон боком: каждая строка высоты на счету. */
 @media (min-width: 641px) and (max-height: 500px) {
     :root {
-        --header-height: 52px;
+        --header-height: 48px;
     }
 }
 
@@ -392,7 +345,7 @@ textarea {
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--field-border);
     border-radius: var(--radius);
-    background: color-mix(in srgb, var(--surface-sunken) 70%, transparent);
+    background: var(--surface-sunken);
     color: var(--text);
     transition: border-color 120ms ease;
 }
@@ -424,26 +377,24 @@ textarea:focus {
     justify-content: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--fill);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--text);
     font-size: var(--text-sm);
     font-weight: 500;
     line-height: 1.2;
     text-decoration: none;
     cursor: pointer;
-    transition:
-        background-color 140ms ease,
-        transform 140ms ease;
+    transition: background-color 120ms ease;
 }
 
 .btn:hover {
-    background: var(--fill-hover);
+    background: var(--surface-raised);
 }
 
 .btn:active:not(:disabled) {
-    transform: scale(0.97);
+    background: var(--selected);
 }
 
 .btn:disabled {
@@ -452,30 +403,37 @@ textarea:focus {
 }
 
 .btn--primary {
-    background: var(--primary);
-    color: var(--on-star);
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
     font-weight: 600;
 }
 
-.btn--primary:hover {
-    background: var(--primary-hover);
+.btn--primary:hover,
+.btn--primary:active:not(:disabled) {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
 }
 
 .btn--success {
+    border-color: var(--success);
     background: var(--success);
     color: #ffffff;
 }
 
-.btn--success:hover {
+.btn--success:hover,
+.btn--success:active:not(:disabled) {
+    border-color: var(--success-hover);
     background: var(--success-hover);
 }
 
 .btn--danger {
+    border-color: var(--danger-border);
     color: var(--danger-text);
 }
 
 .btn--danger:hover {
-    background: color-mix(in srgb, var(--danger) 24%, var(--fill-hover));
+    background: var(--danger-tint);
 }
 
 
@@ -503,14 +461,15 @@ kbd {
 .segmented {
     display: inline-flex;
     padding: 3px;
-    border-radius: var(--radius-pill);
-    background: var(--fill);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
 }
 
 .segmented button {
-    min-height: 34px;
+    min-height: 32px;
     padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     color: var(--text-muted);
     font-size: var(--text-sm);
     white-space: nowrap;
@@ -535,9 +494,9 @@ kbd {
 .chip {
     min-height: 40px;
     padding: 0 var(--space-4);
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background: var(--fill);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: none;
     color: var(--text-muted);
     font-size: var(--text-sm);
     white-space: nowrap;
@@ -570,14 +529,15 @@ kbd {
     flex: 1;
     align-items: center;
     gap: var(--space-2);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--fill);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
     color: var(--text-muted);
 }
 
 .search-field:focus-within {
-    outline: 2px solid var(--accent);
+    border-color: var(--accent);
 }
 
 .search-field input {
@@ -621,7 +581,7 @@ kbd {
 
 
 /*
- * Палец крупнее курсора: Apple просит не меньше 44 на 44.
+ * Палец крупнее курсора: не меньше 44 на 44.
  * Стоит в конце файла, чтобы перекрыть размеры выше.
  */
 @media (hover: none) {

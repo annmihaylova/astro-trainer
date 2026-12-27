@@ -9,7 +9,7 @@ import Glide from './Glide'
 /*
  * Разделы сайта. На компьютере они в шапке, на телефоне — панель
  * вкладок внизу экрана, под большим пальцем; там же «Главная».
- * В занятии на весь экран — та же капсула на том же месте.
+ * В занятии на весь экран — в его верхней строке.
  */
 function SectionLinks({ className = 'site-nav' }: { className?: string }) {
     const t = useText(sectionText)
@@ -21,8 +21,6 @@ function SectionLinks({ className = 'site-nav' }: { className?: string }) {
             aria-label={t.navLabel}
             className={className}
         >
-            <span aria-hidden="true" className="site-glass" />
-
             {siteSections.map(({ key, path, icon: Icon }) => (
                 <NavLink
                     className={({ isActive }) => [
@@ -37,7 +35,7 @@ function SectionLinks({ className = 'site-nav' }: { className?: string }) {
                 >
                     <Icon
                         aria-hidden="true"
-                        size={22}
+                        size={18}
                         strokeWidth={1.75}
                     />
                     <span>{t.sections[key]}</span>

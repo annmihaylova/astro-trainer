@@ -23,6 +23,10 @@
     letter-spacing: -0.01em;
 }
 
+.page-header .btn {
+    align-self: flex-start;
+}
+
 .page-header a:not(.btn) {
     color: var(--accent);
 }
@@ -53,7 +57,7 @@
 
 /*
  * Вкладки внутри раздела (Решения, Шпаргалка): строка текста,
- * под выбранной вкладкой — подложка. Она часть страницы, не стекло.
+ * выбранная подчёркнута.
  */
 .section-tabs {
     display: flex;
@@ -61,7 +65,6 @@
     max-width: 100%;
     flex-shrink: 0;
     margin-bottom: var(--space-4);
-    border-radius: var(--radius-pill);
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -76,8 +79,8 @@
     flex: 1 0 auto;
     align-items: center;
     justify-content: center;
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
+    padding: 0;
+    margin-right: var(--space-5);
     color: var(--text-muted);
     font-size: 15px;
     font-weight: 500;

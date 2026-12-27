@@ -39,7 +39,26 @@
 }
 
 .home-round h2 a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     text-decoration: none;
+}
+
+.home-round-icon--nabla {
+    color: var(--section-nabla);
+}
+
+.home-round-icon--blitz {
+    color: var(--section-blitz);
+}
+
+.home-round-icon--practice {
+    color: var(--section-practice);
+}
+
+.home-round-icon--theory {
+    color: var(--section-theory);
 }
 
 .home-round h2 a:hover {
@@ -93,7 +112,7 @@
 .home-sky-mark {
     fill: color-mix(
         in srgb,
-        var(--star) calc(var(--light) * 100%),
+        var(--learned) calc(var(--light) * 100%),
         var(--sky-dot)
     );
     transition: fill 600ms ease;
@@ -103,18 +122,18 @@
     fill: none;
     stroke: color-mix(
         in srgb,
-        var(--star) calc(var(--light) * 100%),
+        var(--learned) calc(var(--light) * 100%),
         var(--sky-dot)
     );
     stroke-width: 1.2;
 }
 
 .home-sky-mark--messier.home-sky-mark--lit {
-    fill: var(--star);
+    fill: var(--learned);
 }
 
 .home-sky-mark--star.home-sky-mark--lit {
-    stroke: var(--star-soft);
+    stroke: var(--learned-soft);
     stroke-width: 7;
 }
 

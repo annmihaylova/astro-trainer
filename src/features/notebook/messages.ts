@@ -19,9 +19,64 @@ export type LiveQuestion = {
 // own — столбцы таблицы, они важнее её методов
 export type LiveAnswer = { own: string[], names: string[] }
 
+/*
+ * Что ответила проверка (check.py). Это только коды: слова для них
+ * лежат рядом с панелью, на двух языках.
+ */
+export type AnswerCheck = {
+    id: string
+    status: 'ok' | 'wrong' | 'empty' | 'unread'
+    code?: 'sign' | 'power' | 'factor' | 'near' | 'mistake'
+        | 'names' | 'numbers'
+    power?: number
+    factor?: string
+    text?: { ru: string, en: string }
+    found?: number
+    total?: number
+    extra?: number
+    // формула верна, ошибка пришла вместе с числами
+    formula?: boolean
+    // шаги решения, которые нашлись в работе и которых не хватает
+    done?: string[]
+    left?: string[]
+}
+
+type AxisCheck = 'ok' | 'wrong' | 'missing'
+
+export type PlotCheck = {
+    id: string
+    // ячейки нет, если график не нашёлся
+    cell?: string
+    // доля совпавших данных
+    data?: number
+    kind?: boolean
+    // оси поменяны местами: x и y ниже — про величины, а не про стороны
+    turned?: boolean
+    // и это ошибка
+    swapped?: boolean
+    x?: AxisCheck
+    y?: AxisCheck
+}
+
+export type WorkCheck = {
+    score: number
+    answers: AnswerCheck[]
+    plots: PlotCheck[]
+    // графики не из решения: подписаны ли оси
+    others: { cell: string, x: boolean, y: boolean }[]
+}
+
+export type CheckRequest = {
+    // критерии задачи, как пришли с сайта
+    spec: string
+    answers: Record<string, string>
+    cells: { id: string, source: string }[]
+}
+
 export type ToPython =
     | { type: 'start', archives: string[], files: string[] }
-    | { type: 'run', id: string, code: string }
+    | { type: 'run', id: string, cell: string, code: string }
+    | { type: 'check', request: CheckRequest }
     | { type: 'addFile', name: string, data: ArrayBuffer }
     | { type: 'suggest', id: number, question: LiveQuestion }
 
@@ -35,3 +90,5 @@ export type FromPython =
     | { type: 'output', id: string, output: CellOutput }
     | { type: 'done', id: string, isError: boolean }
     | { type: 'suggested', id: number, answer: LiveAnswer | null }
+    // null — сломалась сама проверка
+    | { type: 'checked', result: WorkCheck | null }

@@ -1,6 +1,6 @@
 /*
- * Подложка выбранного пункта. Передний край уходит первым,
- * задний догоняет: подложка тянется, как капля.
+ * Подложка выбранного пункта. Переезжает к новому коротко
+ * и без пружины.
  */
 :where(.glide) {
     position: relative;
@@ -10,19 +10,22 @@
 .glide-thumb {
     position: absolute;
     z-index: -1;
-    border-radius: var(--radius-pill);
-    background: var(--thumb);
+    border-radius: var(--radius-sm);
+    background: var(--selected);
     pointer-events: none;
 }
 
-.glide-thumb[data-glide="right"] {
+.glide-thumb:not([data-glide="off"]) {
     transition:
-        right 260ms var(--ease-out),
-        left 440ms var(--spring);
+        left 140ms ease-out,
+        right 140ms ease-out;
 }
 
-.glide-thumb[data-glide="left"] {
-    transition:
-        left 260ms var(--ease-out),
-        right 440ms var(--spring);
+/* Вкладки: выбранная подчёркнута. */
+.site-nav > .glide-thumb,
+.full-bar-sections > .glide-thumb,
+.section-tabs > .glide-thumb {
+    border-bottom: 2px solid var(--accent);
+    border-radius: 0;
+    background: none;
 }

@@ -26,11 +26,12 @@ import {
     toJupyter,
 } from '../../features/notebook/notebookFile'
 import type { NotebookCell } from '../../features/notebook/notebookFile'
+import CheckPanel from '../../features/notebook/CheckPanel'
 import type { CellOutput } from '../../features/notebook/messages'
 import { getSuggestions } from '../../features/notebook/suggestions'
 import { useNotebookCode } from '../../features/notebook/useNotebookCode'
 import { usePython } from '../../features/notebook/usePython'
-import type { CellRun } from '../../features/notebook/usePython'
+import type { CellRun, PythonState } from '../../features/notebook/usePython'
 import Statement from '../../features/statement/Statement'
 import { useLanguage } from '../../i18n/language'
 import { defineText, useText } from '../../i18n/text'
@@ -54,6 +55,7 @@ const text = defineText({
         statement: 'Условие',
         answer: 'Ответ',
         solution: 'Решение',
+        check: 'Проверка',
         runAll: 'Запустить всё',
         stop: 'Остановить',
         restart: 'Забыть все переменные',
@@ -90,6 +92,7 @@ const text = defineText({
         statement: 'Statement',
         answer: 'Answer',
         solution: 'Solution',
+        check: 'Check',
         runAll: 'Run all',
         stop: 'Stop',
         restart: 'Forget all variables',
@@ -250,15 +253,39 @@ function ToolButton({
 }
 
 
+function getPythonStatus(
+    state: PythonState,
+    t: (typeof text)['ru'],
+): string {
+    switch (state.name) {
+        case 'python':
+            return t.python(PYTHON_MEGABYTES)
+        case 'data':
+            return state.total > 2 ** 20
+                ? t.data(
+                    Math.round(state.loaded / 2 ** 20),
+                    Math.round(state.total / 2 ** 20),
+                )
+                : t.smallData
+        case 'failed':
+            return t.failed
+        default:
+            return ''
+    }
+}
+
+
 /*
  * Код ученика. Пишется сам на сервер; о связи и о Python говорим,
  * только когда есть что сказать.
  */
-function NotebookWork({ task }: { task: PrakTask }) {
+function NotebookWork({ task, python, notebook }: {
+    task: PrakTask
+    python: ReturnType<typeof usePython>
+    notebook: ReturnType<typeof useNotebookCode>
+}) {
     const t = useText(text)
     const language = useLanguage()
-    const python = usePython(dataArchiveUrls(task), task.dataFiles)
-    const notebook = useNotebookCode(task.id)
     const workRef = useRef<HTMLDivElement | null>(null)
     const fileRef = useRef<HTMLInputElement | null>(null)
     const [removed, setRemoved] = useState<{
@@ -344,26 +371,6 @@ function NotebookWork({ task }: { task: PrakTask }) {
         setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
 
-    function getStatus(): string {
-        const { state } = python
-
-        switch (state.name) {
-            case 'python':
-                return t.python(PYTHON_MEGABYTES)
-            case 'data':
-                return state.total > 2 ** 20
-                    ? t.data(
-                        Math.round(state.loaded / 2 ** 20),
-                        Math.round(state.total / 2 ** 20),
-                    )
-                    : t.smallData
-            case 'failed':
-                return t.failed
-            default:
-                return ''
-        }
-    }
-
     const formatTime = (time: string) => new Date(time).toLocaleString(
         language,
         { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' },
@@ -395,7 +402,7 @@ function NotebookWork({ task }: { task: PrakTask }) {
                     data-bad={isBad || undefined}
                     role="status"
                 >
-                    {notebook.problem || getStatus()}
+                    {notebook.problem || getPythonStatus(python.state, t)}
                 </p>
 
                 <span className="notebook-tools-end">
@@ -540,18 +547,30 @@ function NotebookWork({ task }: { task: PrakTask }) {
 }
 
 
-type Reading = 'statement' | 'answer' | 'solution'
+type Reading = 'statement' | 'answer' | 'solution' | 'check'
 
 
 /*
- * Слева задача: условие, ответ или решение. Справа свой код.
+ * Слева задача: условие, ответ, решение и проверка. Справа свой код.
  * На узком экране они открываются по очереди.
  */
 function Notebook({ task }: { task: PrakTask }) {
     const t = useText(text)
     const taskRef = useRef<HTMLDivElement | null>(null)
+    const python = usePython(dataArchiveUrls(task), task.dataFiles)
+    const notebook = useNotebookCode(task.id)
     const [view, setView] = useState<'task' | 'code'>('code')
     const [reading, setReading] = useState<Reading>('statement')
+
+    function showCell(id: string) {
+        setView('code')
+        // на узком экране код появится после перерисовки
+        requestAnimationFrame(() => {
+            document
+                .querySelector(`[data-cell="${id}"]`)
+                ?.scrollIntoView({ block: 'start' })
+        })
+    }
 
     return (
         <FullScreen
@@ -586,7 +605,7 @@ function Notebook({ task }: { task: PrakTask }) {
                         className="segmented"
                         role="group"
                     >
-                        {(['statement', 'answer', 'solution'] as const).map(
+                        {(['statement', 'answer', 'solution', 'check'] as const).map(
                             (value) => (
                                 <button
                                     aria-pressed={reading === value}
@@ -607,12 +626,27 @@ function Notebook({ task }: { task: PrakTask }) {
                         <Statement task={task} />
                     </div>
 
-                    {reading === 'statement' ? null : (
+                    {reading === 'answer' || reading === 'solution' ? (
                         <PrakAnswer part={reading} taskId={task.id} />
-                    )}
+                    ) : null}
+
+                    <div hidden={reading !== 'check'}>
+                        <CheckPanel
+                            cells={notebook.cells}
+                            onCheck={python.check}
+                            onShowCell={showCell}
+                            runs={python.runs}
+                            status={getPythonStatus(python.state, t)}
+                            taskId={task.id}
+                        />
+                    </div>
                 </div>
 
-                <NotebookWork task={task} />
+                <NotebookWork
+                    notebook={notebook}
+                    python={python}
+                    task={task}
+                />
             </div>
         </FullScreen>
     )

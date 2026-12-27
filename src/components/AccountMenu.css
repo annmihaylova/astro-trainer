@@ -9,13 +9,19 @@
 .account-menu-trigger {
     display: flex;
     position: relative;
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
     color: var(--text);
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger[aria-expanded="true"] {
+    background: var(--surface-raised);
 }
 
 /* Телефон боком. */
@@ -39,10 +45,10 @@
     display: flex;
     min-width: 264px;
     flex-direction: column;
-    padding: var(--space-2);
+    padding: var(--space-1);
     border-radius: var(--radius-lg);
-    background: var(--glass-strong);
-    box-shadow: var(--menu-shadow);
+    background: var(--surface);
+    box-shadow: var(--outline);
 }
 
 .account-menu-user {
@@ -72,7 +78,7 @@
     display: block;
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    border-radius: calc(var(--radius-lg) - var(--space-2));
+    border-radius: var(--radius-sm);
     color: var(--text);
     font-size: var(--text-sm);
     text-align: left;

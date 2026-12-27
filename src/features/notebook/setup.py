@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import traceback
+import types
 import warnings
 import zipfile
 
@@ -20,6 +21,32 @@ CELL = "cell.py"
 os.makedirs(FOLDER, exist_ok=True)
 os.chdir(FOLDER)
 os.environ["MPLBACKEND"] = "AGG"
+
+
+# Проверка (check.py) и всё, что нарисовано: ячейка -> описания осей.
+checker = types.ModuleType("check")
+figures = {}
+current_cell = ""
+
+
+def load_checker(source):
+    exec(compile(source, "check.py", "exec"), checker.__dict__)
+
+
+def remember(fig):
+    try:
+        figures.setdefault(current_cell, []).extend(checker.describe_figure(fig))
+    except Exception:
+        # необычный рисунок не должен мешать работе ячейки
+        pass
+
+
+def check(spec, answers, cells, printed, code):
+    drawn = [(cell, axes) for cell in cells.split("\n")
+             for axes in figures.get(cell, [])]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return checker.check_json(spec, answers, scope, drawn, printed, code)
 
 
 def show_figures(*args, **kwargs):
@@ -36,6 +63,7 @@ def show_figures(*args, **kwargs):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             fig.savefig(png, format="png", dpi=2 * fig.dpi, bbox_inches="tight")
+        remember(fig)
         blob = png.getvalue()
         width = int.from_bytes(blob[16:20], "big") // 2
         notebook_page.emit("image", base64.b64encode(blob).decode(), width)
@@ -65,7 +93,10 @@ def error_text(error):
     return "".join(traceback.format_exception(type(error), error, frames))
 
 
-async def run_cell(code):
+async def run_cell(code, cell):
+    global current_cell
+    current_cell = cell
+    figures.pop(cell, None)
     try:
         if "matplotlib" in code or "matplotlib.pyplot" in sys.modules:
             import matplotlib.pyplot as plt

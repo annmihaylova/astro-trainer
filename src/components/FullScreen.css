@@ -22,12 +22,12 @@ html:has(.full-screen) body {
 
 .full-screen {
     --edge: var(--space-4);
-    --edge-top: max(var(--space-3), env(safe-area-inset-top));
+    --bar-height-top: calc(48px + env(safe-area-inset-top));
     --edge-bottom: max(var(--space-4), env(safe-area-inset-bottom));
     --edge-left: max(var(--edge), env(safe-area-inset-left));
     --edge-right: max(var(--edge), env(safe-area-inset-right));
     /* сколько места сверху занимает строка с крестиком */
-    --bar-space: calc(var(--edge-top) + 44px + var(--space-3));
+    --bar-space: calc(var(--bar-height-top) + var(--space-3));
 
     position: relative;
     height: 100dvh;
@@ -35,59 +35,57 @@ html:has(.full-screen) body {
     isolation: isolate;
 }
 
+/* Сплошная полоса от края до края, как шапка на остальных страницах. */
 .full-bar {
     position: absolute;
-    top: var(--edge-top);
-    right: var(--edge-right);
-    left: var(--edge-left);
+    top: 0;
+    right: 0;
+    left: 0;
     z-index: 10;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    display: flex;
+    height: var(--bar-height-top);
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1);
+    padding: env(safe-area-inset-top) var(--edge-right) 0
+        calc(var(--edge-left) - var(--space-2));
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
     color: var(--text);
-    pointer-events: none;
 }
 
-.full-bar a,
-.full-bar button,
-.full-bar nav {
-    pointer-events: auto;
-}
-
-.full-bar-start,
 .full-bar-end {
     display: flex;
-    min-width: 0;
+    flex-shrink: 0;
     align-items: center;
-    gap: var(--space-2);
-}
-
-.full-bar-end {
-    justify-content: flex-end;
+    gap: var(--space-1);
+    margin-left: auto;
 }
 
 .full-bar-button {
     position: relative;
     display: grid;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     flex-shrink: 0;
     padding: 0;
     place-items: center;
-    border-radius: 50%;
+    border-radius: var(--radius);
     color: var(--text);
+}
+
+.full-bar-button:hover {
+    background: var(--fill);
 }
 
 /* Подпись рядом со значком: настройки, новая карта. */
 .full-bar-button--labelled {
     display: flex;
     width: auto;
-    min-width: 44px;
+    min-width: 40px;
     justify-content: center;
     gap: var(--space-2);
-    padding: 0 14px;
-    border-radius: 22px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius);
     font-size: var(--text-sm);
     font-weight: 500;
     white-space: nowrap;
@@ -103,21 +101,35 @@ html:has(.full-screen) body {
     }
 }
 
-/* Та же капсула разделов, что в шапке, и на том же месте. */
+/* Те же разделы, что в шапке, а за чертой — открытое занятие. */
 .full-bar-sections {
     display: flex;
-    align-items: center;
-    padding: 2px;
+    height: 100%;
+    align-items: stretch;
+    margin-right: var(--space-2);
+    padding-right: var(--space-2);
+}
+
+.full-bar-sections::after {
+    align-self: center;
+    width: 1px;
+    height: 20px;
+    margin-left: var(--space-3);
+    background: var(--border-strong);
+    content: '';
 }
 
 /* Уже — разделы остаются в меню под названием. */
 @media (max-width: 1099px) {
-    .full-bar {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-
     .full-bar-sections {
         display: none;
+    }
+}
+
+@media (hover: none) {
+    .full-bar-button {
+        min-width: 44px;
+        height: 44px;
     }
 }
 

@@ -1,10 +1,13 @@
+import checker from './check.py?raw'
 import setup from './setup.py?raw'
 import type {
     CellOutput,
+    CheckRequest,
     FromPython,
     LiveAnswer,
     LiveQuestion,
     ToPython,
+    WorkCheck,
 } from './messages'
 
 
@@ -40,20 +43,39 @@ const page = self as unknown as {
 
 let python: Pyodide | null = null
 let runningId = ''
+let runningCell = ''
+// Данные качаются перед первой ячейкой: проверке ответов они не нужны.
+let waitingData: { archives: string[], files: string[] } | null = null
+// Напечатанное по ячейкам: в нём проверка ищет промежуточные числа.
+const printed = new Map<string, string>()
 let hasExcel = false
 
 // Список загруженных библиотек в выводе ячейки не нужен.
 const QUIET = { messageCallback: () => undefined }
 
 
+// Бесконечный print не должен занять всю память.
+const MAX_PRINTED = 60_000
+
 function emit(output: CellOutput) {
+    if (output.kind === 'text') {
+        const before = printed.get(runningCell) ?? ''
+
+        if (before.length < MAX_PRINTED) {
+            printed.set(runningCell, `${before}${output.text}\n`)
+        }
+    }
+
     page.postMessage({ type: 'output', id: runningId, output })
 }
 
 function listFiles(): string[] {
     const files = python?.globals.get('list_files')() as string
 
-    return files ? files.split('\n') : []
+    return [...new Set([
+        ...(waitingData?.files ?? []),
+        ...(files ? files.split('\n') : []),
+    ])]
 }
 
 
@@ -112,16 +134,22 @@ async function start(archives: string[], files: string[]) {
         },
     })
     python.runPython(setup)
+    python.globals.get('load_checker')(checker)
+    waitingData = { archives, files }
+    page.postMessage({ type: 'ready', files: listFiles() })
+}
 
-    for (const url of archives) {
+
+async function loadData() {
+    for (const url of waitingData?.archives ?? []) {
         page.postMessage({ type: 'stage', stage: 'data' })
-        python.globals.get('unpack')(
+        python?.globals.get('unpack')(
             await download(url),
-            files.join('\n'),
+            waitingData?.files.join('\n'),
         )
     }
 
-    page.postMessage({ type: 'ready', files: listFiles() })
+    waitingData = null
 }
 
 
@@ -130,12 +158,15 @@ function withoutMagics(code: string): string {
     return code.replace(/^(\s*)[%!].*$/gm, '$1pass')
 }
 
-async function run(id: string, source: string) {
+async function run(id: string, cell: string, source: string) {
     if (!python) {
         return
     }
 
+    await loadData()
     runningId = id
+    runningCell = cell
+    printed.delete(cell)
     const code = withoutMagics(source)
     let isError = true
 
@@ -155,7 +186,10 @@ async function run(id: string, source: string) {
             hasExcel = true
         }
 
-        isError = await python.globals.get('run_cell')(code) as boolean
+        isError = await python.globals.get('run_cell')(
+            code,
+            cell,
+        ) as boolean
     } catch (error) {
         emit({ kind: 'error', text: String(error) })
     }
@@ -177,22 +211,46 @@ function suggest({ kind, path }: LiveQuestion): LiveAnswer | null {
 }
 
 
+function check({ spec, answers, cells }: CheckRequest): WorkCheck | null {
+    try {
+        const result = python?.globals.get('check')(
+            spec,
+            JSON.stringify(answers),
+            cells.map(({ id }) => id).join('\n'),
+            cells.map(({ id }) => printed.get(id) ?? '').join('\n'),
+            cells.map(({ source }) => source).join('\n'),
+        ) as string
+
+        return JSON.parse(result) as WorkCheck
+    } catch (error) {
+        console.error(error)
+
+        return null
+    }
+}
+
+
 // Сообщения выполняются по очереди, как ячейки в Jupyter.
 let queue = Promise.resolve()
 
 page.onmessage = ({ data: message }) => {
     queue = queue.then(async () => {
-        if (message.type === 'start') {
+        if (message.type === 'start' || message.type === 'run') {
             try {
-                await start(message.archives, message.files)
+                await (message.type === 'start'
+                    ? start(message.archives, message.files)
+                    : run(message.id, message.cell, message.code))
             } catch (error) {
                 page.postMessage({
                     type: 'failed',
                     message: String(error),
                 })
             }
-        } else if (message.type === 'run') {
-            await run(message.id, message.code)
+        } else if (message.type === 'check') {
+            page.postMessage({
+                type: 'checked',
+                result: check(message.request),
+            })
         } else if (message.type === 'suggest') {
             page.postMessage({
                 type: 'suggested',

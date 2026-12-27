@@ -64,7 +64,9 @@ function RoundTitle({
 }) {
     const names = useText(sectionText)
     const openPage = usePageTransition()
-    const path = siteSections.find(({ key }) => key === round)?.path ?? '/'
+    const section = siteSections.find(({ key }) => key === round)
+    const path = section?.path ?? '/'
+    const Icon = section?.icon
 
     return (
         <h2>
@@ -72,6 +74,14 @@ function RoundTitle({
                 onClick={(event) => openPage(event, path, 'forward')}
                 to={path}
             >
+                {Icon ? (
+                    <Icon
+                        aria-hidden="true"
+                        className={`home-round-icon home-round-icon--${round}`}
+                        size={18}
+                        strokeWidth={1.75}
+                    />
+                ) : null}
                 {names.sections[round]}
             </Link>
         </h2>

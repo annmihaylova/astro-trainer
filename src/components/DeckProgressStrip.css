@@ -1,8 +1,8 @@
 .deck-progress-card {
     padding: var(--space-5);
     border-radius: var(--radius-lg);
-    background: var(--material);
-    box-shadow: var(--material-rim);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
 }
 
 .deck-progress-heading {
@@ -68,7 +68,7 @@
 }
 
 .deck-progress-section--learned {
-    background: var(--star);
+    background: var(--learned);
 }
 
 /*
@@ -158,7 +158,7 @@
 }
 
 .deck-progress-legend-dot--learned {
-    background: var(--star);
+    background: var(--learned);
 }
 
 .deck-progress-legend-dot--progress {

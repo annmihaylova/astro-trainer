@@ -45,7 +45,7 @@
 /* Рамка с просветом: видно и на белой карте, и на чёрной. */
 .option-tiles button[aria-pressed="true"] .option-tile-picture {
     box-shadow:
-        0 0 0 2px var(--glass-strong),
+        0 0 0 2px var(--surface),
         0 0 0 4px var(--accent);
 }
 

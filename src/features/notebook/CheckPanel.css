@@ -1,0 +1,141 @@
+/* Проверка работы рядом с ноутбуком. */
+.check {
+    display: grid;
+    max-width: 640px;
+    gap: var(--space-4);
+}
+
+.check p,
+.check ul,
+.check h3 {
+    margin: 0;
+}
+
+.check-hint,
+.check-steps {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.check-answer {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.check-field {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.check-field select {
+    width: 100%;
+}
+
+.check-input {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+}
+
+.check-input input {
+    width: 100%;
+    max-width: 220px;
+    min-width: 0;
+}
+
+.check-input input[data-list] {
+    max-width: 420px;
+}
+
+.check-input > span {
+    white-space: nowrap;
+}
+
+.check-verdict {
+    display: flex;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    line-height: 20px;
+}
+
+.check-verdict svg {
+    margin-top: 2px;
+    flex-shrink: 0;
+    color: var(--danger-text);
+}
+
+.check-verdict[data-right="true"] svg {
+    color: var(--learned);
+}
+
+.check-steps {
+    display: grid;
+    padding-left: var(--space-6);
+    gap: var(--space-1);
+}
+
+.check-steps ul {
+    padding-left: var(--space-4);
+}
+
+.check-steps li[data-done]::marker {
+    color: var(--learned);
+}
+
+.check-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.check-link:hover {
+    color: var(--text);
+}
+
+.check-link + .check-link {
+    margin-left: var(--space-2);
+}
+
+.check-run {
+    display: flex;
+    min-height: 44px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+.check-run p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.check-run strong {
+    color: var(--text);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.check-plots {
+    display: grid;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+    gap: var(--space-4);
+}
+
+.check-plot-name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--space-4);
+}
+
+.check-plot-name .check-link {
+    font-size: var(--text-sm);
+}
+
+@media (hover: none) {
+    .check-link {
+        min-height: 32px;
+    }
+}

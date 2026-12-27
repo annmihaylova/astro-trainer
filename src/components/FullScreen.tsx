@@ -41,8 +41,8 @@ type FullScreenProps = {
 
 
 /*
- * Занятие на весь экран. Сверху видно, где мы: название с меню
- * соседних занятий, а на широком экране и все разделы сайта.
+ * Занятие на весь экран. Сверху видно, где мы: на широком экране
+ * все разделы сайта, за ними название с меню соседних занятий.
  * Справа действия занятия. Остальное — содержание.
  */
 function FullScreen({
@@ -67,23 +67,21 @@ function FullScreen({
             <h1 className="visually-hidden">{title}</h1>
 
             <header className="full-bar">
-                <div className="full-bar-start">
-                    <Link
-                        aria-label={t.close}
-                        className="full-bar-button"
-                        onClick={(event) => openPage(event, closeTo, 'back')}
-                        title={t.close}
-                        to={closeTo}
-                    >
-                        <X aria-hidden="true" size={20} />
-                    </Link>
-
-                    <PlaceMenu note={note} section={section} title={title} />
-
-                    {leading}
-                </div>
+                <Link
+                    aria-label={t.close}
+                    className="full-bar-button"
+                    onClick={(event) => openPage(event, closeTo, 'back')}
+                    title={t.close}
+                    to={closeTo}
+                >
+                    <X aria-hidden="true" size={20} />
+                </Link>
 
                 <SectionLinks className="full-bar-sections" />
+
+                <PlaceMenu note={note} section={section} title={title} />
+
+                {leading}
 
                 <div className="full-bar-end">
                     {tools}

@@ -21,7 +21,7 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--star-fill);
+    background: var(--learned);
     transition: width 300ms ease;
 }
 
@@ -35,7 +35,7 @@
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
     background: var(--danger-tint);
-    box-shadow: var(--menu-shadow);
+    box-shadow: var(--outline);
     color: var(--danger-text);
     font-size: var(--text-sm);
     transform: translateX(-50%);
@@ -87,9 +87,9 @@
     top: var(--bar-space);
     z-index: 5;
     padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--glass-strong);
-    box-shadow: var(--menu-shadow);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--outline);
     font-weight: 600;
     opacity: 0;
     pointer-events: none;
@@ -213,7 +213,7 @@
 }
 
 .streak-pips .is-lit {
-    background: var(--star);
+    background: var(--learned);
 }
 
 
@@ -240,7 +240,7 @@
 
 /*
  * Карточка с небом: карта на весь экран, вопрос, ответ
- * и кнопки лежат поверх неё на стекле.
+ * и кнопки лежат поверх неё.
  */
 .study-card--sky .study-body {
     position: absolute;
@@ -319,8 +319,7 @@
 
 .study-body > .sky-prompt {
     margin-bottom: auto;
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-pill);
+    padding: var(--space-2) var(--space-4);
     font-weight: 500;
 }
 

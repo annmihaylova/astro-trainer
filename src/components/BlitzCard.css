@@ -6,11 +6,7 @@
 .blitz-table {
     --study-swipe-x: 0px;
     --study-swipe-rotation: 0deg;
-    --card-drop: 0 18px 44px rgb(38 50 96 / 16%);
-    --card-shadow:
-        0 0 0 1px rgb(44 62 112 / 10%),
-        0 2px 4px rgb(38 50 96 / 8%),
-        var(--card-drop);
+    --card-shadow: 0 0 0 1px var(--border-strong);
     --card: var(--surface);
 
     position: absolute;
@@ -27,15 +23,6 @@
         var(--edge-left);
     outline: none;
     touch-action: pan-y pinch-zoom;
-}
-
-/* Ночью тени почти не видно: карточку отделяет цвет. */
-:root:not([data-theme="light"]) .blitz-table {
-    --card: var(--surface-raised);
-    --card-drop: 0 18px 44px rgb(0 0 0 / 34%);
-    --card-shadow:
-        0 0 0 1px rgb(150 168 228 / 16%),
-        var(--card-drop);
 }
 
 .blitz-table > .study-actions {
@@ -302,8 +289,8 @@
     .blitz-pile-slot {
         display: block;
         width: min(100%, 220px);
-        border: 1.5px dashed var(--border-strong);
-        border-radius: 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius);
         aspect-ratio: var(--card-ratio, 3 / 2);
     }
 
@@ -313,10 +300,9 @@
 
     /* в уменьшенном виде кромка осталась бы тоньше пикселя */
     .blitz-card[data-pile] .blitz-face {
-        border-radius: calc(12px / var(--pile-scale));
+        border-radius: calc(var(--radius) / var(--pile-scale));
         box-shadow:
-            0 0 0 calc(1px / var(--pile-scale)) var(--border-strong),
-            var(--card-drop);
+            0 0 0 calc(1px / var(--pile-scale)) var(--border-strong);
         transition:
             background-color 240ms ease,
             border-radius 480ms cubic-bezier(0.5, 0, 0.6, 1),

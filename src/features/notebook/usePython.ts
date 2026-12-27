@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 
 import type {
     CellOutput,
+    CheckRequest,
     FromPython,
     LiveAnswer,
     LiveQuestion,
     ToPython,
+    WorkCheck,
 } from './messages'
 
 
@@ -18,6 +20,8 @@ export type PythonState =
 export type CellRun = {
     // ячейку могли запустить ещё раз, пока шёл прошлый запуск
     ticket: string
+    // код, который запускали: по нему видно, что ячейку изменили
+    source: string
     // номер запуска, как In [3] в Jupyter
     count: number | null
     state: 'waiting' | 'done' | 'error'
@@ -69,6 +73,7 @@ export function usePython(
         id: number
         resolve: (answer: LiveAnswer | null) => void
     } | null>(null)
+    const checkRef = useRef<((result: WorkCheck | null) => void) | null>(null)
     // Файлы ученика: новый Python получает их снова.
     const ownFilesRef = useRef(new Map<string, ArrayBuffer>())
     const [state, setState] = useState<PythonState>({ name: 'off' })
@@ -86,7 +91,14 @@ export function usePython(
         ))
     }
 
+    // null — проверять больше некому или проверка сломалась
+    function finishCheck(result: WorkCheck | null) {
+        checkRef.current?.(result)
+        checkRef.current = null
+    }
+
     function stop() {
+        finishCheck(null)
         workerRef.current?.terminate()
         workerRef.current = null
         countRef.current = 0
@@ -131,6 +143,7 @@ export function usePython(
                 case 'failed':
                     worker.terminate()
                     workerRef.current = null
+                    finishCheck(null)
                     setRuns((current) => Object.fromEntries(
                         Object.entries(current).filter(
                             ([, run]) => run.state !== 'waiting',
@@ -147,14 +160,21 @@ export function usePython(
                         outputs: addOutput(run.outputs, data.output),
                     }))
                     break
-                case 'done':
-                    countRef.current += 1
+                case 'done': {
+                    // своё число: обновления могут прийти пачкой
+                    const count = countRef.current + 1
+
+                    countRef.current = count
                     change(data.id, (run) => ({
                         ...run,
-                        count: countRef.current,
+                        count,
                         state: data.isError ? 'error' : 'done',
                     }))
                     setState({ name: 'ready' })
+                    break
+                }
+                case 'checked':
+                    finishCheck(data.result)
                     break
                 case 'suggested':
                     if (questionRef.current?.id === data.id) {
@@ -192,11 +212,22 @@ export function usePython(
     function run(id: string, code: string) {
         ticketRef.current += 1
         const ticket = `run-${ticketRef.current}`
-        const message: ToPython = { type: 'run', id: ticket, code }
+        const message: ToPython = {
+            type: 'run',
+            id: ticket,
+            cell: id,
+            code,
+        }
 
         setRuns((current) => ({
             ...current,
-            [id]: { ticket, count: null, state: 'waiting', outputs: [] },
+            [id]: {
+                ticket,
+                source: code,
+                count: null,
+                state: 'waiting',
+                outputs: [],
+            },
         }))
         getWorker().postMessage(message)
     }
@@ -211,6 +242,30 @@ export function usePython(
     }
 
     const isBusy = Object.values(runs).some((run) => run.state === 'waiting')
+
+    /*
+     * Перед проверкой досчитываем всё с первой ячейки, которую
+     * не запускали или изменили: ниже могли остаться старые числа.
+     */
+    function check(request: CheckRequest): Promise<WorkCheck | null> {
+        const cells = request.cells.filter(({ source }) => source.trim())
+        const first = cells.findIndex(({ id, source }) => (
+            runs[id]?.source !== source
+            || (runs[id].state !== 'waiting' && runs[id].count === null)
+        ))
+
+        finishCheck(null)
+
+        if (first >= 0) {
+            cells.slice(first).forEach(({ id, source }) => run(id, source))
+        }
+
+        getWorker().postMessage({ type: 'check', request } satisfies ToPython)
+
+        return new Promise((resolve) => {
+            checkRef.current = resolve
+        })
+    }
 
     // Спросить у Python о том, что уже посчитано. null — он занят.
     function ask(question: LiveQuestion): Promise<LiveAnswer | null> {
@@ -247,6 +302,7 @@ export function usePython(
         isBusy,
         run,
         stop,
+        check,
         ask,
         addFile,
     }

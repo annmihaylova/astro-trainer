@@ -99,8 +99,8 @@
 .cheat-card {
     padding: var(--space-5);
     border-radius: var(--radius-lg);
-    background: var(--material);
-    box-shadow: var(--material-rim);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
     scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 

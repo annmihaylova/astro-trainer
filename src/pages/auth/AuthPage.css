@@ -16,8 +16,8 @@
     width: min(100%, 440px);
     padding: var(--space-6);
     border-radius: var(--radius-lg);
-    background: var(--material);
-    box-shadow: var(--material-rim);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
 }
 
 /*
@@ -95,10 +95,10 @@
     align-items: center;
     justify-content: center;
     padding-block: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--primary);
+    border-radius: var(--radius);
+    background: var(--accent);
     text-align: center;
-    color: var(--on-star);
+    color: var(--on-accent);
     font-size: var(--text-base);
     font-weight: 600;
     text-decoration: none;
@@ -106,7 +106,7 @@
 }
 
 .auth-submit:hover:not(:disabled) {
-    background: var(--primary-hover);
+    background: var(--accent-hover);
 }
 
 .auth-submit:disabled {

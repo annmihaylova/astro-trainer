@@ -5,19 +5,12 @@
  */
 :root {
     --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
-    /* пружина с едва заметным перелётом */
-    --spring: linear(
-        0, 0.05, 0.165, 0.306, 0.449, 0.58, 0.692, 0.784,
-        0.856, 0.909, 0.948, 0.974, 0.992, 1.002, 1.008, 1.011,
-        1.011, 1.01, 1.009, 1.007, 1.006, 1.004, 1.003, 1.002,
-        1
-    );
 }
 
 
 /*
  * Переход между страницами. Имена даём только на время перехода:
- * элемент с именем перестаёт размывать то, что под ним.
+ * иначе элемент лежал бы отдельным слоем всегда.
  */
 :root[data-nav] .site-nav {
     view-transition-name: site-nav;
@@ -46,16 +39,16 @@
 }
 
 ::view-transition-new(root) {
-    animation: page-in 300ms var(--ease-out) 50ms both;
+    animation: page-in 160ms var(--ease-out) 40ms both;
     mix-blend-mode: normal;
 }
 
 :root[data-nav="forward"] {
-    --page-shift: 20px;
+    --page-shift: 8px;
 }
 
 :root[data-nav="back"] {
-    --page-shift: -20px;
+    --page-shift: -8px;
 }
 
 @keyframes page-out {
@@ -84,14 +77,8 @@
     animation: none;
 }
 
-::view-transition-group(site-nav) {
-    border-radius: 999px;
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-}
-
 ::view-transition-group(section-tabs) {
-    animation-duration: 320ms;
+    animation-duration: 180ms;
     animation-timing-function: var(--ease-out);
 }
 
@@ -111,40 +98,21 @@
 }
 
 
-/* Меню вырастает из своей кнопки. */
+/* Меню и окна проявляются на месте. */
 .account-menu-dropdown,
-.place-menu {
-    transform-origin: top right;
-    transition:
-        opacity 140ms ease-out,
-        scale 340ms var(--spring);
-
-    @starting-style {
-        opacity: 0;
-        scale: 0.86;
-    }
-}
-
-.place-menu {
-    transform-origin: top left;
-}
-
+.place-menu,
 .dialog {
-    transition:
-        opacity 160ms ease-out,
-        scale 340ms var(--spring);
+    transition: opacity 120ms ease-out;
 }
 
 .dialog::backdrop {
-    transition: opacity 200ms ease-out;
+    transition: opacity 160ms ease-out;
 }
 
 @starting-style {
-    .dialog[open] {
-        opacity: 0;
-        scale: 0.95;
-    }
-
+    .account-menu-dropdown,
+    .place-menu,
+    .dialog[open],
     .dialog[open]::backdrop {
         opacity: 0;
     }

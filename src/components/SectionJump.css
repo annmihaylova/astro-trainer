@@ -9,9 +9,9 @@
     border: 0;
     /* отодвигает стрелку от скругления */
     border-right: 12px solid transparent;
-    border-radius: var(--radius-pill);
-    background: var(--glass-strong);
-    box-shadow: var(--menu-shadow);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--outline);
     color: var(--text);
     font: inherit;
 }

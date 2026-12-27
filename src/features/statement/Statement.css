@@ -5,8 +5,8 @@
 .statement {
     position: relative;
     border-radius: var(--radius-lg);
-    background: var(--material);
-    box-shadow: var(--material-rim);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
 }
 
 .statement[aria-busy="true"] {
@@ -27,7 +27,7 @@
     overflow-x: auto;
     border-radius: inherit;
     /* смешивается только с тем, что внутри этого слоя */
-    background: var(--material);
+    background: var(--surface);
     isolation: isolate;
     scrollbar-width: thin;
 }

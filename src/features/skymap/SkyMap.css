@@ -136,7 +136,7 @@
     justify-content: center;
     gap: 6px;
     padding: 0;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius);
     color: var(--text);
     font-size: var(--text-sm);
 }
@@ -147,7 +147,8 @@
 }
 
 .sky-map-button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--accent) 34%, var(--glass));
+    background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+    color: var(--accent);
 }
 
 @media (max-width: 760px) {

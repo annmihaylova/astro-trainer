@@ -15,7 +15,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-top: calc(var(--bar-space) + 60px);
-    scrollbar-color: var(--thumb) transparent;
+    scrollbar-color: var(--selected) transparent;
     scrollbar-width: thin;
 }
 
@@ -38,6 +38,11 @@
     pointer-events: auto;
 }
 
+/* Переключатель стоит в узкой верхней полосе. */
+.segmented.notebook-view button {
+    min-height: 32px;
+}
+
 .notebook-tools {
     display: flex;
     min-height: 44px;
@@ -54,7 +59,7 @@
     width: 40px;
     height: 40px;
     place-items: center;
-    border-radius: 50%;
+    border-radius: var(--radius);
     color: var(--text-muted);
 }
 

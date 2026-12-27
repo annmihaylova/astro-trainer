@@ -8,9 +8,8 @@ import App from './App'
 import { AuthProvider } from './auth/AuthContext'
 import ScrollToTop from './components/ScrollToTop'
 import { prepareLanguage } from './i18n/language'
-import { installLiquidGlass } from './liquidGlass'
 import './index.css'
-import './glass.css'
+import './overlay.css'
 import './motion.css'
 
 
@@ -25,9 +24,6 @@ if (!rootElement) {
 
 
 const root = createRoot(rootElement)
-
-
-installLiquidGlass()
 
 
 void prepareLanguage().then(() => root.render(
