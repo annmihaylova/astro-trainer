@@ -3,10 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf) · data: `cluster.dat`, `iso.dat`
 #
-# We are given a catalog of objects in the field of the open cluster M67: coordinates, membership probability,
-# parallaxes and magnitudes. We need to find the center of the cluster, plot a map and a density
-# profile, estimate the distance and size from the parallaxes, and estimate the age from the $(J-H, J)$ diagram
-# and the isochrones in `iso.dat`.
+# Given a catalog of objects in the field of the open cluster M67 (coordinates, membership probability,
+# parallaxes and magnitudes), find the center of the cluster, plot a map and a density profile, estimate the
+# distance and size from the parallaxes, and the age from the $(J-H, J)$ diagram and isochrones.
 
 # %%
 import numpy as np
@@ -19,8 +18,8 @@ from astropy.coordinates import SkyCoord
 DATA = "../data/Q24S2/"
 
 # %% [markdown]
-# 1. We read the catalog. Columns are separated by `|`, missing values are marked `~`, and the second line is
-# a row of dashes. Four objects have `No Coord.` instead of coordinates; we drop them.
+# Sample A is the whole catalog, sample B is the objects with a membership probability above 90 %.
+# We drop four objects that have no coordinates.
 
 # %%
 df = pd.read_csv(DATA + "cluster.dat", sep="|", na_values="~", skiprows=[1])
@@ -36,9 +35,8 @@ print("in sample B:", B.sum())
 # %% [markdown]
 # ## 1. Center of the cluster
 #
-# The field contains many distant background objects, and they are distributed asymmetrically. So for the center
-# we take the mode, the maximum of the histogram in each coordinate: it points to the densest
-# spot. For comparison we also print the mean.
+# The background objects are spread unevenly over the field and shift the mean. So for the center we take the mode,
+# the maximum of the histogram in each coordinate.
 
 # %%
 simbad = SkyCoord("08 51 23.0 +11 48 50", unit=(u.hourangle, u.deg))
@@ -55,8 +53,7 @@ for name, m in [("A", np.ones(len(df), bool)), ("B", B)]:
           "mean α =", round(ra[m].mean(), 3), "°, δ =", round(dec[m].mean(), 3), "°")
 
 # %% [markdown]
-# The mode agrees with SIMBAD to within 1.5′ for both samples, while the mean is off by about $10'$:
-# the background objects pull it away.
+# The mode agrees with SIMBAD to within 1.5′ for both samples, while the background pulls the mean off by about $10'$.
 #
 # ## 2. Map
 
@@ -73,14 +70,15 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# The cluster is the dense patch in the center; on one side there are many "extra" background stars.
+# The dense patch in the center is the cluster, and on one side there are many background stars.
 #
 # ## 3. Density profile (sample B)
 #
-# 1. Distance from the SIMBAD center in degrees, $\rho = \sqrt{(\alpha-\alpha_0)^2 + (\delta-\delta_0)^2}$.
-# We neglect the factor $\cos\delta \approx 0.98$: it is 2 %, less than the scatter in the rings.
-# 2. We split the field into rings $0.1°$ wide (each holds tens to hundreds of objects) and divide the number of objects
-# by the ring area $\pi(\rho_2^2 - \rho_1^2)$ in units of $0.01$ sq. deg.
+# We split the field into rings $0.1°$ wide around the SIMBAD center, with tens to hundreds of objects in each.
+# We divide the number of objects in a ring by its area $\pi(\rho_2^2 - \rho_1^2)$ in units of $0.01$ sq. deg. The errors are Poisson, $\sqrt N$.
+#
+# In the distance $\rho = \sqrt{(\alpha-\alpha_0)^2 + (\delta-\delta_0)^2}$ we drop the factor
+# $\cos\delta \approx 0.98$ on the difference in $\alpha$: the 2 % error is smaller than the scatter in the rings.
 
 # %%
 r = np.sqrt((ra - ra0) ** 2 + (dec - dec0) ** 2)
@@ -98,14 +96,13 @@ plt.show()
 print("half of the B objects are within ρ =", round(np.median(r[B]), 2), "°")
 
 # %% [markdown]
-# The density falls monotonically from the center: from about a hundred objects per 0.01 sq. deg. to a fraction of one
-# at $1.5°$. The error bars are Poisson, $\sqrt N$.
+# The density falls monotonically from about a hundred objects per 0.01 sq. deg. in the center to a fraction of one at $1.5°$.
 #
 # ## 4. Distance and size
 #
-# We take the B objects closer than $15' = 0.25°$ to the center: there the parallax distribution is almost symmetric
-# (little background). The distance comes from the peak of the histogram (100 bins from 0.5 to 1.7 mas):
-# $d = 1/\pi_\text{peak}$. The size of the region of radius $0.5°$ is $D = 2 \cdot d \cdot 0.5° \cdot \pi/180$.
+# We take the B objects closer than $15' = 0.25°$ to the center, where there is little background. The parallax is the peak
+# of the histogram (100 bins from 0.5 to 1.7 mas), its uncertainty is half a bin. The distance is
+# $d = 1/\pi_\text{peak}$, the size of the region of radius $0.5°$ is $D = 2 \cdot d \cdot 0.5° \cdot \pi/180$.
 
 # %%
 p = df["plx"].values
@@ -119,13 +116,11 @@ print("π =", round(p_max, 3), "±", round((e[1] - e[0]) / 2, 3), "mas,  d =", r
 print("size within 0.5°: D =", round(D, 1), "pc")
 
 # %% [markdown]
-# The uncertainty of the peak is half the histogram bin width.
-#
 # ## 5. Scatter of the parallaxes
 #
-# We describe the width of the peak by its full width at half maximum (FWHM). The scatter is small, so
-# $\Delta\pi/\pi = \Delta d/d$: if all of the scatter came from the extent of the cluster along the line
-# of sight, its depth would be $\Delta d = d \cdot \text{FWHM}/\pi$. We convert it into an angle on the sky.
+# We describe the peak by its full width at half maximum (FWHM). If all the scatter came from the extent
+# of the cluster along the line of sight, its depth would be $\Delta d = d \cdot \text{FWHM}/\pi$, because
+# $\Delta\pi/\pi = \Delta d/d$ when the scatter is small. We convert this depth into an angle on the sky.
 
 # %%
 fwhm = (h > h.max() / 2).sum() * (e[1] - e[0])
@@ -141,19 +136,17 @@ plt.show()
 print("FWHM =", round(fwhm, 3), "mas, depth in angular measure", round(np.degrees(fwhm / p_max), 1), "°")
 
 # %% [markdown]
-# Such a "depth" would correspond to $4°$ on the sky, while the visible size of the cluster is about a degree
-# (half of the objects lie within $0.4°$). So most of the scatter comes from measurement errors
-# in the parallaxes.
+# This depth corresponds to $4°$ on the sky, while the visible size of the cluster is about a degree (half
+# of the objects lie within $0.4°$). Most of the scatter comes from measurement errors in the parallaxes.
 #
 # ## 6. Color–magnitude diagram and age
 #
-# 1. We take the B objects closer than $15'$ to the center.
-# 2. We read the isochrones. To compare them with the observations we shift their absolute magnitudes by the distance
-# modulus: $J = M_J + 5\lg(d/10\ \text{pc})$. Extinction toward M67 is small, and we neglect it.
-# 3. The cluster is old, so we look at ages above $10^9$ years. The age sets the turn-off point
-# and the luminosity of the subgiants, the metallicity sets the color of the giant branch. We pick the
-# isochrone by the giant branch and the red clump: $Z = 0.008$ fits best. We plot
-# it for three neighboring ages.
+# We take the same B objects closer than $15'$ to the center. The isochrones are shifted by the distance modulus:
+# $J = M_J + 5\lg(d/10\ \text{pc})$. Extinction toward M67 is small, and we neglect it.
+#
+# The cluster is old, so we look at ages above $10^9$ years. We choose the metallicity by the giant branch
+# and the red clump, and $Z = 0.008$ fits best. The age is set by the turn-off point and the subgiants.
+# We draw isochrones for three neighboring ages.
 
 # %%
 J = df["Mag J"].values[k]
@@ -183,8 +176,8 @@ print("turn-off point: J =", round(t["J"].iloc[j] + mu, 1), ", J - H =", round((
 print("age:", round(10 ** 9.65 / 1e9, 1), "billion years")
 
 # %% [markdown]
-# The isochrone $\lg t = 9.65$ passes through the turn-off point, the giant branch and the red clump;
-# the neighboring ages fit the turn-off point and the subgiants noticeably worse.
+# The isochrone $\lg t = 9.65$ passes through the turn-off point, the giant branch and the red clump.
+# The neighboring ages fit the turn-off point and the subgiants noticeably worse.
 #
 # ## Answer
 #
@@ -196,6 +189,6 @@ print("age:", round(10 ** 9.65 / 1e9, 1), "billion years")
 # | Parallax (peak) | $1.154 \pm 0.006$ mas |
 # | Distance | $d \approx 870$ pc |
 # | Size within $0.5°$ | $D \approx 15$ pc |
-# | Scatter of parallaxes | FWHM = 0.084 mas ≈ $4°$ of "depth" versus ~$1°$ on the sky: mostly measurement errors |
+# | Scatter of parallaxes | FWHM = 0.084 mas ≈ $4°$ of depth versus ~$1°$ on the sky: mostly measurement errors |
 # | Main-sequence turn-off | $J \approx 12.3$, $J - H \approx 0.23$ |
 # | Age | $\lg t = 9.65$, about 4.5 billion years |

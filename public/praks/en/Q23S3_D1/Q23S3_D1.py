@@ -3,10 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf) · data: `tab_galaxies.dat`
 #
-# We are given part of the Wang et al. (2016) galaxy catalog: size and mass of the HI disk, distance,
-# $M_B$, optical size $D_{25}$ and more. We need the "HI size versus HI mass" relation,
-# the correlation of $M_B$ with $\lg D_{25}$, and whether $M_B$ is related to distance.
-# The title hints that the table has to be cleaned first.
+# We have part of the Wang et al. (2016) galaxy catalog: diameter and mass of the HI disk, distance, $M_B$,
+# optical diameter $D_{25}$ and other columns. Find how the size of the HI disk depends on the HI mass,
+# the correlation of $M_B$ with $\lg D_{25}$, and check whether $M_B$ is related to distance.
 
 # %%
 import numpy as np
@@ -17,18 +16,16 @@ from scipy.optimize import curve_fit
 
 DATA = ""  # folder with the task files
 
-# %% [markdown]
-# 1. We read the data. Missing values in the file are marked with a hyphen.
-
 # %%
 cols = ["DHI", "lgM", "d", "PA", "ba", "MB", "D25"]
 raw = pd.read_csv(DATA + "tab_galaxies.dat", sep=r"\s+", comment="!", names=cols, na_values="-")
 print(len(raw), "rows, M_B from", raw["MB"].min(), "to", raw["MB"].max())
 
 # %% [markdown]
-# 2. We clean the table. Some rows are exact duplicates; we drop them. Three galaxies have
-#    $M_B \approx -127$: no galaxy is like that, these are corrupted entries, and we treat them as missing.
-#    In each item below we use only the rows where the needed columns are filled in.
+# ## Cleaning the table
+#
+# We drop exact duplicate rows. Three galaxies have $M_B \approx -127$. No galaxy is that bright,
+# so we treat these values as missing. In each item we use the rows where the needed columns are filled in.
 
 # %%
 df = raw.drop_duplicates().copy()
@@ -38,8 +35,7 @@ print("duplicates:", len(raw) - len(df), ", remaining", len(df), "galaxies")
 # %% [markdown]
 # ## a) $\lg D_{HI}$ versus $\lg \mathfrak{M}_{HI}$
 #
-# 1. We fit a straight line $\lg D_{HI} = k \lg\mathfrak{M}_{HI} + b$ by least squares,
-#    with uncertainties from the fit.
+# We fit a straight line $\lg D_{HI} = k \lg\mathfrak{M}_{HI} + b$ by least squares.
 
 # %%
 x, y = df["lgM"].values, np.log10(df["DHI"].values)
@@ -62,12 +58,12 @@ print("k =", round(k, 3), "±", round(dk, 3), ", b =", round(b, 2), "±", round(
       ", scatter", round(np.std(y - line(x, k, b)), 2), "dex")
 
 # %% [markdown]
-# The relation is very tight, and the slope is close to $1/2$: $D_{HI} \propto \mathfrak{M}_{HI}^{1/2}$,
-# so the mean HI surface density is almost the same for all galaxies.
+# The slope is close to $1/2$, $D_{HI} \propto \mathfrak{M}_{HI}^{1/2}$. The mean surface density of HI
+# is almost the same in all the galaxies.
 #
 # ## b) Correlation of $M_B$ and $\lg D_{25}$
 #
-# 1. The Pearson coefficient comes from `np.corrcoef`; we estimate its uncertainty as $\sigma_r \approx (1-r^2)/\sqrt{N-1}$.
+# Here and in c) we estimate the uncertainty of the correlation coefficient as $\sigma_r \approx (1-r^2)/\sqrt{N-1}$.
 
 # %%
 g = df.dropna(subset=["MB", "D25"])
@@ -76,13 +72,11 @@ r = np.corrcoef(g["MB"], np.log10(g["D25"]))[0, 1]
 print("N =", N, ", r =", round(r, 3), "±", round((1 - r**2) / np.sqrt(N - 1), 3))
 
 # %% [markdown]
-# A strong correlation: the brighter the galaxy, the larger it is. The minus sign is there only because
-# bright objects have smaller magnitudes.
+# The correlation is strong: the brighter the galaxy, the larger it is. The sign is negative because bright objects have smaller magnitudes.
 #
 # ## c) Distance and $M_B$
 #
-# 1. We compute the correlation and make a plot. On it we also draw lines of constant apparent
-#    magnitude $M_B = m - 5\lg d - 25$ ($d$ in Mpc).
+# On the plot we draw lines of constant apparent magnitude $M_B = m - 5\lg d - 25$ ($d$ in Mpc).
 
 # %%
 g = df.dropna(subset=["MB"])
@@ -105,23 +99,19 @@ print("N =", N, ", r =", round(r, 2), "±", round((1 - r**2) / np.sqrt(N - 1), 2
 print("most frequent distances:", g["d"].value_counts().head(2).to_dict())
 
 # %% [markdown]
-# There is a correlation, distant galaxies are brighter on average, but this is selection (Malmquist bias):
-# the catalog includes galaxies down to some apparent magnitude, so from far away we see
-# only the bright ones. The lower edge of the point cloud (in luminosity)
-# runs parallel to the lines of constant apparent magnitude.
+# There is a correlation: distant galaxies are brighter on average. This is a selection effect (Malmquist bias):
+# the catalog includes galaxies down to some apparent magnitude, so at large distances we see only
+# the bright ones. The lower edge of the cloud of points runs parallel to the lines of constant apparent magnitude.
 #
-# The second feature is the vertical "columns" at 16.5 and 18.6 Mpc: dozens of galaxies at the same
-# distance. These are cluster members (in Virgo and Ursa Major), all assigned the distance of the
-# cluster. At a single $d$ the scatter of $M_B$ within a column is huge.
+# The second feature is the vertical columns of dozens of galaxies at 16.5 and 18.6 Mpc. These are members
+# of the Virgo and Ursa Major clusters, and all of them are assigned the distance of their cluster. The scatter of $M_B$ in a column is huge.
 #
 # ## Answer
 #
-# Cleaning: 8 duplicate rows removed, three values $M_B \approx -127$ treated as missing.
+# Cleaning removed 8 duplicate rows, and three values $M_B \approx -127$ are treated as missing.
 #
 # | Item | Result |
 # |---|---|
 # | a) | $\lg(D_{HI}/\text{kpc}) = (0.506 \pm 0.004)\,\lg(\mathfrak{M}_{HI}/\mathfrak{M}_\odot) - (3.29 \pm 0.03)$, scatter 0.07 dex |
 # | b) | $r(M_B, \lg D_{25}) = -0.854 \pm 0.014$ ($N = 377$) |
-# | c) | $r(d, M_B) = -0.62 \pm 0.03$ ($N = 379$); the relation is not physical: selection by apparent magnitude (Malmquist) and clusters at 16.5 and 18.6 Mpc |
-#
-# Uncertainties in a) are from the fit, in b) and c) they are the estimate $\sigma_r \approx (1-r^2)/\sqrt{N-1}$.
+# | c) | $r(d, M_B) = -0.62 \pm 0.03$ ($N = 379$), selection effect; cluster columns at 16.5 and 18.6 Mpc |

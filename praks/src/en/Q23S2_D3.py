@@ -3,9 +3,10 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf) · data: `photo1.jpg`, `photo2.jpg`, `photo1_scaled.png`, `aero.png`
 #
-# Two photos were taken at the same moment from a height of 40 m: the first shows the setting Moon and three distant buildings
-# with "glowing" windows, the second shows the sunrise and a power plant with three chimneys. We need the height of the chimneys,
-# the phase angle of the Moon, the fraction of glowing windows and the scatter of the window orientations in azimuth.
+# Two photos were taken at the same moment from a height of 40 m. The first shows the setting Moon and three
+# buildings with "glowing" windows, the second shows the sunrise and a power plant with three chimneys.
+# Find the height of the chimneys, the phase angle of the Moon, the fraction of glowing windows
+# and the standard deviation of the window orientation in azimuth.
 
 # %%
 import numpy as np
@@ -16,13 +17,14 @@ from scipy import ndimage as ndi
 DATA = "../data/Q23S2/"
 
 # %% [markdown]
-# 1. Scale. Both frames were taken at 55 mm, and the sensor pixel density is 6086.76 per inch (from the file
-# metadata). The focal length in pixels is $f = 55/25.4 \cdot 6086.76 \approx 13\,180$ px, so
-# $1° \approx 230$ px. The horizontal angle from the frame center is $\arctan\frac{x - x_c}{f}$,
-# and small vertical angles are $(y_1 - y_2)/f$.
+# ## Scale
 #
-# 2. We compute the azimuth and distance to a point with known coordinates on a flat Earth:
-# the offsets to the north and to the east are $R_\oplus\Delta\varphi$ and $R_\oplus\cos\varphi\,\Delta\lambda$.
+# Both frames were taken at 55 mm, and the sensor has 6086.76 pixels per inch (from the file metadata).
+# The focal length is $f = 55/25.4 \cdot 6086.76 \approx 13\,180$ px, so $1° \approx 230$ px.
+# The horizontal angle from the frame center is $\arctan\frac{x - x_c}{f}$, and small vertical angles are $(y_1 - y_2)/f$.
+#
+# We find azimuths and distances on a flat Earth, with offsets $R_\oplus\Delta\varphi$ to the north
+# and $R_\oplus\cos\varphi\,\Delta\lambda$ to the east.
 
 # %%
 p1 = plt.imread(DATA + "photo1.jpg")
@@ -45,10 +47,6 @@ def azdist(lat, lon):
 
 A_tec, d_tec = azdist(55.940414, 37.565294)
 print("f =", round(f), "px;  power plant: azimuth", round(A_tec, 2), "°, distance", round(d_tec), "m")
-
-# %% [markdown]
-# 3. Measurements on the photos (pixels): the chimney axes and tops, the tree line below them, the centers of the Sun and the Moon,
-# and the centers of the three glowing facades.
 
 # %%
 chim_x = np.array([1621, 1803, 1987])   # photo2: chimney axes
@@ -75,10 +73,10 @@ plt.show()
 # %% [markdown]
 # ## a) Height of the power plant chimneys
 #
-# 4. There is no horizon in the photo, so we measure altitudes from the distant tree line. From a height of 40 m the horizon
-# is depressed by $\sqrt{2h/R_\oplus} = 0.20°$, and the edge of the forest is seen a little lower still; we take its altitude
-# as $-0.25°$. The ground at the power plant and at the camera is at the same level. Then for an angular altitude of the chimney top
-# $\alpha$
+# The horizon is not visible, so we measure altitudes from the tree line. From 40 m up the horizon
+# is lowered by $\sqrt{2h/R_\oplus} = 0.20°$, and the edge of the forest is slightly lower still. We take
+# its altitude as $-0.25°$. We assume that the ground at the plant and at the camera is at the same level.
+# For an angular altitude $\alpha$ of the chimney top, a distance $d$ to the plant and a camera height $h_0$
 #
 # $$H = h_0 + d\tan\alpha + \frac{d^2}{2R_\oplus}.$$
 
@@ -93,9 +91,9 @@ print("alpha =", round(alpha, 3), "°,  H =", round(H), "m")
 #
 # The phase angle is $180° - \psi$, where $\psi$ is the angular distance between the Sun and the Moon on the sky.
 #
-# 5. Azimuths. On photo2 the reference is the middle chimney of the power plant. On photo1 the reference is the three glowing buildings:
-# we take the midpoints of their east facades from the aerial photo (north up) and convert the pixels
-# to latitude and longitude using the image corners given in the statement.
+# We measure the azimuth of the Sun from the middle chimney and the azimuth of the Moon from the three glowing
+# buildings. On the aerial photo (north up) we take the midpoints of the east facades and convert pixels
+# to latitude and longitude using the coordinates of the image corners.
 
 # %%
 la1, lo1, la2, lo2 = 55.910917, 37.403556, 55.908073, 37.406904
@@ -111,8 +109,8 @@ print("building azimuths", np.round(A_bld, 2), "°, distance", round(np.mean(d_b
 print("azimuth of the Sun", round(A_sun, 2), "°, of the Moon", round(A_moon, 2), "°")
 
 # %% [markdown]
-# 6. We measure the altitudes of the Sun and the Moon from the tree line, as in item a). The angular distance comes from the
-# spherical law of cosines:
+# The altitudes of the Sun and the Moon are measured from the tree line, as in a).
+# The angular distance comes from the spherical law of cosines:
 #
 # $$\cos\psi = \sin h_1\sin h_2 + \cos h_1\cos h_2\cos(A_1 - A_2).$$
 
@@ -125,15 +123,12 @@ print("h_sun =", round(h_sun, 2), "°,  h_moon =", round(h_moon, 2), "°")
 print("psi =", round(psi, 2), "°,  phase angle", round(180 - psi, 1), "°")
 
 # %% [markdown]
-# The Moon is 1–2 days from full.
-#
 # ## c) Fraction of glowing windows
 #
-# 7. Total number of windows. On the enlarged crop individual windows are blurred. We take the window spacing as 3 m
-# vertically (one floor) and horizontally. At a distance of 7.7 km this is 25 px on the crop, so we divide
-# the rectangle of each facade into 25 × 25 px cells.
+# Single windows are blurred on the enlarged crop. We take the window spacing as 3 m vertically (one floor)
+# and horizontally. At 7.7 km this is 25 px on the crop, so we divide the facades into 25 × 25 px cells.
 #
-# 8. Glowing windows are bright spots: local maxima of the red channel, clearly above their surroundings.
+# Glowing windows are local maxima of the red channel, clearly brighter than their surroundings.
 
 # %%
 # facade rectangles on photo1_scaled: x0, x1, y0, y1
@@ -160,15 +155,16 @@ plt.show()
 print("windows", n_all, ", glowing", n_glow, ":  fraction", round(p, 2))
 
 # %% [markdown]
-# Two neighboring glowing windows sometimes merge into one spot, so this is a lower bound.
+# Neighboring glowing windows sometimes merge into one spot, so this is a lower bound.
 #
 # ## d) Window installation error
 #
-# 9. A window is a vertical mirror. We see the Sun in it if its normal deviates from the "ideal" one
-# (the bisector of the directions to the Sun and to us) by no more than $\rho/2$, where $\rho = 0.267°$ is
-# the angular radius of the Sun (turning a mirror by $\varepsilon$ turns the ray by $2\varepsilon$).
-# Since many windows glow, the facades are oriented almost exactly "as mirrors", and the mean error is zero.
-# Then for normally distributed errors with standard deviation $\sigma$ the fraction of glowing windows is
+# A window acts as a vertical mirror. When a mirror turns by $\varepsilon$, the ray turns by $2\varepsilon$.
+# So we see the Sun in a window if its normal is within $\rho/2$ of the bisector of the directions
+# to the Sun and to us, where $\rho = 0.267°$ is the angular radius of the Sun.
+#
+# Many windows glow, so we assume that the facades face almost exactly along this bisector and the mean error
+# is zero. For a normal distribution with standard deviation $\sigma$ the fraction of glowing windows is
 #
 # $$p = \int_{-\rho/2}^{\rho/2} \frac{1}{\sqrt{2\pi}\sigma}e^{-\varepsilon^2/2\sigma^2}\,d\varepsilon
 # \approx \frac{\rho}{\sqrt{2\pi}\,\sigma}, \qquad \sigma = \frac{\rho}{\sqrt{2\pi}\,p}.$$

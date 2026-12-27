@@ -3,10 +3,10 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf) · data: `sbdb_query_results.csv`
 #
-# We are given a catalog of about 31 thousand near-Earth asteroids: absolute magnitude $H$,
-# orbital elements and MOID, the minimum distance between the orbits of the asteroid and the Earth. We need to find
-# the asteroid with the smallest MOID, analyze the $(e, a)$ diagram, find the gaps in the distribution of semimajor
-# axes and describe the distribution in $H$.
+# We have a catalog of about 31 thousand near-Earth asteroids: absolute magnitude $H$, orbital elements and MOID,
+# the minimum distance between the orbits of the asteroid and the Earth. Find the asteroid with the smallest MOID,
+# analyze the $(e, a)$ diagram, find the gaps in the distribution of semimajor axes and describe
+# the distribution of $H$.
 
 # %%
 import numpy as np
@@ -17,38 +17,33 @@ from scipy.optimize import curve_fit
 
 DATA = ""  # folder with the task files
 
-# %% [markdown]
-# 1. We read the data.
-
 # %%
 df = pd.read_csv(DATA + "sbdb_query_results.csv")
 print(len(df), "objects")
 
 # %% [markdown]
 # ## a) The smallest MOID
-#
-# 1. We find the row with the smallest MOID and convert it from AU to kilometers.
 
 # %%
 row = df.loc[df["moid"].idxmin()]
 print(row["full_name"].strip(), ": MOID =", round(row["moid"] * 149.6e6), "km, H =", row["H"])
 
 # %% [markdown]
-# The MOID of asteroid 2014 AA is 68 km, a hundred times less than the Earth's radius: its orbit passes through the Earth.
-# And it did hit the Earth: it was discovered a day before impact, and on January 2, 2014 it burned up
-# in the atmosphere over the Atlantic. Its orbit was computed from observations made just before the impact.
+# The MOID is a hundred times less than the Earth's radius, so the orbit of 2014 AA passes through the Earth.
+# The asteroid was discovered a day before impact, and on January 2, 2014 it burned up in the atmosphere over
+# the Atlantic.
 #
 # ## b) The $(e, a)$ diagram
 #
-# 1. Almost all objects have $a < 5$ AU; we take this range and count how many are left out.
+# Almost all objects have $a < 5$ AU, so we plot this range.
 
 # %%
 print("not on the plot:", (df["a"] >= 5).sum(), "objects (a >= 5 AU)")
 
 # %% [markdown]
-# 2. The lower boundary. In bins of $e$ 0.05 wide we take almost the smallest $a$
-#    (the 0.2nd percentile: the minimum depends on a single random object) and fit the curve
-#    $a = \beta/(1+\alpha e)$. At $e > 0.4$ there are few objects near the edge, so we do not fit there.
+# For the lower boundary we take the 0.2nd percentile of $a$ in bins of $e$ 0.05 wide, because the minimum depends
+# on a single random object. We fit the curve $a = \beta/(1+\alpha e)$ at $e < 0.4$, since beyond that there are few
+# objects near the edge.
 
 # %%
 low = df[df["e"] < 0.4].groupby(df["e"] // 0.05)["a"].quantile(0.002)
@@ -62,12 +57,12 @@ alpha, beta = popt
 print("alpha =", round(alpha, 2), ", beta =", round(beta, 2), "AU")
 
 # %% [markdown]
-# $\alpha \approx 1$, so the boundary is the aphelion $Q = a(1+e) \approx 0.98$ AU, the Earth's perihelion.
-# Asteroids with smaller $Q$ stay inside the Earth's orbit all the time, are seen only close to the Sun,
+# We get $\alpha \approx 1$, so on the boundary the aphelion distance is $Q = a(1+e) \approx 0.98$ AU,
+# the same as the Earth's perihelion distance. Asteroids with smaller $Q$ always stay inside the Earth's orbit. They are seen only close to the Sun
 # and are hardly ever discovered.
 #
-# 3. The region of higher density. We check whether it is the perihelion at the Earth's orbit:
-#    we find the most frequent value of $q = a(1-e)$ from a histogram with a 0.01 AU step.
+# For the region of higher density we find the most frequent perihelion $q = a(1-e)$ from a histogram
+# with a 0.01 AU step.
 
 # %%
 q = df["a"] * (1 - df["e"])
@@ -90,13 +85,13 @@ plt.legend(loc="upper left")
 plt.show()
 
 # %% [markdown]
-# The concentration runs along $a(1-e) \approx 1$ AU: most of the discovered asteroids have their perihelion
-# near the Earth's orbit. They come close to the Earth, become bright and are easier to find (selection).
+# The dense region runs along $a(1-e) \approx 1$ AU. Asteroids with perihelion near the Earth's orbit come close
+# to the Earth and become bright, so more of them have been discovered. This is a selection effect.
 #
 # ## c) Histogram of semimajor axes
 #
-# 1. We build a histogram with a 0.01 AU step and mark the resonances. If the period of an asteroid
-#    is to the period of a planet as $p/k$, then by Kepler's third law $a = a_{\rm pl}(p/k)^{2/3}$.
+# If the periods of the asteroid and the planet are in the ratio $p/k$, then by Kepler's third law
+# $a = a_{\rm pl}(p/k)^{2/3}$. These resonances are marked on the histogram.
 
 # %%
 res_J = {"4:1": 1 / 4, "3:1": 1 / 3, "5:2": 2 / 5, "2:1": 1 / 2}   # P / P_Jupiter
@@ -118,18 +113,19 @@ print("resonances with the Earth, a =", [round(p ** (2 / 3), 2) for p in res_E.v
 print("resonances with Jupiter, a =", [round(5.203 * p ** (2 / 3), 2) for p in res_J.values()])
 
 # %% [markdown]
-# The clearest narrow gaps are at $a \approx 1.00$, $1.59$ and $2.08$ AU, and a weaker one at $1.41$ AU.
-# These are resonances **with the Earth**: 1:1, 1:2, 1:3 and 3:5 (near 2.06 there is also the 4:1 with Jupiter). Such asteroids
-# return to the Earth again and again in the same configuration: either their orbits change quickly
-# during close approaches, or they stay for a long time in a position that is awkward for observing.
-# The resonances with Jupiter (Kirkwood gaps) appear as steps: the number of objects drops sharply
+# The clearest narrow gaps are at $a \approx 1.00$, $1.59$ and $2.08$ AU, with a weaker one at $1.41$ AU.
+# These are the 1:1, 1:2, 1:3 and 3:5 resonances with the Earth. At 2.06 AU there is also the 4:1 resonance
+# with Jupiter. An asteroid in resonance with the Earth returns to it in the same configuration. Either its orbit
+# changes quickly during close approaches, or it stays for a long time in a position that is awkward to observe.
+#
+# The resonances with Jupiter (Kirkwood gaps) look like steps: the number of objects drops sharply
 # beyond 2.50 (3:1) and 2.82 (5:2) AU and is almost zero beyond 3.28 (2:1).
 #
-# ## d) Distribution in absolute magnitude
+# ## d) Distribution of absolute magnitude
 #
-# 1. We build a histogram of $H$ with a 0.2 mag step. Many $H$ values are given with a 0.1 step, so we put
-#    the bin edges halfway between the values, otherwise the histogram has a sawtooth pattern.
-# 2. We fit one and two Gaussians and compare $\chi^2$ (the uncertainty of a bin count is $\sqrt N$).
+# Many $H$ values are given in steps of 0.1, so we put the bin edges halfway between them, otherwise the histogram
+# looks like a saw. We fit one and two Gaussians and compare $\chi^2$, with an error of $\sqrt N$ for the number
+# in a bin.
 
 # %%
 H = df["H"].dropna().values
@@ -161,11 +157,10 @@ print("chi2: one Gaussian", round(np.sum(((n_H - g1(hc, *p1)) / sig) ** 2)),
 print("modes: H1 =", round(p2[1], 2), "±", round(np.sqrt(c2[1, 1]), 2), ", H2 =", round(p2[4], 2), "±", round(np.sqrt(c2[4, 4]), 2))
 
 # %% [markdown]
-# One Gaussian describes the histogram poorly; it has a flat top with two humps:
-# the distribution is bimodal. This is selection too: large asteroids ($H \approx 20.5$) are seen
-# from far away, while small ones ($H \approx 25$) are found only during close approaches to the Earth.
+# One Gaussian describes the histogram poorly, and the distribution is bimodal. This is selection too: large
+# asteroids ($H \approx 20.5$) are seen from far away, while small ones ($H \approx 25$) are found only during close approaches to the Earth.
 #
-# 3. Diameter from absolute magnitude for albedo $p = 0.1$:
+# The diameter for albedo $p = 0.1$ is
 #
 # $$D = \frac{1329\ \text{km}}{\sqrt{p}}\,10^{-H/5}.$$
 
@@ -178,10 +173,11 @@ for Hm in (p2[1], p2[4]):
 #
 # | Item | Result |
 # |---|---|
-# | a) smallest MOID | 2014 AA: 68 km, less than the Earth's radius: the asteroid hit the Earth on January 2, 2014 |
-# | b) off the plot at $a < 5$ AU | 12 objects |
-# | b) lower boundary | $a(1 + 0.97e) = 0.98$ AU, i.e. the aphelion $Q = a(1+e) \approx 0.98$ AU (the Earth's perihelion) |
-# | b) region of higher density | $a(1-e) \approx 1.0$ AU (perihelion at the Earth's orbit) |
-# | c) gaps | 1.00, 1.59, 2.08 (weaker 1.41) AU: resonances with the Earth 1:1, 1:2, 1:3, 3:5; steps at 2.50 (3:1) and 2.82 (5:2) with Jupiter |
+# | a) smallest MOID | 2014 AA, 68 km; hit the Earth on January 2, 2014 |
+# | b) off the plot ($a \ge 5$ AU) | 12 objects |
+# | b) lower boundary | $a(1 + 0.97e) = 0.98$ AU, aphelion $Q \approx 0.98$ AU |
+# | b) region of higher density | $a(1-e) \approx 1.0$ AU, perihelion near the Earth's orbit |
+# | c) gaps, resonances with the Earth | 1.00 (1:1), 1.59 (1:2), 2.08 (1:3), weaker 1.41 (3:5) AU |
+# | c) steps, resonances with Jupiter | 2.50 (3:1) and 2.82 (5:2) AU |
 # | d) distribution of $H$ | bimodal, modes $20.5$ and $25.0$ mag |
 # | d) diameters at albedo 0.1 | ≈ 330 m and ≈ 42 m |

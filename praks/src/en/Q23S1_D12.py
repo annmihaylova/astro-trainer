@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf) · data: `zT.dat`
 #
-# We are given the temperature of the cosmic microwave background $T$ with uncertainty $\sigma$ at different redshifts $z$.
-# We need to find the parameters $m$ and $\Omega_m$ of the Gelo et al. (2022) model from a heat map of the sum
-# of squared residuals $S^2$ and compare this model with the simple $T = T_0(1+z)$.
+# We have the temperature $T$ of the cosmic microwave background with errors $\sigma$ at different redshifts $z$.
+# Find the parameters $m$ and $\Omega_m$ of the Gelo et al. (2022) model from a heat map of the sum of squared
+# residuals $S^2$, and compare this model with the simple $T = T_0(1+z)$.
 
 # %%
 import numpy as np
@@ -15,9 +15,6 @@ import matplotlib.pyplot as plt
 
 DATA = "../data/Q23S1/"
 
-# %% [markdown]
-# 1. We read the data.
-
 # %%
 df = pd.read_csv(DATA + "zT.dat", sep=r"\s+", comment="!", names=["z", "T", "sigma"])
 z, T, s = df["z"].values, df["T"].values, df["sigma"].values
@@ -26,7 +23,7 @@ print(len(df), "points, z from", z.min(), "to", z.max())
 # %% [markdown]
 # ## a) Heat map of $S^2(m, \Omega_m)$
 #
-# 1. We write down the model from the statement ($w_r = 1/3$, $T_0 = 2.7255$ K) and the weighted sum of squared residuals
+# In the model $f(z)$ from the statement we set $w_r = 1/3$ and $T_0 = 2.7255$ K. The residuals are weighted by the errors:
 #
 # $$S^2 = \sum_i \frac{\left(T_i - f(z_i)\right)^2}{\sigma_i^2}.$$
 
@@ -41,8 +38,7 @@ def S2(m, Om):
     return np.sum(((T - model(z, m, Om)) / s) ** 2)
 
 # %% [markdown]
-# 2. We compute $S^2$ on a grid with step 0.01, find the smallest value and draw the map.
-#    The color is on a log scale, otherwise the valley of the minimum is not visible.
+# The grid step is 0.01. The color shows $\lg S^2$, because on a linear scale the valley of the minimum is invisible.
 
 # %%
 mg = np.round(np.arange(0.03, 0.405, 0.01), 2)
@@ -62,21 +58,19 @@ plt.show()
 print("minimum: m =", m_best, ", Omega_m =", Om_best, ", S2 =", round(grid[i, j], 3))
 
 # %% [markdown]
-# 3. The minimum lies on the edge of the grid ($m = 0.03$), and a shallow valley runs along the left edge.
-#    We look beyond the edge: at $m = 0.01$ we scan $\Omega_m$ from 0.01 to 1 with a fine step.
+# The minimum is on the edge of the grid ($m = 0.03$). To check what lies beyond it, we take $m = 0.01$
+# and scan $\Omega_m$ from 0.01 to 1.
 
 # %%
 Om_fine = np.arange(0.01, 1, 0.001)
 print("on the grid S2 =", round(grid[i, j], 4), ", at m = 0.01 S2 =", round(min(S2(0.01, Om) for Om in Om_fine), 4))
 
 # %% [markdown]
-# Beyond the edge of the grid $S^2$ is a little smaller still, so the point we found is not the global minimum.
-# But the difference is only in the fourth digit: $S^2$ is almost constant along the valley. The data fix only
-# the position of the valley (one combination of $m$ and $\Omega_m$), not the two parameters separately.
+# Beyond the edge $S^2$ is slightly smaller still, so the minimum we found is not global. The difference is less
+# than 0.001: $S^2$ hardly changes along the valley. The data fix only one combination of $m$ and $\Omega_m$,
+# not each parameter separately.
 #
 # ## b) $T(z)$ and the simple model
-#
-# 1. $T = T_0(1+z)$ has no free parameters, so $S^2$ is computed directly. We plot both models.
 
 # %%
 S2_simple = np.sum(((T - T0 * (1 + z)) / s) ** 2)
@@ -93,14 +87,14 @@ plt.show()
 print("S2 of the simple model =", round(S2_simple, 2), ", of the Gelo model =", round(grid[i, j], 2))
 
 # %% [markdown]
-# The curves almost coincide. The Gelo model lowers $S^2$ by about 1 at the cost of two extra
-# parameters, and an extra parameter by itself lowers $S^2$ by 1 on average. So the data
-# do not call for a departure from $T_0(1+z)$.
+# The curves almost coincide. The Gelo model lowers $S^2$ by about 1. It has two free parameters and the simple model has none, while each
+# extra parameter lowers $S^2$ by 1 on average anyway. So the data do not require a departure
+# from $T_0(1+z)$.
 #
 # ## Answer
 #
 # | Quantity | Value |
 # |---|---|
 # | Minimum on the grid | $m = 0.03$, $\Omega_m = 0.29$, $S^2 = 22.09$ |
-# | Is it the global minimum | no: it is on the edge of the grid, beyond the edge $S^2$ is slightly smaller; the minimum is stretched into a valley |
+# | Is the minimum global | no, $S^2$ is slightly smaller beyond the edge of the grid |
 # | $S^2$ of the simple model $T_0(1+z)$ | 23.26 |

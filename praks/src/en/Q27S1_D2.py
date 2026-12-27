@@ -3,10 +3,10 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf) · data: `proper_motions.txt`
 #
-# The barycenter of the Solar System moves around the Galactic center with an acceleration, so
-# the aberration shift of distant sources changes slowly, and quasars acquire apparent
-# proper motions toward the Galactic center. We need to estimate the effect theoretically, measure it
-# from VLBI proper motions of quasars and use it to find the direction to the Galactic center.
+# The Solar System moves around the Galactic center with an acceleration, so the aberration shift
+# of distant sources changes slowly, and quasars appear to move toward the Galactic center.
+# Estimate the effect theoretically, measure it from VLBI proper motions of quasars and find
+# the direction to the Galactic center.
 
 # %%
 import numpy as np
@@ -18,10 +18,6 @@ from astropy.constants import G, c, M_sun
 
 DATA = "../data/Q27S1/"
 
-# %% [markdown]
-# 1. We read the data. The effect is of the order of a few microarcseconds per year, so we convert
-# the proper motions and their uncertainties from mas/yr to μas/yr.
-
 # %%
 df = pd.read_csv(DATA + "proper_motions.txt", sep=r"\s+")
 for k in ["mu_a", "dmu_a", "mu_d", "dmu_d"]:
@@ -29,7 +25,7 @@ for k in ["mu_a", "dmu_a", "mu_d", "dmu_d"]:
 print(len(df), "sources, uncertainties from", round(df.dmu_a.min(), 1), "to", round(df.dmu_a.max()), "μas/yr")
 
 # %% [markdown]
-# The uncertainties differ by four orders of magnitude, so without weights the poor sources would drown the signal.
+# The errors differ by four orders of magnitude, so we will need weights.
 #
 # ## 1) Acceleration of the barycenter and the mass of the Galaxy
 #
@@ -48,8 +44,8 @@ print("M =", np.format_float_scientific(M.value, 2), "kg =", np.format_float_sci
 # ## 2) Theoretical amplitude of the drift
 #
 # The aberration shift is $\Delta\theta = \frac{v}{c}\sin\theta$, where $\theta$ is the angle between
-# the direction to the source and the velocity. With acceleration $a$ its time derivative is largest for
-# sources $90^\circ$ away from the Galactic center, and this is the drift amplitude:
+# the direction to the source and the velocity. With acceleration $a$ it changes fastest for sources
+# $90^\circ$ away from the Galactic center. This is the drift amplitude:
 #
 # $$d = \frac{a}{c}.$$
 
@@ -60,13 +56,12 @@ print("d_theory =", round(d_theory.value, 2), "μas/yr")
 # %% [markdown]
 # ## 3) Coefficients $d_1, d_2, d_3$
 #
-# 2. Each source gives two equations from the statement, linear in $(d_1, d_2, d_3)$. We write all $2N$ equations
-# as $A\mathbf d = \mathbf y$. Weighted least squares is ordinary least squares in which each row
-# (of both $A$ and $y$) is divided by its uncertainty $\sigma$. We solve it with `np.linalg.lstsq`.
+# Each source gives two equations from the statement, linear in $(d_1, d_2, d_3)$. We write all $2N$ equations
+# as $A\mathbf d = \mathbf y$ and solve them by weighted least squares: each row of $A$ and $\mathbf y$ is divided
+# by its error $\sigma$, which gives $A_w$ and $\mathbf y_w$.
 #
-# 3. The uncertainties of the coefficients come from the matrix $C = (A_w^T A_w)^{-1}$. It is correct if the uncertainties in the file
-# are correct. Quasars have their own structure and variability, so $\chi^2$ per degree
-# of freedom is greater than 1, and we multiply $C$ by $\chi^2_\nu$.
+# The errors of the coefficients come from the matrix $C = (A_w^T A_w)^{-1}$. Quasars have their own structure
+# and variability, so $\chi^2$ per degree of freedom is greater than 1, and we multiply $C$ by $\chi^2_\nu$.
 
 # %%
 al, de = np.radians(df.ra_0.values), np.radians(df.dec_0.values)
@@ -89,13 +84,12 @@ for k in range(3):
 # %% [markdown]
 # ## 4) Coordinates of the Galactic center
 #
-# 4. From the formulas of the statement
+# From the formulas of the statement
 #
 # $$d = \sqrt{d_1^2 + d_2^2 + d_3^2},\qquad \alpha_0 = \operatorname{atan2}(d_2, d_1),\qquad
 # \delta_0 = \arcsin\frac{d_3}{d}.$$
 #
-# 5. The uncertainties follow from the usual error propagation through partial derivatives
-# ($\rho = \sqrt{d_1^2 + d_2^2}$):
+# We propagate the errors through partial derivatives ($\rho = \sqrt{d_1^2 + d_2^2}$):
 #
 # $$\sigma_d = \frac{\sqrt{\sum d_k^2\sigma_k^2}}{d},\quad
 # \sigma_{\alpha_0} = \frac{\sqrt{d_2^2\sigma_1^2 + d_1^2\sigma_2^2}}{\rho^2},\quad
@@ -119,7 +113,7 @@ print("delta_0 =", round(d0, 1), "±", round(ed0, 1), "°")
 
 # %% [markdown]
 # The actual Galactic center (Sgr A*) is at $\alpha = 266.4^\circ$, $\delta = -28.9^\circ$,
-# that is, within the uncertainty we found.
+# within the error we found.
 #
 # ## 5) Comparison with theory
 
@@ -127,12 +121,11 @@ print("delta_0 =", round(d0, 1), "±", round(ed0, 1), "°")
 print("ratio d / d_theory =", round(D / d_theory.value, 2), ", difference", round((D - d_theory.value) / eD, 1), "sigma")
 
 # %% [markdown]
-# The amplitude from the VLBI data agrees with the theoretical $a/c$ within the uncertainty.
+# The amplitude from the VLBI data differs from the theoretical $a/c$ by $1.3\sigma$ and agrees with it.
 #
 # ## 6) Proper motion field
 #
-# A grid with a step of $10^\circ$; at each point the vector $(\mu_{\alpha*}, \mu_\delta)$ from the formulas
-# of the statement with the $d_1, d_2, d_3$ we found.
+# The vector $(\mu_{\alpha*}, \mu_\delta)$ comes from the formulas of the statement, the grid step is $10^\circ$.
 
 # %%
 ag, dg = np.meshgrid(np.arange(0, 360, 10), np.arange(-80, 81, 10))
@@ -166,5 +159,3 @@ plt.show()
 # | Amplitude $d$ from the data | $5.74 \pm 0.63$ μas/yr |
 # | Galactic center | $\alpha_0 = 266.8^\circ \pm 6.9^\circ$, $\delta_0 = -26.5^\circ \pm 7.1^\circ$ |
 # | Comparison with theory | $d/d_{\text{theory}} = 1.17$, difference 1.3σ |
-#
-# Uncertainties of the coefficients come from weighted least squares, scaled up by a factor of $\sqrt{\chi^2_\nu}$.

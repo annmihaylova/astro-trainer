@@ -5,12 +5,12 @@
 # `http://dev.astroedu.ru:8000/blackbox` (no files)
 #
 # A ray passes through a periscope of two mirrors, a thin prism ($n = 1.42$, $\varphi = 20°$), a thin lens
-# ($F = 150$ mm) and hits a screen at $d_3 = 130$ mm behind the lens. We can send a ray at height $y$
-# and angle $\theta$ and get the height $y'$ on the screen. We need the optical distance from the source
-# to the screen, the distance from the prism to the lens and the size of the prism.
+# ($F = 150$ mm) and hits a screen $d_3 = 130$ mm behind the lens. We set the height $y$ and the angle $\theta$
+# of the ray and get the height $y'$ on the screen. Find the optical distance from the source to the screen,
+# the distance from the prism to the lens and the size of the prism.
 #
-# **The jury's server is not responding at the moment**, so below are the method, the query function and a short test
-# of the method on a simulated black box with made-up parameters. All numbers refer to the simulation.
+# The jury's server is not responding at the moment. Below are the method, the query function and a test
+# of the method on a simulation with made-up parameters. All numbers refer to the simulation.
 
 # %%
 import urllib.request
@@ -28,24 +28,24 @@ k = 1 - d3 / F
 # ## Method
 #
 # In the paraxial approximation a gap of length $d$ gives $y \to y + d\,\theta$, the lens gives
-# $\theta \to \theta - y/F$, and the prism gives $\theta \to \theta \pm \delta$, $\delta = (n-1)\varphi$. The periscope mirrors
-# only lengthen the path: the optical distance from the source to the prism is $d_1$. Let $d_2$ be the distance from the prism
-# to the lens. Tracing the ray to the screen, we get
+# $\theta \to \theta - y/F$, and the prism gives $\theta \to \theta \pm \delta$, $\delta = (n-1)\varphi$.
+# The periscope mirrors only make the path longer. Let $d_1$ be the optical distance from the source to the prism
+# and $d_2$ the distance from the prism to the lens. Then on the screen
 #
 # $$y' = k\,y + B\,\theta + C,\qquad k = 1 - \frac{d_3}{F},\quad B = k(d_1 + d_2) + d_3,\quad C = (k d_2 + d_3)\,\delta.$$
 #
 # For a ray that misses the prism $C = 0$. The plan:
 #
-# 1. Repeat one query many times to find the noise of the answer.
-# 2. Scan $y$ at $\theta = 0$: rays through the prism are shifted by $C$. Find the prism edges
-#    by bisection; their difference is the prism size $h$.
+# 1. Repeat one query many times and find the noise of the answer.
+# 2. Scan $y$ at $\theta = 0$. Rays through the prism are shifted by $C$. Find the prism edges
+#    by bisection. Their difference is the prism size $h$.
 # 3. Scan $y$ at different $\theta$, take the rays through the prism and fit $y' - ky = B\theta + C$. Then
 #
 # $$d_2 = \frac{C/\delta - d_3}{k}, \qquad L = d_1 + d_2 + d_3 = \frac{B - d_3}{k} + d_3.$$
 #
 # ## Querying the server
 #
-# The server returns a number (mm) or `no image`, which we turn into `nan`. The function is not called in the notebook.
+# The server returns a number (mm) or `no image`, which we store as `nan`. The notebook does not call this function.
 
 # %%
 def query_server(y, theta):
@@ -60,7 +60,7 @@ def query_server(y, theta):
 # ## Simulation
 #
 # Made-up parameters: $d_1 = 450$ mm, $d_2 = 180$ mm, the prism covers heights from $-6$ to $+9$ mm
-# (size 15 mm) and deflects downward, the lens radius is 40 mm, the answer noise is 0.05 mm.
+# (size 15 mm) and deflects down, the lens radius is 40 mm, the noise of the answer is 0.05 mm.
 
 # %%
 np.random.seed(0)
@@ -77,16 +77,12 @@ def query_sim(y, theta):
 
 query = np.vectorize(query_sim)   # with a working server: np.vectorize(query_server)
 
-# %% [markdown]
-# 1. Noise of the answer.
-
 # %%
 sig = np.std(query(np.zeros(50), np.zeros(50)))
 print("answer noise:", round(sig, 3), "mm")
 
 # %% [markdown]
-# 2. Scan in $y$ at $\theta = 0$. A ray has passed through the prism if $y' - ky$ is clearly different from zero.
-#    We refine the edges by bisection to 0.001 mm.
+# A ray went through the prism if $y' - ky$ at $\theta = 0$ is clearly different from zero. We refine the edges to 0.001 mm.
 
 # %%
 def through(y):
@@ -105,8 +101,8 @@ h = edges[1] - edges[0]
 print("prism edges:", round(edges[0], 3), "and", round(edges[1], 3), "mm, h =", round(h, 3), "mm")
 
 # %% [markdown]
-# 3. A grid in $\theta$ from $-2°$ to $2°$. At each angle the rays that miss the prism lie at one level
-#    (there are more of them, so it is the median), and the rays through the prism are shifted from it by $C$.
+# We take $\theta$ from $-2°$ to $2°$. At each angle most rays miss the prism, and the median gives their level.
+# The rays through the prism are shifted from it by $C$.
 
 # %%
 TH, U = [], []
@@ -135,13 +131,12 @@ print("L =", round(L, 1), "±", round(dL, 1), "mm (true value 760)")
 print("d2 =", round(d2, 1), "±", round(dd2, 1), "mm (true value 180)")
 
 # %% [markdown]
-# $C < 0$, so the prism deflects downward, and we use $-\delta$ in $d_2$. The method recovers the built-in
-# parameters within the uncertainties. With a working server it is enough to replace `query_sim`
-# with `query_server`.
+# Since $C < 0$, the prism deflects down, and $d_2$ uses $-\delta$. The built-in parameters are recovered within the errors.
+# With a working server it is enough to replace `query_sim` with `query_server`.
 #
 # ## Answer
 #
-# There are no real numbers: the jury's server is not responding. For the simulation the method gave:
+# There are no real numbers, because the jury's server is not responding. For the simulation:
 #
 # | Quantity | Found | Built in |
 # |---|---|---|
@@ -149,4 +144,4 @@ print("d2 =", round(d2, 1), "±", round(dd2, 1), "mm (true value 180)")
 # | Distance from prism to lens $d_2$ | $179.9 \pm 0.2$ mm | 180 mm |
 # | Prism size $h$ | $15.001 \pm 0.001$ mm | 15 mm |
 #
-# The uncertainties of $L$ and $d_2$ are from the fit; for $h$ it is the bisection step.
+# The errors of $L$ and $d_2$ are from the fit, and the error of $h$ is the bisection step.

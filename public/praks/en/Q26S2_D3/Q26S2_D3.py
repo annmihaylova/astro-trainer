@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf) · data: `solar_flares_2025.tsv`
 #
-# We are given the GOES catalog of X-ray flares for 2025: start, peak and end times, class,
-# flux and active region number. We need to look at the distributions of class and duration,
-# the relation between flux and duration, the most active regions and the fraction of strong flares.
+# We have the GOES catalog of X-ray flares for 2025: start, peak and end times, class, flux
+# and active region number. Study the distributions of class and duration and the relation between flux
+# and duration, find the most active regions and the fraction of strong flares.
 
 # %%
 import numpy as np
@@ -15,9 +15,6 @@ import matplotlib.pyplot as plt
 from scipy.stats import spearmanr
 
 DATA = ""  # folder with the task files
-
-# %% [markdown]
-# 1. We read the data. The class letter (B, C, M, X) goes into a separate column.
 
 # %%
 df = pd.read_csv(DATA + "solar_flares_2025.tsv", sep="\t",
@@ -41,9 +38,8 @@ plt.ylabel("number of flares")
 plt.show()
 
 # %% [markdown]
-# Class C is the most common and X the rarest. There are fewer B flares than C, although weak flares
-# are more common in nature: in 2025, near the cycle maximum, the solar background itself was at the C level,
-# and weak flares are not visible against it.
+# Class C is the most common and X is the rarest. There are fewer B flares than C, although weak flares are more
+# common in nature: in 2025, near the cycle maximum, the solar background itself was at the C level and hid them.
 #
 # ## b) Durations
 
@@ -61,8 +57,8 @@ plt.show()
 print("median duration:", round(med), "min")
 
 # %% [markdown]
-# The distribution has a long tail toward long flares, so the median works better here than the mean.
-# The catalog gives times to the nearest minute, so the answer is $14 \pm 1$ min.
+# The distribution has a long tail, so we use the median and not the mean. The catalog gives times
+# to the nearest minute, so the answer is $14 \pm 1$ min.
 #
 # ## c) Flux and duration
 
@@ -79,13 +75,12 @@ rs, p = spearmanr(df["dur"], df["flux"])
 print("Spearman coefficient r_s =", round(rs, 2))
 
 # %% [markdown]
-# The cloud is very wide: at a given duration the flux varies by two orders of magnitude. The rank correlation
-# is positive but small, so the relation is weak: powerful flares last longer on average,
-# but the power of a particular flare cannot be predicted from its duration.
+# The relation is weak and positive: powerful flares last longer on average. But at a given duration the flux
+# varies by two orders of magnitude, so the duration does not predict the power of a particular flare.
 #
 # ## d) The most active regions
 #
-# 1. Flares without a region number are left out of the count.
+# We leave out flares without a region number.
 
 # %%
 reg = df.dropna(subset=["region"]).copy()
@@ -102,7 +97,7 @@ table
 # %% [markdown]
 # ## e) Fraction of strong flares
 #
-# 1. The fraction is $f = N_{M+X}/N$, and its uncertainty is binomial, $\sigma_f = \sqrt{f(1-f)/N}$.
+# The fraction is $f = N_{M+X}/N$, with a binomial error $\sigma_f = \sqrt{f(1-f)/N}$.
 
 # %%
 Ns = df["letter"].isin(["M", "X"]).sum()
@@ -113,10 +108,9 @@ print("strong flares", Ns, "of", N, ": fraction", round(100 * f, 1), "±", round
 print("on average", round(Ns / 365, 2), "strong flares per day")
 
 # %% [markdown]
-# About one flare in eight in the catalog is strong, and the more powerful the class, the rarer the flares
-# (M is several times rarer than C, and X rarer still). So strong flares are rare events, although the fraction
-# is overestimated: weak flares on a high background are hardly ever recorded. At the same time, near the cycle
-# maximum M flares happen almost every day, and only X flares are rare.
+# Strong flares are rare: about one in eight in the catalog, M several times rarer than C, X rarer still.
+# The true fraction is even lower, because weak flares are hardly ever recorded on a high background.
+# But near the cycle maximum M flares happen almost every day, and in this sense only X flares are rare.
 #
 # ## Answer
 #
@@ -126,4 +120,4 @@ print("on average", round(Ns / 365, 2), "strong flares per day")
 # | b) Median duration | $14 \pm 1$ min |
 # | c) Flux and duration | weak positive relation, $r_s = 0.24$ |
 # | d) Five most active regions (total / M / X) | 4274: 55 / 6 / 4; 4246: 39 / 14 / 0; 4294: 39 / 9 / 0; 4168: 32 / 8 / 0; 4100: 26 / 6 / 0 |
-# | e) Fraction of M and X | $11.7 \pm 0.6\,\%$ (336 of 2865), about 0.9 per day |
+# | e) Fraction of M and X | $11.7 \pm 0.6\,\%$ (336 of 2865): rare in the catalog, yet about 0.9 per day |

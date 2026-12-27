@@ -3,9 +3,8 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf) · data: `trails.jpg`, `atlas.pdf`
 #
-# A long-exposure photo of the night sky: the stars have left arc-shaped trails. The exposure started
-# on February 5 at 20:20 UT, and the frame edges are horizontal. We need to find the coordinates of the site
-# and the exposure time.
+# We have a long-exposure photo of the night sky with arc-shaped star trails. The exposure started on February 5
+# at 20:20 UT, and the frame edges are horizontal. Find the coordinates of the site and the exposure time.
 
 # %%
 import numpy as np
@@ -18,15 +17,18 @@ from astropy.time import Time
 DATA = "../data/Q23S2/"
 
 # %% [markdown]
-# 1. We identify the stars. The brightest trail is Procyon, next to it is Gomeisa, below are the head of Hydra
-# and Alphard, at the top are β and δ Cnc, and at the left edge is the end of the Regulus trail. So north is up, east is
-# to the left, and the stars move from left to right: the start of a trail is its left end.
+# ## Stars in the photo
 #
-# Halfway up the frame the trails are straight and horizontal. A trail is straight only on the
-# celestial equator (a great circle), and it is horizontal if the camera points exactly south,
-# at the meridian. Then "up" in the frame is both toward the zenith and toward the celestial pole.
+# The brightest trail is Procyon, with Gomeisa next to it. Below are the head of Hydra and Alphard, at the top
+# are β and δ Cnc, and at the left edge is the end of the Regulus trail. North is up, east is to the left,
+# and the stars move from left to right.
 #
-# 2. We measure the pixel coordinates of the start and end of each star's trail. `nan` means the end is outside the frame.
+# Halfway up the frame the trails are straight and horizontal. A trail is straight only on the celestial equator
+# (a great circle), and it is horizontal if the camera points exactly south. Then the frame center is on
+# the meridian, and both the zenith and the celestial pole are straight up from it.
+#
+# The arrays hold the pixel coordinates of the start (left end) and the end of each trail, and `nan` marks
+# an end outside the frame.
 
 # %%
 img = plt.imread(DATA + "trails.jpg")
@@ -47,9 +49,8 @@ y1 = np.array([1104, 829, 2261, 501, 797, 51, 1070, 1032, 1089, 1363, 2365, nan]
 print("frame", nx, "x", ny, "px")
 
 # %% [markdown]
-# 3. Star coordinates for the date. The year is not given in the statement; we take 2022 (the year the photo was taken, from the
-# file metadata). We precess the star coordinates from J2000 to the equinox of date: over 22 years precession shifts
-# them by ~0.3°.
+# The year is not given in the statement, so we take 2022 from the file metadata. We convert the star coordinates
+# from J2000 to the equinox of date: over 22 years precession shifts them by ~0.3°.
 
 # %%
 t0 = Time("2022-02-05 20:20:00")
@@ -57,16 +58,18 @@ stars = SkyCoord(ra_j2000, dec_j2000, frame="fk5").transform_to(FK5(equinox=t0))
 ra, dec = stars.ra.rad, stars.dec.rad
 
 # %% [markdown]
-# 4. A model of the photo. The camera gives a central (gnomonic) projection of the sky. Let the frame center point at
-# $(\alpha_0, \delta_0)$, and let $f$ be the focal length in pixels. A star at $(\alpha, \delta)$
-# lands at $x = c_x - f\xi$, $y = c_y - f\eta$, where
+# ## Model of the photo
+#
+# The camera gives a central (gnomonic) projection of the sky. Let the frame center $(c_x, c_y)$ show the sky point
+# $(\alpha_0, \delta_0)$, and let $f$ be the focal length in pixels. A star at $(\alpha, \delta)$ lands at
+# $x = c_x - f\xi$, $y = c_y - f\eta$, where
 #
 # $$\xi = \frac{\cos\delta\sin(\alpha - \alpha_0)}{D},\quad
 # \eta = \frac{\sin\delta\cos\delta_0 - \cos\delta\sin\delta_0\cos(\alpha - \alpha_0)}{D},\quad
 # D = \sin\delta\sin\delta_0 + \cos\delta\cos\delta_0\cos(\alpha - \alpha_0).$$
 #
-# The frame center is on the meridian, so at the start of the exposure $\alpha_0$ equals the local sidereal time $s_0$.
-# By the end of the exposure the sky has rotated, and $\alpha_0$ has grown by $\Delta$. We fit $s_0$,
+# The frame center is on the meridian, so at the start of the exposure $\alpha_0$ equals the local sidereal
+# time $s_0$. By the end $\alpha_0$ has grown by $\Delta$, the angle the sky has turned. We fit $s_0$,
 # $\delta_0$, $f$ and $\Delta$ to all the trail ends.
 
 # %%
@@ -92,7 +95,7 @@ rms = np.sqrt(np.mean((model(None, *popt) - measured) ** 2))
 print("f =", round(f), "px,  delta0 =", round(np.degrees(d0), 1), "°,  rms of points", round(rms, 1), "px")
 
 # %% [markdown]
-# 5. We check that the model trails fall on the photo.
+# The model trails are in red, and the crosses are the measured ends.
 
 # %%
 plt.figure(figsize=(10, 6.7))
@@ -110,8 +113,10 @@ plt.ylabel("y, px")
 plt.show()
 
 # %% [markdown]
-# 6. Longitude and exposure. The longitude is the difference between the local and Greenwich sidereal times
-# at the start of the exposure. The exposure is the time the sky takes to rotate by $\Delta$ (15.041° per hour).
+# ## Longitude and exposure
+#
+# The longitude is the difference between the local and Greenwich sidereal times at the start of the exposure.
+# The exposure time follows from $\Delta$, since the sky turns by 15.041° per hour.
 
 # %%
 gmst = t0.sidereal_time("mean", "greenwich").deg
@@ -121,10 +126,12 @@ print("s0 =", round(np.degrees(s0) / 15, 3), "h,  longitude", round(lon, 1), "°
 print("exposure", round(dt, 1), "min")
 
 # %% [markdown]
-# The latitude cannot be found from this photo. There is no horizon in the frame, and at another latitude the photo
-# would look exactly the same, only the camera would have to be tilted at a different angle: the frame center at
-# declination $\delta_0 \approx 3°$ is at altitude $90° - \varphi + \delta_0$. All we can say is that the site
-# is in the northern hemisphere: the camera points south, and the stars move from left to right.
+# ## Latitude
+#
+# The latitude cannot be found from this photo. There is no horizon in the frame, and at another latitude the same
+# photo would come out with a different camera tilt: the frame center at declination $\delta_0 \approx 3°$ is at
+# altitude $90° - \varphi + \delta_0$. We only know that the site is in the northern hemisphere, because the camera
+# points south and the stars move from left to right.
 #
 # ## Answer
 #
@@ -135,4 +142,4 @@ print("exposure", round(dt, 1), "min")
 # | Sidereal time at the start | $s_0 = 8^h08^m$ |
 # | Exposure | $45.2$ min |
 #
-# The longitude uncertainty is an estimate; it comes mainly from the unknown year (~0.25°) and the lens distortion.
+# The longitude error is an estimate, mostly from the unknown year (~0.25°) and lens distortion.

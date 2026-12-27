@@ -3,9 +3,8 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf) · data: `radiostar.dat`, `ephem_all.dat`
 #
-# The Be star 1550-238 made it into the ICRF3 catalog of radio sources. We are given corrections
-# to its coordinates from 14 VLBI sessions and the barycentric coordinates of the Earth from ephemerides. We need to find the parallax,
-# the proper motion and the distance to the star.
+# For the Be star 1550-238 we have coordinate corrections from 14 VLBI sessions and the barycentric
+# coordinates of the Earth. Find the parallax, the proper motion and the distance to the star.
 
 # %%
 import numpy as np
@@ -20,8 +19,7 @@ DATA = "../data/Q26S2/"
 # %% [markdown]
 # ## a) Coordinate corrections
 #
-# 1. We read the data. $\Delta\alpha$ is given in seconds of time, $\Delta\delta$ in arcseconds.
-# We convert both to milliarcseconds (mas):
+# We convert $\Delta\alpha$ from seconds of time and $\Delta\delta$ from arcseconds to milliarcseconds (mas):
 #
 # $$\Delta\alpha\cos\delta = \Delta\alpha\,[\text{s}]\cdot 15\cdot 1000\cdot\cos\delta,
 # \qquad \Delta\delta = 1000\,\Delta\delta\,[''].$$
@@ -41,9 +39,6 @@ dd = star["delta_dec"].values * 1e3
 sd = star["delta_dec_err"].values * 1e3
 star.head()
 
-# %% [markdown]
-# 2. We plot the data.
-
 # %%
 fig, ax = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
 ax[0].errorbar(t, da, sa, fmt="o", capsize=2)
@@ -54,12 +49,9 @@ ax[1].set_xlabel("$t$, yr")
 plt.show()
 
 # %% [markdown]
-# Both corrections decrease almost linearly with time: this is the proper motion.
-# Annual oscillations from the parallax are not visible by eye.
+# The linear trend is the proper motion. The annual wobble from the parallax is too small to see by eye.
 #
 # ## b), c) Coordinates of the Earth
-#
-# 1. We find the coordinates of the Earth at the observation times by linear interpolation in MJD with `np.interp`.
 
 # %%
 mjd = star["mjd"].values
@@ -67,9 +59,6 @@ X = np.interp(mjd, eph["t"], eph["x"])
 Y = np.interp(mjd, eph["t"], eph["y"])
 Z = np.interp(mjd, eph["t"], eph["z"])
 pd.DataFrame({"t": t, "X, AU": X, "Y, AU": Y, "Z, AU": Z}).round(4)
-
-# %% [markdown]
-# 2. We plot $X(t)$, $Y(t)$, $Z(t)$ and mark the interpolated points on them.
 
 # %%
 te = Time(eph["t"].values, format="mjd").decimalyear
@@ -86,18 +75,16 @@ plt.show()
 # %% [markdown]
 # ## d) Parallax and proper motion
 #
-# 1. The epoch $t_0$ is not known, so we take $t_0 = 2021.0$ and add a free offset
-# $c_\alpha$, $c_\delta$ to each formula (this is the same model):
+# The epoch $t_0$ is not given. We take $t_0 = 2021.0$ and add free offsets $c_\alpha$, $c_\delta$:
 #
 # $$\Delta\alpha\cos\delta = \varpi\,P_\alpha + \mu_{\alpha}\cos\delta\,(t - t_0) + c_\alpha,
 # \qquad P_\alpha = X\sin\alpha - Y\cos\alpha,$$
 # $$\Delta\delta = \varpi\,P_\delta + \mu_\delta\,(t - t_0) + c_\delta,
 # \qquad P_\delta = X\sin\delta\cos\alpha + Y\sin\delta\sin\alpha - Z\cos\delta.$$
 #
-# 2. The parallax is shared, so we fit both coordinates together by joining them into one array of 28 points.
-# The uncertainties of the points differ by tens of times, so we use weighted least squares. The correlation `corr`
-# between $\Delta\alpha\cos\delta$ and $\Delta\delta$ of the same session is passed to `curve_fit`
-# through the covariance matrix.
+# Both coordinates share the same parallax, so we fit them together. The errors of the points differ
+# by tens of times, and $\Delta\alpha$ and $\Delta\delta$ of one session are correlated. The covariance
+# matrix takes care of both.
 
 # %%
 t0 = 2021.0
@@ -124,10 +111,10 @@ print("mu_a cos(delta) =", round(mua, 1), "±", round(emua, 1), "mas/yr")
 print("mu_d =", round(mud, 1), "±", round(emud, 1), "mas/yr")
 
 # %% [markdown]
-# The uncertainties come from `pcov`; by default `curve_fit` scales them to the actual scatter of the points
-# (which is larger than the stated errors).
+# The points scatter more than their stated errors, so the parameter errors are scaled to that scatter:
+# `curve_fit` does this by default.
 #
-# 3. The distance is $d = 1000/\varpi$ pc ($\varpi$ in mas), with the same relative uncertainty as the parallax.
+# The distance is $d = 1000/\varpi$ pc with $\varpi$ in mas. Its relative error is the same as for the parallax.
 
 # %%
 d = 1000 / plx
@@ -135,8 +122,7 @@ ed = d * eplx / plx
 print("d =", round(d), "±", round(ed), "pc")
 
 # %% [markdown]
-# The parallax is 10 times larger than its uncertainty, so it is significant and the source lies in our Galaxy,
-# about 100 pc from us.
+# The parallax is 10 times its error. The source is in our Galaxy, about 100 pc away.
 #
 # ## Answer
 #

@@ -3,10 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf) · data: `ngc3201_1.fits` … `ngc3201_5.fits`
 #
-# Five images of the globular cluster NGC 3201 with an RR Lyrae variable at the center
-# of the given cutout. The calibration star ($m_0 = 14.81$) lies 80 pixels below it.
-# We need to measure the brightness of the variable, find the distance to the cluster for $M = 0.58$, $A = 0.25^m$,
-# and say what happens without background subtraction.
+# Five images of the globular cluster NGC 3201 have an RR Lyrae variable at the center of the given cutout
+# and a calibration star ($m_0 = 14.81$) 80 pixels below it. Measure the brightness of the variable, find the distance
+# to the cluster for $M = 0.58$, $A = 0.25^m$, and say what happens without background subtraction.
 
 # %%
 import numpy as np
@@ -19,9 +18,8 @@ from astropy.stats import sigma_clipped_stats
 DATA = ""  # folder with the task files
 
 # %% [markdown]
-# 1. We read the frames. The fifth frame is rotated by $180°$ relative to the others (this is visible
-# in the picture), and its cutout is given in the coordinates of the rotated frame, so we rotate
-# it right away. The cutouts from the statement: $x_1, x_2, y_1, y_2$.
+# The fifth frame is rotated by $180°$ relative to the others, and its cutout is given in the coordinates
+# of the frame turned back. So we rotate it first.
 
 # %%
 img = {i: fits.getdata(DATA + f"ngc3201_{i}.fits").astype(float) for i in range(1, 6)}
@@ -32,9 +30,6 @@ box = {1: (860, 1060, 668, 868), 2: (869, 1069, 673, 873), 3: (205, 435, 190, 42
 
 # %% [markdown]
 # ## 1. Images and cutouts
-#
-# We display brightness from the 5th to the 99.5th percentile. The array is indexed first by $y$,
-# then by $x$: the cutout is `img[y1:y2, x1:x2]`.
 
 # %%
 fig, axs = plt.subplots(2, 5, figsize=(18, 7), dpi=60)
@@ -53,19 +48,17 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# The target star is at the center of the cutout, the calibration star 80 pixels below. The brightness of the target
-# star changes noticeably from frame to frame: it is the variable.
+# The star at the center of the cutout changes its brightness noticeably from frame to frame.
 #
 # ## 2. Apparent magnitude
 #
-# We measure the brightness of the stars with simple tools:
+# The background of a cutout is the median, the noise $\sigma$ is the standard deviation. Bright star pixels are clipped.
 #
-# 1. The background and noise of the cutout are the median and standard deviation with the bright
-#    star pixels clipped (`sigma_clipped_stats`). We subtract the background.
-# 2. A star is a connected region of pixels brighter than $1.5\sigma$ (after light $3\times3$ smoothing)
-#    that contains the brightest pixel near the expected position. The target star is within a square
-#    of $\pm5$ pixels around the center of the cutout, the calibration star $81 \pm 15$ pixels below.
-# 3. The flux is the sum of counts over the region, and $m = m_0 - 2.5\lg(F/F_0)$.
+# A star is a connected region of pixels brighter than the background by $1.5\sigma$ (after $3\times3$ smoothing) that contains the
+# brightest pixel near the expected position. We look for the target within $\pm5$ pixels of the center of the cutout,
+# and for the calibration star $81 \pm 15$ pixels below.
+#
+# The flux $F$ is the sum of counts over the region minus the background, and $m = m_0 - 2.5\lg(F/F_0)$, where $F_0$ is the flux of the calibration star.
 
 # %%
 m0 = 14.81
@@ -94,9 +87,8 @@ print("m per frame:", np.round(m, 2))
 print("mean magnitude m =", round(m.mean(), 2))
 
 # %% [markdown]
-# The range is about 1.4 mag, a typical amplitude for an RR Lyrae star. The five frames were taken
-# at random phases, and a light curve cannot be built from them, so we take
-# the simple mean.
+# The range is about 1.4 mag, typical for an RR Lyrae star. The frames were taken at random phases
+# and do not give a light curve, so we take the simple mean.
 #
 # ## 3. Distance to NGC 3201
 #
@@ -108,23 +100,21 @@ d = 10 ** (0.2 * (m.mean() - M - A) + 1)
 print("d =", round(d / 1000, 1), "kpc")
 
 # %% [markdown]
-# The mean magnitude over five random phases is known to a few tenths of a
-# magnitude, so the distance is good to about 10 %.
+# The mean magnitude over five random phases is known to a few tenths of a magnitude,
+# and the distance to about 10 %.
 #
 # ## 4. Without background subtraction
 #
-# Without subtraction, the background under each star's region adds to its flux, and for a faint star
-# the addition is relatively larger. The magnitude difference between the target and calibration stars shrinks; the target
-# is on average fainter than the calibration star, so it will look brighter, and the cluster closer. We check this
-# on the same regions.
+# The background under each star's region adds to its flux, and for a faint star the addition is relatively larger.
+# The target is on average fainter than the calibration star, so it will look brighter, and the cluster closer.
+# We check this on the same regions.
 
 # %%
 d_raw = 10 ** (0.2 * (np.mean(m_raw) - M - A) + 1)
 print("without background: m =", round(np.mean(m_raw), 2), ", d =", round(d_raw / 1000, 1), "kpc")
 
 # %% [markdown]
-# The star became brighter and the distance decreased, and the larger the region, the stronger the effect: more
-# background falls into it.
+# The larger the region, the more background it contains and the stronger the effect.
 #
 # ## Answer
 #

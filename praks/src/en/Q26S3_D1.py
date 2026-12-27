@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf) · data: `XYZ.txt`
 #
-# We are given heliocentric Cartesian coordinates of Cepheids. Cepheids are young and trace the disk well,
-# so they show how the Galactic disk is warped. We need to make maps of the number of objects
-# and of the median $Z$ in cells, and to find the slope of $Z(Y)$ in strips.
+# We have heliocentric Cartesian coordinates of Cepheids. Cepheids are young and lie in the Galactic disk,
+# so they show how it is warped. Map the number of objects and the median $Z$ in cells,
+# and find the slope of $Z(Y)$ in strips.
 
 # %%
 import numpy as np
@@ -18,8 +18,6 @@ DATA = "../data/Q26S3/"
 
 # %% [markdown]
 # ## a) Selection
-#
-# 1. We read the data (three columns, kpc) and keep the objects inside the given limits.
 
 # %%
 X, Y, Z = np.loadtxt(DATA + "XYZ.txt", unpack=True)
@@ -30,7 +28,7 @@ print("total", len(ok), "Cepheids, kept", ok.sum())
 # %% [markdown]
 # ## b) Map in the $(X, Y)$ plane
 #
-# We limit the color scale to $\pm1$ kpc, otherwise a few points with large $|Z|$ would "eat up" the whole palette.
+# We limit the color scale to $\pm1$ kpc, otherwise a few points with large $|Z|$ would stretch it.
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 8))
@@ -44,8 +42,8 @@ fig.colorbar(sc, ax=ax, shrink=0.7, label="$Z$, kpc")
 plt.show()
 
 # %% [markdown]
-# Near the Sun the Cepheids lie in the plane ($Z\approx0$). Toward the anticenter ($X<0$), at $Y>0$
-# the points are mostly red ($Z>0$), and at $Y<0$ they are blue ($Z<0$). This is the warp of the disk.
+# Near the Sun the Cepheids lie in the plane ($Z\approx0$). Toward the anticenter ($X<0$) $Z$ is mostly
+# positive at $Y>0$ and negative at $Y<0$. This is the warp of the disk.
 #
 # ## c) Number of objects in $2\times2$ kpc cells
 
@@ -63,8 +61,7 @@ fig.colorbar(im, ax=ax, shrink=0.7, label="Cepheids per cell")
 plt.show()
 
 # %% [markdown]
-# Most Cepheids are in the cells near the Sun: the catalog is incomplete, and distant stars are lost.
-# Empty cells are shown in white.
+# Most Cepheids are near the Sun: the catalog is incomplete, and distant stars are lost.
 #
 # ## d) Median $Z$ in cells
 #
@@ -83,15 +80,13 @@ fig.colorbar(im, ax=ax, shrink=0.7, label="median $Z$, kpc")
 plt.show()
 
 # %% [markdown]
-# At $X<-4$ kpc the median $Z$ grows from negative values at $Y<0$ to positive ones at $Y>0$.
-# Near the Sun and closer to the center $Z\approx 0$.
+# At $Y<-5$ kpc the median $Z$ is negative almost everywhere, at $Y>5$ kpc it is mostly positive.
+# Near the Sun $Z\approx 0$.
 #
 # ## e) Slope of $Z(Y)$ in strips
 #
-# 1. The strips run along $Y$ and are 2 kpc wide in $X$ (the same limits as the cells): this is how
-# we read the words "neglect the difference in $X$ within a strip".
-# 2. In each strip with at least 20 objects we fit a straight line $Z = Z_0 + bY$. The typical $X$ is
-# the mean $X$ of the strip, the uncertainties of the coefficients come from `pcov`.
+# The strips are 2 kpc wide in $X$, with the same limits as the cells. If a strip has at least 20 objects, we fit
+# a line $Z = Z_0 + bY$. The typical $X$ is the mean over the strip.
 
 # %%
 def line(y, Z0, b):
@@ -124,9 +119,9 @@ plt.show()
 
 # %% [markdown]
 # The slope $b$ is positive and grows toward the anticenter: from $\approx0.015$ at $X = 3$–7 kpc to
-# $\approx0.05$ at $X\approx-3\ldots-5$ kpc. Over 10 kpc in $Y$ the disk there rises
-# by half a kiloparsec: toward $Y>0$ it bends up, toward $Y<0$ down. The outermost strip has few points,
-# and its uncertainty is large. $Z_0$ becomes negative at $X<-4$ kpc.
+# $\approx0.05$ at $X\approx-3\ldots-5$ kpc. There the disk rises by half a kiloparsec over 10 kpc in $Y$:
+# it bends up at $Y>0$ and down at $Y<0$. $Z_0$ becomes negative toward the anticenter. The strip $[-10, -8)$
+# has few points, and its error is large.
 #
 # ## f) $Z(Y)$ in strips
 #
@@ -152,7 +147,7 @@ plt.show()
 # %% [markdown]
 # ## Answer
 #
-# After the selection **1698** Cepheids remain.
+# After the selection 1698 Cepheids remain.
 #
 # | Strip $X$, kpc | $N$ | $\langle X\rangle$, kpc | $Z_0$, kpc | $b$ |
 # |---|---|---|---|---|
@@ -167,4 +162,4 @@ plt.show()
 # | [6, 8) | 69 | 6.90 | $-0.09 \pm 0.14$ | $0.016 \pm 0.017$ |
 # | [8, 10) | 38 | 8.94 | $0.17 \pm 0.31$ | $0.004 \pm 0.043$ |
 #
-# Uncertainties from the fit. The strip $[-12, -10)$ is skipped: it has fewer than 20 objects.
+# The strip $[-12, -10)$ is skipped: it has fewer than 20 objects.

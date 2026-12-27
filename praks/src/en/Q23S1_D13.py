@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf) · data: `LVG.xlsx`
 #
-# We are given a table of galaxy groups around the Local Group: galactic coordinates $l, b$, distance
-# modulus $\mu$, extinction $A$ and heliocentric radial velocity. We need the radius and volume
-# of the region covered by these groups, and the Hubble constant with its uncertainty.
+# For galaxy groups around the Local Group we have galactic coordinates $l, b$, distance modulus $\mu$,
+# extinction $A$ and heliocentric radial velocity. Find the radius and volume of the region these groups
+# cover, and the Hubble constant with its error.
 
 # %%
 import numpy as np
@@ -18,9 +18,6 @@ import astropy.units as u
 
 DATA = "../data/Q23S1/"
 
-# %% [markdown]
-# 1. We read the data (the table has extra columns on the right, we take the first eight).
-
 # %%
 df = pd.read_excel(DATA + "LVG.xlsx").iloc[:, :8]
 df.columns = ["name", "group", "const", "l", "b", "mu", "A", "Vh"]
@@ -28,7 +25,9 @@ print(len(df), "groups")
 df.head()
 
 # %% [markdown]
-# 2. Distances. The modulus $\mu$ includes extinction, the true modulus is $\mu - A$:
+# ## Distances
+#
+# The modulus $\mu$ includes extinction, so the true modulus is $\mu - A$:
 #
 # $$D = 10^{\,0.2(\mu - A) + 1}\ \text{pc}.$$
 
@@ -38,9 +37,9 @@ D = 10 ** (0.2 * (df["mu"] - df["A"]) + 1) / 1e6   # Mpc
 # %% [markdown]
 # ## a) Radius and volume of the region
 #
-# 1. The radius of the region is the distance to the farthest group, and the volume is that of a sphere. The moduli are given
-#    with a step of 0.1 mag; half a step gives a distance uncertainty of $0.2\ln 10 \cdot 0.05 \approx 2.3\,\%$,
-#    and the relative uncertainty of the volume is three times larger.
+# The radius is the distance to the farthest group, and the volume is that of a sphere. The moduli are given
+# in steps of 0.1 mag. Half a step gives a distance error of $0.2\ln 10 \cdot 0.05 \approx 2.3\,\%$,
+# and the relative error of the volume is three times larger.
 
 # %%
 R = D.max()
@@ -53,9 +52,8 @@ print("V =", round(V / 1e4, 1), "±", round(3 * V * dR / R / 1e4, 1), "· 10^4 M
 # %% [markdown]
 # ## b) The Hubble constant
 #
-# 1. We convert the velocities to the Local Group frame. The Sun moves toward the apex $(93°, -4°)$
-#    at 316 km/s. If $\theta$ is the angle between a group and the apex, the Sun approaches
-#    the group at $316\cos\theta$, so
+# We convert the velocities to the Local Group frame. The Sun moves toward the apex $(93°, -4°)$ at 316 km/s,
+# so it approaches a group at $316\cos\theta$, where $\theta$ is the angle between the group and the apex:
 #
 # $$V_{LG} = V_{r\odot} + 316\cos\theta\ \text{km/s}.$$
 
@@ -65,9 +63,10 @@ apex = SkyCoord(l=93 * u.deg, b=-4 * u.deg, frame="galactic")
 V = df["Vh"] + 316 * np.cos(gal.separation(apex).rad)
 
 # %% [markdown]
-# 2. The Hubble law works when peculiar velocities are small compared with $HD$. So we drop
-#    the groups closer than 5 Mpc (there $HD \lesssim 400$ km/s, about the same as peculiar velocities) and the groups in the core
-#    of the Virgo cluster, within 10° of M87 ($l = 283.8°$, $b = 74.5°$): their velocities are motion inside the cluster.
+# The Hubble law works when peculiar velocities are small compared with $HD$. So we drop the groups closer than
+# 5 Mpc, where $HD \lesssim 400$ km/s, about the same as peculiar velocities. We also drop the groups in the core
+# of the Virgo cluster, within 10° of M87 ($l = 283.8°$, $b = 74.5°$): their velocities come from motion
+# inside the cluster.
 
 # %%
 virgo = SkyCoord(l=283.8 * u.deg, b=74.5 * u.deg, frame="galactic")
@@ -76,9 +75,6 @@ core = gal.separation(virgo).deg < 10
 use = ~near & ~core
 print("closer than 5 Mpc:", ", ".join(df.loc[near, "group"]))
 print("Virgo core:", ", ".join(df.loc[core, "group"]))
-
-# %% [markdown]
-# 3. We fit a straight line $V = HD$ through the origin, with the uncertainty of $H$ from the fit.
 
 # %%
 def hubble(D, H):
@@ -100,16 +96,15 @@ print("H =", round(H), "±", round(dH), "km/s/Mpc from", use.sum(), "groups")
 print("used:", ", ".join(df.loc[use, "group"]))
 
 # %% [markdown]
-# The scatter of the points around the line is large (several hundred km/s): these are the peculiar velocities of the groups
-# and the distance errors. The value of $H$ from these data is noticeably larger than the modern
-# $H_0 \approx 70$ km/s/Mpc.
+# The points scatter around the line by several hundred km/s because of peculiar velocities and distance errors.
+# Our $H$ is noticeably larger than the modern $H_0 \approx 70$ km/s/Mpc.
 #
 # ## Answer
 #
 # | Quantity | Value |
 # |---|---|
-# | Radius of the region $R$ | $17.4 \pm 0.4$ Mpc (the farthest group is NGC 3245) |
+# | Radius of the region $R$ | $17.4 \pm 0.4$ Mpc (to the group NGC 3245) |
 # | Volume $V = \frac43\pi R^3$ | $(2.2 \pm 0.2)\cdot 10^4$ Mpc³ |
-# | Hubble constant | $H = 102 \pm 5$ km/s/Mpc (43 groups, uncertainty from the fit) |
+# | Hubble constant | $H = 102 \pm 5$ km/s/Mpc (43 groups) |
 #
-# All groups are used except the five nearest and the five groups in the Virgo core; the list is printed above.
+# For $H$ we used all groups except the five nearest and the five in the Virgo core. The list is in the solution.

@@ -24,13 +24,26 @@ from pypdf import PdfReader, PdfWriter
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "pdf"
 
-# fonts with Cyrillic, set right after the template loads fontspec and unicode-math
-FONTS = r"""
+# Fonts with Cyrillic, set right after the template loads fontspec and unicode-math.
+# Windows has them installed; on a Mac they come inside Microsoft Word.
+FONTS_WINDOWS = r"""
         \setmainfont{Cambria}
         \setsansfont{Calibri}
         \setmonofont{Consolas}[Scale=0.9]
         \setmathfont{Cambria Math}
 """
+WORD_FONTS = Path("/Applications/Microsoft Word.app/Contents/Resources/DFonts")
+FONTS_MAC = r"""
+        \setmainfont{Cambria.ttc}[Path=@/, FontIndex=0,
+            BoldFont=Cambriab.ttf, BoldFeatures={FontIndex=0},
+            ItalicFont=Cambriai.ttf, ItalicFeatures={FontIndex=0},
+            BoldItalicFont=Cambriaz.ttf, BoldItalicFeatures={FontIndex=0}]
+        \setsansfont{Calibri.ttf}[Path=@/, BoldFont=Calibrib.ttf, ItalicFont=Calibrii.ttf]
+        \setmonofont{Consola.ttf}[Path=@/, Scale=0.9, BoldFont=Consolab.ttf,
+            ItalicFont=Consolai.ttf, BoldItalicFont=Consolaz.ttf]
+        \setmathfont{Cambria.ttc}[Path=@/, FontIndex=1]
+""".replace("@", str(WORD_FONTS))
+FONTS = FONTS_MAC if WORD_FONTS.exists() else FONTS_WINDOWS
 
 # symbols missing in Cambria: typeset them as math outside formulas
 TEXT_SYMBOLS = {"∝": r"$\propto$", "⊕": r"$\oplus$", "≲": r"$\lesssim$", "≳": r"$\gtrsim$",

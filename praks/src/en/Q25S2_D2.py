@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf) · data: `Mars_trace.png`
 #
-# We are given a collage of images of Mars from April 2025: positions of Mars with dates, the point of its most recent
-# station (II/23/14:20) and two bright stars. We need to name the stars, measure how the angular
-# distance of Mars from the stationary point grows, fit the given model $D(t)$ and find the semi-major axis of Mars.
+# We have a collage of images of Mars from April 2025: positions of Mars with dates, the point of its most recent
+# station (II/23/14:20) and two bright stars. Name the stars, measure how the angular distance of Mars
+# from the stationary point grows, fit the given model $D(t)$ and find the semi-major axis of Mars.
 
 # %%
 import numpy as np
@@ -18,9 +18,8 @@ from astropy.time import Time
 DATA = "../data/Q25S2/"
 
 # %% [markdown]
-# 1. We read the image. The labels (month / day / time) are read from an enlarged image,
-#    and the positions of the points are measured in pixels (center of the bright spot). We take the position
-#    uncertainty as 2 pixels: the images of Mars are slightly blurred.
+# The labels (month / day / time) and the positions of the points in pixels are taken from an enlarged image.
+# The images of Mars are slightly blurred, so we take a position error of 2 pixels.
 
 # %%
 img = plt.imread(DATA + "Mars_trace.png")
@@ -51,13 +50,12 @@ plt.show()
 # %% [markdown]
 # ## a) Bright stars
 #
-# In April 2025 Mars was moving through Gemini toward Cancer. The two bright stars above its track are **Castor
-# and Pollux** ($\alpha$ and $\beta$ Geminorum). Near the bottom edge of the collage one more bright star is visible: Procyon.
+# In April 2025 Mars was moving through Gemini toward Cancer. The two bright stars above its track are Castor
+# and Pollux ($\alpha$ and $\beta$ Geminorum). Procyon is also visible near the bottom edge of the collage.
 #
 # ## b) Distance traveled versus time
 #
-# $D$ is the distance of Mars from the stationary point in pixels (relative units),
-# $t$ is the time since the stationary point in years.
+# $D$ is the distance of Mars from the stationary point in pixels, $t$ is the time since the stationary point in years.
 
 # %%
 t = (Time(list(mars.keys())) - Time(station[0])).to_value(u.yr)
@@ -78,14 +76,13 @@ plt.show()
 #
 # ## c) Semi-major axis
 #
-# 1. The model from the statement:
+# The model from the statement:
 #
-#    $$D(t) = 2\pi t - \operatorname{arccot}\frac{\cos 2\pi f_a(t + t_0) - 1/a}{\sin 2\pi f_a(t + t_0)} + \text{const},
-#    \quad f_a = 1 - a^{-3/2},\quad t_0 = 0.058\ln a + 0.075.$$
+# $$D(t) = 2\pi t - \operatorname{arccot}\frac{\cos 2\pi f_a(t + t_0) - 1/a}{\sin 2\pi f_a(t + t_0)} + \text{const},
+# \quad f_a = 1 - a^{-3/2},\quad t_0 = 0.058\ln a + 0.075.$$
 #
-#    We compute $\operatorname{arccot}(x/y)$ as `arctan2(y, x)`. We choose the constant so that $D(0) = 0$.
-#
-# 2. Our $D$ is in pixels, so we fit $D_{pix} = k\,D(t; a)$ with two parameters: $a$ and the scale $k$.
+# $\operatorname{arccot}(x/y)$ is computed as `arctan2(y, x)`, and the constant is chosen so that $D(0) = 0$.
+# Our $D$ is in pixels, so we fit $D_{pix} = k\,D(t; a)$ with the parameters $a$ and $k$ (the scale).
 
 # %%
 def D_raw(t, a):
@@ -116,25 +113,22 @@ print("a =", round(a, 2), "±", round(da, 2), "AU")
 # %% [markdown]
 # ## d) Uncertainty
 #
-# We take the uncertainty from the fit (`pcov`) with a position error of 2 pixels: $\pm 0.06$ AU.
-# We take the moment of the stationary point from the collage as exact.
+# With a position error of 2 pixels the fit gives $\pm 0.06$ AU. We treat the moment of the station as exact.
 #
 # ## e) Comparison with the known value
 #
-# Our estimate is 5 % below the tabulated value $a = 1.524$ AU, a little more than one uncertainty:
-# the agreement is satisfactory. The model assumes circular orbits (Mars has $e = 0.09$),
-# and the arc after the stationary point is short. Still, from six images over three weeks we got the semi-major axis
-# to about 5 %.
+# The estimate is 5 % below the tabulated value $a = 1.524$ AU, a little more than one uncertainty. The agreement
+# is satisfactory. The model assumes circular orbits (Mars has $e = 0.09$), and the arc after the station is short.
 #
 # ## f) Meaning of $t_0$ and $f_a$
 #
-# $2\pi t$ is the rotation of the Earth along its orbit (year = 1), and $\operatorname{arccot}$ is the direction to Mars
-# from the Earth in a frame rotating together with the Earth.
+# $2\pi t$ is the motion of the Earth along its orbit (year = 1), and $\operatorname{arccot}$ is the direction to Mars
+# from the Earth in a frame that rotates with the Earth.
 #
 # * $f_a = 1 - a^{-3/2}$ is the difference between the angular velocities of the Earth and Mars in revolutions per year
-#   (by Kepler's third law $T = a^{3/2}$), that is, the synodic frequency; $1/f_a$ is the synodic period.
-# * $t_0$ is the time from opposition to the stationary point: at $t = -t_0$ the phase is zero (opposition),
-#   and at $t = 0$ the planet is stationary.
+#   ($T = a^{3/2}$ by Kepler's third law). This is the synodic frequency, and $1/f_a$ is the synodic period.
+# * $t_0$ is the time from opposition to the station. At $t = -t_0$ the phase is zero (opposition),
+#   at $t = 0$ the planet is stationary.
 
 # %%
 a0 = 1.524
@@ -143,16 +137,16 @@ t0 = 0.058 * np.log(a0) + 0.075
 print("synodic period", round(365.25 / f0), "d, t0 =", round(t0 * 365.25), "d")
 
 # %% [markdown]
-# The synodic period of Mars, 780 days, is a well-known value. Opposition was on January 16, 2025,
-# and the stationary point on February 24, 39 days later; the formula gives 36 days.
+# Opposition was on January 16, 2025, and the station on February 24, 39 days later. The formula gives 36 days.
 #
 # ## Answer
 #
 # | Item | Result |
 # |---|---|
 # | a) | Castor and Pollux ($\alpha$ and $\beta$ Geminorum) |
-# | b) | table and plot of $D(t)$ above, $D$ from 614 to 1293 px over 34–52 d after the stationary point |
+# | b) | table and plot of $D(t)$ in the solution, $D$ from 614 to 1293 px at 34–52 d after the station |
 # | c) | $a = 1.45$ AU |
 # | d) | $\pm 0.06$ AU (from the fit) |
-# | e) | tabulated 1.524 AU; the estimate is 5 % lower: circular-orbit model and a short arc |
-# | f) | $f_a$ is the synodic frequency (synodic period 780 d), $t_0$ is the time from opposition to the stationary point (36 d) |
+# | e) | 5 % below the tabulated 1.524 AU (circular-orbit model, short arc) |
+# | f) $f_a$ | synodic frequency (synodic period 780 d) |
+# | f) $t_0$ | time from opposition to the station (36 d) |

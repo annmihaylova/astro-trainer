@@ -35,6 +35,22 @@ EXTRA_LINKS = {
         "Q25S1_D3": [{"title": "Gaia DR3 passbands (ESA)", "url": "https://www.cosmos.esa.int/web/gaia/dr3-passbands"}],
     },
 }
+# page of the official PDF where the task starts
+STATEMENT_PAGE = {
+    "Q23S1_D11": 1, "Q23S1_D12": 3, "Q23S1_D13": 4, "Q23S1_D14": 5,
+    "Q23S2_D1": 1, "Q23S2_D2": 2, "Q23S2_D3": 3, "Q23S2_D4": 4,
+    "Q23S3_D1": 1, "Q23S3_D2": 1, "Q23S3_D3": 1,
+    "Q24S1_D1": 1, "Q24S1_D2": 1, "Q24S1_D3": 2,
+    "Q24S2_D1": 1, "Q24S2_D2": 3, "Q24S2_D3": 4,
+    "Q24S3_D1": 1, "Q24S3_D2": 2, "Q24S3_D3": 3,
+    "Q25S1_D1": 1, "Q25S1_D2": 2, "Q25S1_D3": 2,
+    "Q25S2_D1": 1, "Q25S2_D2": 2, "Q25S2_D3": 3,
+    "Q25S3_D1": 1, "Q25S3_D2": 2, "Q25S3_D3": 4,
+    "Q26S1_D1": 1, "Q26S1_D2": 3, "Q26S1_D3": 4,
+    "Q26S2_D1": 1, "Q26S2_D2": 2, "Q26S2_D3": 3,
+    "Q26S3_D1": 1, "Q26S3_D2": 2, "Q26S3_D3": 2,
+    "Q27S1_D1": 1, "Q27S1_D2": 3, "Q27S1_D3": 5,
+}
 # per-language file names, links line and cheat-sheet markers
 LANG = {
     "ru": {"suffix": "", "site": SITE_RU, "src": ROOT / "src", "statement": "[Условие",
@@ -84,6 +100,27 @@ def split_intro(text):
     paragraphs = re.split(r"\n\s*\n", body.strip())
     rest = [p for p in paragraphs if not p.startswith(L["statement"])]
     return title, "\n\n".join(rest).strip()
+
+
+# archives over 5 MB: the notebook warns about the download
+ARCHIVE_MB = {"Q23S2": 23, "Q24S2": 56, "Q25S2": 11}
+
+
+def data_files(intro):
+    # "данные: `a.dat`, `b_1.fits` … `b_5.fits`": only the files of this task,
+    # the official archive holds the whole series
+    text = re.split(r"(?:данные|data):", intro, maxsplit=1)[-1].split("\n\n")[0]
+    files = []
+    for name, dots in re.findall(r"`([^`]+)`(\s*…)?", text):
+        if files and files[-1] is None:
+            files.pop()
+            start, end = (re.search(r"\d+(?=\.\w+$)", n) for n in (files[-1], name))
+            files += [name[:end.start()] + str(k) + name[end.end():]
+                      for k in range(int(start[0]) + 1, int(end[0]))]
+        files.append(name)
+        if dots:
+            files.append(None)
+    return files
 
 
 def outputs(cell, folder, fig_no):
@@ -157,8 +194,10 @@ def export(task_id):
         "task": task,
         "title": title,
         "gist": md_html(gist),
-        "statementUrl": f"{BASE}/{year}/{series}D.pdf",
+        "statementUrl": f"{BASE}/{year}/{series}D.pdf#page={STATEMENT_PAGE.get(slug, 1)}",
         "dataUrl": f"{BASE}/{year}/{series}D-files.zip" if has_data else None,
+        "dataFiles": data_files("".join(cells[0]["source"])) if has_data else [],
+        "dataMegabytes": ARCHIVE_MB.get(series, 0) if has_data else 0,
         "extraLinks": EXTRA_LINKS[lang].get(slug, []),
         "files": [f"{slug}.ipynb", f"{slug}.py", f"{slug}.pdf"],
     }

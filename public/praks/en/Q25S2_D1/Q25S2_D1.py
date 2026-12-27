@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf) · data: `r_curve.txt`
 #
-# The Sagittarius and Perseus arms are given as logarithmic spirals $R(\lambda) = |R_0 - X_0|\,e^{\lambda\tan i}$.
-# We need to draw the arms in heliocentric coordinates, find the distance from the Sun to each
-# arm and plot the radial velocity of objects in the arms as a function of Galactic longitude $l$.
+# The Sagittarius and Perseus arms are logarithmic spirals $R(\lambda) = |R_0 - X_0|\,e^{\lambda\tan i}$,
+# and the rotation curve of the Galaxy is given. Draw the arms in heliocentric coordinates, find the distance
+# from the Sun to each arm and plot the radial velocity of objects in the arms against Galactic longitude $l$.
 
 # %%
 import numpy as np
@@ -14,9 +14,6 @@ import matplotlib.pyplot as plt
 %config InlineBackend.figure_format = "retina"
 
 DATA = ""  # folder with the task files
-
-# %% [markdown]
-# Arm parameters from the statement and the rotation curve: $R$ (kpc) and circular velocity $\Theta$ (km/s).
 
 # %%
 R0 = 8.0
@@ -29,16 +26,15 @@ print("Theta(R0) =", round(Theta0, 1), "km/s")
 # %% [markdown]
 # ## a) Sketch of the arms
 #
-# 1. The $X$ axis points from the Sun to the center, $Y$ along the rotation, the center is at $(R_0, 0)$. This is the view from the north
-#    Galactic pole, with clockwise rotation. The longitude $\lambda$ is measured from the direction
-#    "center → Sun", also clockwise, so
+# The $X$ axis points from the Sun to the Galactic center, the $Y$ axis along the rotation. This is the view from
+# the north Galactic pole, with clockwise rotation. The longitude $\lambda$ is measured from the direction
+# "center → Sun", also clockwise, so
 #
-#    $$X = R_0 - R\cos\lambda,\qquad Y = R\sin\lambda.$$
+# $$X = R_0 - R\cos\lambda,\qquad Y = R\sin\lambda.$$
 #
-#    At $\lambda = 0$ the arm crosses the $X$ axis at $X_0$, as the statement says.
+# At $\lambda = 0$ the arm crosses the $X$ axis at $X_0$, as in the statement.
 #
-# 2. We take $\lambda \in [-90°; 90°]$: a quarter turn to each side of the "Sun – center" line.
-#    This is the neighborhood of the Sun within a few kpc, where the arms are actually traced.
+# We take $\lambda \in [-90°; 90°]$. This is the region within a few kpc of the Sun where the arms are actually traced.
 
 # %%
 lam = np.radians(np.linspace(-90, 90, 2001))
@@ -60,12 +56,10 @@ ax.legend(loc="lower left")
 plt.show()
 
 # %% [markdown]
-# The Sagittarius arm runs between the Sun and the center, the Perseus arm runs outside.
-#
 # ## b) Distance from the Sun to the arms
 #
-# The nearest point of an arm does not lie exactly on the $X$ axis: the spiral is inclined to a circle by the angle $i$.
-# So we take the minimum of $\sqrt{X^2 + Y^2}$ over the points of the arm.
+# The spiral is inclined to a circle, so the nearest point of an arm is not exactly on the $X$ axis.
+# We take the minimum of $\sqrt{X^2 + Y^2}$ over the points of the arm.
 
 # %%
 for name, (X0, i) in arms.items():
@@ -73,15 +67,15 @@ for name, (X0, i) in arms.items():
     print("arm of", name, ": d =", round(np.hypot(X, Y).min(), 2), "kpc")
 
 # %% [markdown]
-# This is slightly less than $|X_0|$. $X_0$ is given to $0.1$ kpc, so the uncertainty is about $0.05$ kpc.
+# $X_0$ is given to $0.1$ kpc, so the uncertainty is about $0.05$ kpc.
 #
 # ## c) Radial velocity versus longitude
 #
-# The objects of an arm and the Sun move on circles. For circular rotation there is a well-known formula
+# The objects of an arm and the Sun move on circles, so
 #
 # $$V_r = \left(\Theta(R)\,\frac{R_0}{R} - \Theta_0\right)\sin l,$$
 #
-# where $l$ is the Galactic longitude of the point, $\tan l = Y/X$. We get $\Theta(R)$ by interpolating the table.
+# where $\tan l = Y/X$, $\Theta(R)$ is the circular velocity from the rotation curve, and $\Theta_0 = \Theta(R_0)$.
 
 # %%
 plt.figure(figsize=(8, 4))
@@ -99,16 +93,18 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# The Sagittarius arm is inside the solar orbit, where the angular velocity is higher: in quadrant I the objects
-# recede, in quadrant IV they approach. The loops are the stretches where the line of sight crosses the arm twice;
-# the far part in quadrant IV goes beyond the solar circle, and there $V_r > 0$.
-# The Perseus arm is outside, and the signs are reversed: in quadrant II $V_r < 0$, in III $V_r > 0$.
+# The Sagittarius arm lies inside the solar orbit, where the angular velocity is higher. In quadrant I its objects
+# recede, in quadrant IV they approach. The loops appear where the line of sight crosses the arm twice. The far part
+# in quadrant IV goes beyond the solar circle, and there $V_r > 0$.
+#
+# The Perseus arm lies outside, and the signs are reversed: $V_r < 0$ in quadrant II, $V_r > 0$ in III.
 #
 # ## Answer
 #
 # | Item | Result |
 # |---|---|
-# | a) | sketch above, $\lambda \in [-90°; 90°]$ |
+# | a) | sketch in the solution, $\lambda \in [-90°; 90°]$ |
 # | b) Sagittarius arm | $1.27 \pm 0.05$ kpc |
 # | b) Perseus arm | $1.69 \pm 0.05$ kpc |
-# | c) | plot of $V_r(l)$ above: Sagittarius up to $+79$ km/s in quadrant I and down to $-24$ km/s in IV, Perseus from $-31$ to $+58$ km/s: $< 0$ in II and $> 0$ in III |
+# | c) Sagittarius arm | $V_r$ up to $+79$ km/s in quadrant I and down to $-24$ km/s in IV |
+# | c) Perseus arm | $V_r$ from $-31$ to $+58$ km/s, $< 0$ in quadrant II and $> 0$ in III |

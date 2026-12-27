@@ -3,9 +3,8 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf) · data: `loststick.dat`
 #
-# Gluk stuck a vertical cylindrical stick into the ground and spent the whole day marking the position of the tip of its shadow
-# $(X, Y)$ in meters, with the origin at the base of the stick. The times are not recorded. From the shape of the curve
-# we need to find the latitude, a possible date and the dimensions of the stick: its length and thickness.
+# We have the positions $(X, Y)$ of the shadow tip of a vertical cylindrical stick over one day, in meters from its base,
+# without times. Find the latitude, a possible date, and the length and thickness of the stick.
 
 # %%
 import warnings
@@ -17,9 +16,6 @@ from scipy.optimize import differential_evolution
 
 warnings.simplefilter("ignore", np.exceptions.RankWarning)
 DATA = "../data/Q24S3/"
-
-# %% [markdown]
-# 1. We read the data and plot it.
 
 # %%
 x, y = np.loadtxt(DATA + "loststick.dat").T
@@ -36,14 +32,15 @@ plt.show()
 print("first points S:", S[:5].round(2), " last:", S[-5:].round(2))
 
 # %% [markdown]
-# 2. Thickness of the stick. The shadow length is $S = L/\tan(h_\odot + \rho_\odot)$: the shadow is cast by the **upper** limb of the Sun.
-# But when the shadow is long, the stick no longer covers the whole Sun: a stick of diameter $D$ is seen
-# from distance $S$ at an angle $D/S$, and the Sun at an angle $2\rho_\odot \approx 32'$. So the full shadow
-# is no longer than
+# ## Thickness of the stick
+#
+# The upper limb of the Sun sets the edge of the shadow, so a stick of length $L$ casts a shadow of length
+# $S = L/\tan(h_\odot + \rho_\odot)$. But from a large distance $S$ a stick of diameter $D$ is seen at an angle $D/S$ smaller than
+# the diameter of the Sun $2\rho_\odot \approx 32'$ and does not cover the whole Sun. So the full shadow cannot be longer than
 #
 # $$S_\text{max} = \frac{D}{2\tan\rho_\odot}.$$
 #
-# The first three and the last four points lie at almost the same distance: this is $S_\text{max}$.
+# The first three and the last four points lie at almost the same distance, and this is $S_\text{max}$.
 
 # %%
 rho = np.radians(32 / 60 / 2)  # angular radius of the Sun
@@ -52,19 +49,20 @@ D = 2 * S_max * np.tan(rho)
 print("S_max =", round(S_max, 2), "m,  D =", round(D * 100, 1), "cm")
 
 # %% [markdown]
-# 3. Latitude, solar declination and stick length. The remaining points ($S < 3.2$ m) trace the path
-# of the Sun. The model is set by the solar declination $\delta$, the latitude $\varphi$, the rotation $A_0$ of the $XY$ axes
-# relative to the meridian, and the stick length $L$. From the hour angle $t$ we find the altitude and azimuth of the Sun:
+# ## Latitude, solar declination and stick length
+#
+# The other points ($S < 3.2$ m) trace the path of the Sun. The model parameters are the solar declination $\delta$,
+# the latitude $\varphi$, the stick length $L$ and the rotation $A_0$ of the $XY$ axes relative to the meridian.
+# The altitude and azimuth of the Sun at hour angle $t$:
 #
 # $$\sin h = \sin\varphi\sin\delta + \cos\varphi\cos\delta\cos t,$$
-# $$\sin A = \frac{\cos\delta\sin t}{\cos h},\qquad \cos A = \frac{-\cos\varphi\sin\delta + \sin\varphi\cos\delta\cos t}{\cos h},$$
+# $$\sin A = \frac{\cos\delta\sin t}{\cos h},\qquad \cos A = \frac{-\cos\varphi\sin\delta + \sin\varphi\cos\delta\cos t}{\cos h}.$$
 #
-# and the shadow of length $S = L/\tan(h + 2\rho_\odot)$ points in the direction $A + A_0$ (altitude correction $32'$).
+# The shadow of length $S = L/\tan(h + 2\rho_\odot)$ lies in the direction $A + A_0$ (altitude correction $32'$).
 #
-# We compare the curves through the coefficients of a degree-5 polynomial $Y(X)$: we fit the polynomial
-# to the data and to the model and minimize the distance between the two sets of coefficients.
-# We search for the minimum with differential evolution (a search over the whole parameter range); it can
-# get stuck in a local minimum, so we run it several times and take the best result.
+# There are no times, so we compare the shapes of the curves. We minimize the distance between the coefficients
+# of degree-5 polynomials $Y(X)$ for the data and for the model. Differential evolution can get stuck
+# in a local minimum, so we run it several times and take the best result.
 
 # %%
 X, Y = x[S < 3.2], y[S < 3.2]
@@ -103,16 +101,18 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# The model fits the data. A single curve cannot tell the northern hemisphere from the southern one:
-# the same curve comes out at latitude $43.9°$ S with $\delta = -21.5°$ (southern summer).
+# One curve cannot tell the northern hemisphere from the southern one: the same curve appears
+# at latitude $43.9°$ S with $\delta = -21.5°$ (southern summer).
 #
-# 4. Date. The solar declination varies roughly as a sine wave with zero on the day of the vernal
-# equinox (March 20, day 79 of the year):
+# ## Date
+#
+# The solar declination is roughly a sine wave with zero at the vernal equinox
+# (March 20, day 79 of the year):
 #
 # $$\delta(N) = 23.5° \sin\left(\frac{N - 79}{365.25}\cdot 360°\right).$$
 #
-# This gives $\Delta N = \frac{365.25}{360°}\arcsin(\delta/23.5°)$ days from the equinox. For $\delta > 0$
-# the dates are $79 + \Delta N$ and $79 + 182.6 - \Delta N$, for $\delta < 0$ they are $79 + 182.6 + \Delta N$ and $79 + 365.25 - \Delta N$.
+# This gives $\Delta N = \frac{365.25}{360°}\arcsin(|\delta|/23.5°)$. For $\delta > 0$ the days are
+# $79 + \Delta N$ and $79 + 182.6 - \Delta N$, for $\delta < 0$ they are $79 + 182.6 + \Delta N$ and $79 + 365.25 - \Delta N$.
 
 # %%
 dN = 365.25 / 360 * np.degrees(np.arcsin(abs(dec) / eps))
@@ -121,13 +121,14 @@ for name, N in [("δ > 0", 79 + dN), ("δ > 0", 79 + 182.6 - dN), ("δ < 0", 79 
     print(name, ":", date.strftime("%d.%m"))
 
 # %% [markdown]
-# The sine wave is an approximation: the dates are known to within a few days.
+# The sine wave is approximate, so the dates are good to a few days.
 #
 # ## Answer
 #
 # | Quantity | Value |
 # |---|---|
-# | Latitude and date | $43.9°$ N: May 26 or July 13; $43.9°$ S: November 25 or January 12 (± a few days) |
+# | Latitude and date, northern hemisphere | $43.9°$ N, May 26 or July 13 (± a few days) |
+# | Latitude and date, southern hemisphere | $43.9°$ S, November 25 or January 12 (± a few days) |
 # | Solar declination | $\pm 21.5°$ |
 # | Stick length | $L \approx 1.1$ m |
 # | Stick diameter | $D \approx 3$ cm |

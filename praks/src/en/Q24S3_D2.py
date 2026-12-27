@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf) · data: `SAIskybrightness.tsv`
 #
-# An astronomer images a faint nebula (50 photons per pixel per second) from midnight to 4:00,
-# and the sky background rises steeply toward morning. We need to plot the signal-to-noise ratio against time, find
-# the best moment to stop, and say how many times better the SNR would have been then.
+# An astronomer images a faint nebula (50 photons per pixel per second) from midnight to 4:00, and the sky
+# background rises steeply toward morning. Plot the signal-to-noise ratio against time, find the best moment
+# to stop, and say how many times better the SNR would have been then.
 
 # %%
 import numpy as np
@@ -17,8 +17,9 @@ from scipy.integrate import cumulative_trapezoid
 DATA = "../data/Q24S3/"
 
 # %% [markdown]
-# 1. We read the data: time from midnight in days and the background brightness $B$. The exposure started
-# at midnight, so we take $t \ge 0$.
+# ## Sky background
+#
+# Time in the file is counted from midnight in days. The exposure started at midnight, so we take $t \ge 0$.
 
 # %%
 df = pd.read_csv(DATA + "SAIskybrightness.tsv", sep="\t")
@@ -33,15 +34,16 @@ plt.ylabel("$B$, photons/px/s")
 plt.show()
 
 # %% [markdown]
-# At night the background is about 900; twilight begins at 1:30, and by 4:00 the background has grown by a factor of $10^4$.
+# At night the background $B$ is about 900. It starts to rise at 1:30 with twilight and grows by a factor of $10^4$ by 4:00.
 #
-# 2. SNR. Over time $t$ a pixel receives $St$ photons from the nebula and $\int_0^t B\,dt'$
-# from the sky. For a Poisson flux the noise is the square root of the total number of photons, so
+# ## Signal-to-noise ratio
+#
+# Over time $t$ a pixel receives $St$ photons from the nebula ($S = 50$ per second) and $\int_0^t B\,dt'$ from the sky.
+# The flux is Poisson, so the noise is the square root of the total number of photons:
 #
 # $$\text{SNR}(t) = \frac{St}{\sqrt{St + \int_0^t B(t')\,dt'}}.$$
 #
-# With a constant background $\text{SNR} \propto \sqrt t$, but when the background rises quickly, the noise grows
-# faster than the signal. We compute the integral with the trapezoidal rule, with time in seconds.
+# With a constant background $\text{SNR} \propto \sqrt t$. When the background rises quickly, the noise grows faster than the signal.
 
 # %%
 S = 50
@@ -58,7 +60,7 @@ plt.ylabel("SNR")
 plt.show()
 
 # %% [markdown]
-# 3. We find the maximum and compare it with the SNR at 4:00.
+# ## Best moment to stop
 
 # %%
 i = np.argmax(snr)
@@ -67,8 +69,7 @@ print("stop at t =", round(h[i], 2), "h, SNR =", round(snr[i], 1))
 print("at 4:00 SNR =", round(snr4, 1), ", which is", round(snr[i] / snr4, 1), "times worse")
 
 # %% [markdown]
-# $2.1$ h is 2:06. After that the photons of the dawn bring only noise, and the SNR drops quickly.
-# The data step is 2 minutes, so the moment is found to that accuracy.
+# The best moment is 2:06, accurate to the data step of 2 minutes. After that the dawn brings only noise, and the SNR drops quickly.
 #
 # ## Answer
 #

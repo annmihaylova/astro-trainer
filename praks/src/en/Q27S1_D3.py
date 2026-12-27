@@ -4,10 +4,9 @@
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf) · data:
 # `photometry_r.csv`, `iax_r.csv`, `bolometric_model.csv`, `coii_reconstructed.csv`
 #
-# SN 2024vjm is a type Iax supernova. From the $r$-band light curve we find the maximum and the decline
-# rate and compare them with a catalog of Iax. From the bolometric light curve and a model of radioactive heating
-# we find the nickel mass and the gamma-ray escape time $t_0$. From the Co II lines we find the ejecta
-# velocity, and all of this together gives the mass and energy of the ejected material.
+# For the type Iax supernova SN 2024vjm we have an $r$-band light curve, a bolometric light curve and profiles
+# of Co II lines. Find the maximum and the decline rate, the nickel mass and the gamma-ray escape time $t_0$,
+# and the velocity, mass and energy of the ejected material. Compare the supernova with other Iax and with normal Ia.
 
 # %%
 import numpy as np
@@ -23,7 +22,7 @@ from scipy.stats import linregress
 DATA = "../data/Q27S1/"
 
 # %% [markdown]
-# We read the data. Time $t$ is everywhere in days since the explosion (MJD 60565.58).
+# Time $t$ is always in days since the explosion (MJD 60565.58).
 
 # %%
 ph = pd.read_csv(DATA + "photometry_r.csv")
@@ -51,16 +50,16 @@ plt.show()
 # %% [markdown]
 # ### 2) Maximum, absolute magnitude and $\Delta m_{15}(r)$
 #
-# 1. We need a smooth model for both the rise and the decline. We take the Bazin function, which is often
-# used for supernova light curves:
+# We need a smooth model for both the rise and the decline. We take the Bazin function, which is often used
+# for supernovae:
 #
 # $$m(t) = m_0 - 2.5\lg\frac{e^{-(t-t_1)/\tau_f}}{1 + e^{-(t-t_1)/\tau_r}},$$
 #
-# $\tau_r$ is the rise time, $\tau_f$ is the decline time. We add the scatter of 0.03 mag from the hint
-# in quadrature to the measurement uncertainties.
+# $\tau_r$ is the rise time, $\tau_f$ is the decline time. We add the 0.03 mag scatter from the hint
+# in quadrature to the measurement errors.
 #
-# 2. We find the maximum from the model on a fine grid, $\Delta m_{15} = m(t_{\max} + 15) - m(t_{\max})$,
-# and the absolute magnitude is $M_r = m_{\max} - \mu - A_r$.
+# The model gives the maximum, $\Delta m_{15} = m(t_{\max} + 15) - m(t_{\max})$
+# and $M_r = m_{\max} - \mu - A_r$.
 
 # %%
 def bazin(t, m0, t1, tr, tf):
@@ -87,8 +86,7 @@ plt.show()
 print("t_max =", round(tm, 1), "d, m_max =", round(mm, 2), ", M_r =", round(Mr, 2), ", dm15(r) =", round(dm15, 2))
 
 # %% [markdown]
-# The model passes through the points within the scatter of 0.03 mag, and this is also the accuracy of $m_{\max}$
-# and $\Delta m_{15}$.
+# The accuracy of $m_{\max}$ and $\Delta m_{15}$ is about 0.03 mag, the same as the scatter of the points around the model.
 #
 # ## D3.2. Comparing the supernovae
 #
@@ -113,9 +111,8 @@ plt.show()
 #
 # ### 4) Phillips relation
 #
-# The brighter the supernova, the more slowly it declines: as $M_r$ grows (fainter), $\Delta m_{15}$ grows, so the slope is positive.
-# For each group we compute a linear regression $\Delta m_{15} = kM_r + b$ and the Pearson coefficient $r$
-# (`linregress` also gives $p$, the probability of getting such a correlation by chance).
+# If brighter supernovae decline more slowly, $\Delta m_{15}$ grows with $M_r$, and the line $\Delta m_{15} = kM_r + b$ has a slope $k > 0$.
+# For each group we find $k$, the Pearson coefficient $r$ and the probability $p$ of getting such a correlation by chance.
 
 # %%
 for g, name in ((bright, "M_r <= -15"), (faint, "M_r > -15")):
@@ -123,13 +120,14 @@ for g, name in ((bright, "M_r <= -15"), (faint, "M_r > -15")):
     print(name, ": N =", len(g), ", k =", round(r.slope, 3), "±", round(r.stderr, 3), ", r =", round(r.rvalue, 2), ", p =", round(r.pvalue, 2))
 
 # %% [markdown]
-# - Bright Iax: the slope is positive, as in the Phillips relation, but the correlation is moderate and not significant
-#   at the 5 % level ($p \approx 0.06$).
-# - Faint Iax: the slope is negative, that is, an inverse relation, but there are only 7 points, and the slope
-#   is driven mostly by one supernova with a large uncertainty (the rightmost one on the diagram).
+# For bright Iax the slope is positive, as in the Phillips relation, but the correlation is moderate and not significant
+# at the 5 % level ($p \approx 0.06$).
 #
-# With 12 and 7 objects and a scatter in $\Delta m_{15}$ of 0.1–0.2 mag no firm conclusion can
-# be drawn: bright Iax show a trend similar to the Phillips relation, faint ones do not.
+# For faint Iax the relation is inverse ($p \approx 0.03$). But there are only 7 points, and the slope
+# is driven mostly by one supernova with a large error, the faintest one.
+#
+# There are few objects (12 and 7), and the scatter in $\Delta m_{15}$ is 0.1–0.2 mag, so there is no firm conclusion.
+# Bright Iax show a trend similar to the Phillips relation, faint ones do not.
 #
 # ## D3.3. Radioactive energy release
 #
@@ -149,8 +147,8 @@ plt.show()
 # %% [markdown]
 # ### 6) Maximum and radiated energy
 #
-# The peak is noisy, so we fit a parabola through the points at 8–14 d and take its vertex.
-# The energy over 57 days is the integral $\int L\,dt$ by the trapezoidal rule.
+# The peak is noisy, so we fit a parabola to the points at 8–14 d and take its vertex.
+# The energy over 57 days is $\int L\,dt$.
 
 # %%
 win = (tb >= 8) & (tb <= 14)
@@ -167,24 +165,23 @@ print("E(0-57 d) =", np.format_float_scientific(E57, 3), "erg")
 #
 # $$\frac{d(tE)}{dt} = tQ - tL.$$
 #
-# We integrate from 0 to $t$, using $tE \to 0$ at the start:
+# We integrate from 0 to $t$, with $tE \to 0$ at the start:
 #
 # $$tE(t) = \int_0^t \tilde t Q\,d\tilde t - \int_0^t \tilde t L\,d\tilde t.$$
 #
-# At the late stage $tE$ is small compared with $\int_0^t \tilde t Q\,d\tilde t$, hence
+# At the late stage $tE$ is small compared with $\int_0^t \tilde t Q\,d\tilde t$, so
 # $\int_0^t \tilde t L\,d\tilde t \approx \int_0^t \tilde t Q\,d\tilde t$. Together with $L \approx Q$ this gives (★).
 #
-# $Q$ is proportional to $\mathfrak M_{\text{Ni}}$, and on the right-hand side of (★) the mass cancels: what remains is
-# a function of $t$ and $t_0$ only. Therefore $t_0$ can be found without knowing $\mathfrak M_{\text{Ni}}$. ∎
+# $Q$ is proportional to $\mathfrak M_{\text{Ni}}$, and the mass cancels on the right-hand side of (★). What remains
+# depends only on $t$ and $t_0$, so $t_0$ can be found without knowing $\mathfrak M_{\text{Ni}}$. ∎
 #
 # ### 8) $t_0$ from (★) and the nickel mass
 #
-# 1. We compute the left-hand side of (★) from the data: $\int_0^t \tilde t L\,d\tilde t$ is the cumulative integral
-# by the trapezoidal rule (`cumulative_trapezoid`).
-# 2. We compute the right-hand side from the formulas for $Q$ with $\mathfrak M_{\text{Ni}} = 1\,\mathfrak M_\odot$ on a fine time
-# grid. We scan $t_0$ from 15 to 300 d in steps of 0.1 d and choose the one for which
-# the sum of squared relative differences between the two sides of (★) at 45–57 d is smallest.
-# 3. From the equality of the denominators at $t_1 = 57$ d:
+# The left-hand side of (★) comes from the data, the right-hand side from the formulas for $Q$
+# with $\mathfrak M_{\text{Ni}} = 1\,\mathfrak M_\odot$. We scan $t_0$ from 15 to 300 d in steps of 0.1 d and choose the value
+# with the smallest sum of squared relative differences between the two sides of (★) at 45–57 d.
+#
+# The mass follows from the equality of the denominators at $t = 57$ d:
 # $\mathfrak M_{\text{Ni}} = \int_0^{57} tL\,dt \big/ \int_0^{57} tQ_1\,dt$, where $Q_1$ is $Q$ for one solar mass.
 
 # %%
@@ -214,7 +211,7 @@ print("t0 =", round(t0_1, 1), "d, M_Ni =", round(mni_1 * 1e3, 2), "* 1e-3 M_sun"
 # %% [markdown]
 # ### 9) Direct fit $L(t) = Q(t)$
 #
-# We fit $t_0$ and $\mathfrak M_{\text{Ni}}$ together to the points at 45–57 d, with uncertainties from `curve_fit`.
+# We fit $t_0$ and $\mathfrak M_{\text{Ni}}$ together to the points at 45–57 d.
 
 # %%
 pq, cq = curve_fit(Q, tb[late], L[late], p0=[50, 0.005], sigma=sL[late], absolute_sigma=True)
@@ -239,17 +236,17 @@ plt.show()
 #
 # ### 10) Comparison of the methods and the fraction of absorbed gamma rays
 #
-# Both methods give similar $t_0 \approx 80$–$90$ d and $\mathfrak M_{\text{Ni}} \approx 0.0036$–$0.0037\,\mathfrak M_\odot$:
-# they rely on the same approximation $L \approx Q$. The fraction of absorbed gamma radiation
-# in the model is $f_\gamma = 1 - e^{-(t_0/t)^2}$:
+# Both methods rely on the approximation $L \approx Q$ and give similar $t_0 \approx 80$–$90$ d
+# and $\mathfrak M_{\text{Ni}} \approx 0.0036$–$0.0037\,\mathfrak M_\odot$. The fraction of absorbed gamma radiation is
+# $f_\gamma = 1 - e^{-(t_0/t)^2}$.
 
 # %%
 for name, t0 in (("typical Ia", 40), ("SN 2024vjm, method (*)", t0_1), ("SN 2024vjm, direct fit", t0_2)):
     print(name, ": t0 =", round(t0), "d, f_gamma(57 d) =", round(1 - np.exp(-(t0 / 57)**2), 2))
 
 # %% [markdown]
-# On day 57 the envelope of SN 2024vjm absorbs about 90 % of the gamma radiation, while for a typical Ia
-# it is less than 40 %.
+# On day 57 the envelope of SN 2024vjm absorbs about 90 % of the gamma radiation, and that of a typical Ia
+# less than 40 %.
 #
 # ## D3.4. Velocity of the absorbing layer
 #
@@ -274,13 +271,13 @@ fig.tight_layout()
 plt.show()
 
 # %% [markdown]
-# An emission bump near $\lambda_0$ and an absorption trough on the blue side (P Cygni).
+# There is an emission bump near $\lambda_0$ and an absorption trough on the blue side (P Cygni).
 # Over time the trough moves closer to $\lambda_0$.
 #
 # ### 12) Velocity of the absorbing layer
 #
-# We fit each line separately with the model from the statement, take the velocity from the shift of the absorption center
-# $v = c\,(\lambda_0 - \lambda_a)/\lambda_0$, and average over the three lines. The uncertainty is the scatter of the three
+# We fit each line separately with the model from the statement. The shift of the absorption center gives the velocity
+# $v = c\,(\lambda_0 - \lambda_a)/\lambda_0$, which we average over the three lines. The error is the scatter of the three
 # values divided by $\sqrt 3$.
 
 # %%
@@ -315,15 +312,15 @@ plt.ylabel("$v$, km/s")
 plt.show()
 
 # %% [markdown]
-# The velocity drops from about 1500 to 650 km/s: the absorption forms in deeper and deeper,
-# slower layers. This is very low: normal Ia have velocities of $\sim 10^4$ km/s.
+# The velocity drops from about 1500 to 650 km/s: the absorption forms in deeper and slower layers.
+# This is very low, normal Ia have velocities of $\sim 10^4$ km/s.
 #
 # ## D3.5. Ejected mass
 #
 # ### 14) Expression for $\mathfrak M_{\text{ej}}$
 #
-# An envelope of radius $R = vt$, surface density $\Sigma = \mathfrak M_{\text{ej}}/4\pi R^2$,
-# optical depth for gamma rays
+# An envelope of radius $R = vt$ has surface density $\Sigma = \mathfrak M_{\text{ej}}/4\pi R^2$
+# and optical depth for gamma rays
 #
 # $$\tau = \kappa_\gamma\Sigma = \frac{\kappa_\gamma \mathfrak M_{\text{ej}}}{4\pi v^2 t^2} = \left(\frac{t_0}{t}\right)^2
 # \quad\Rightarrow\quad \mathfrak M_{\text{ej}} = \frac{4\pi v^2 t_0^2}{\kappa_\gamma}.$$
@@ -339,8 +336,8 @@ print("v =", round(v_med.value), "km/s, M_ej =", round((Mej / M_sun).decompose()
 # %% [markdown]
 # ### 15) Kinetic energy and comparison with Ia
 #
-# $E_k = \mathfrak M_{\text{ej}} v^2/2$. For comparison we compute the same for a normal Ia and its $t_0$
-# with the same formula: $t_0 = \sqrt{\kappa_\gamma \mathfrak M_{\text{ej}}/4\pi}\,/\,v$.
+# $E_k = \mathfrak M_{\text{ej}} v^2/2$. For a normal Ia we compute the same and also find
+# $t_0 = \sqrt{\kappa_\gamma \mathfrak M_{\text{ej}}/4\pi}\,/\,v$.
 
 # %%
 Ek = (Mej * v_med**2 / 2).to(u.erg)
@@ -352,15 +349,14 @@ print("SN 2024vjm: E_k =", np.format_float_scientific(Ek.value, 2), "erg, M_Ni/M
 print("normal Ia: E_k =", np.format_float_scientific(Ek_Ia.value, 2), "erg, M_Ni/M_ej =", round(0.6 / 1.4, 2), ", t0 =", round(t0_Ia.value), "d")
 
 # %% [markdown]
-# **Why a light envelope stays opaque for a long time.** $t_0 \propto \sqrt{\mathfrak M_{\text{ej}}}/v$: the mass enters
-# under the square root, and the velocity to the first power. SN 2024vjm has about 10 times less mass, but its velocity
-# is also 10 times lower: the envelope expands slowly and stays dense, so $t_0$ is even longer than
-# for a normal Ia. Hence the name of the problem.
+# The light envelope stays opaque for so long because it is slow: $t_0 \propto \sqrt{\mathfrak M_{\text{ej}}}/v$, the mass is under
+# the square root, and the velocity enters to the first power. In SN 2024vjm both are about 10 times lower.
+# The envelope expands slowly and stays dense, so $t_0$ is even longer than for a normal Ia.
 #
-# **Fate of the white dwarf.** Only $\sim 0.15\,\mathfrak M_\odot$ was ejected, $\sim 0.004\,\mathfrak M_\odot$ of nickel
-# was synthesized, and the kinetic energy is three orders of magnitude below that of an Ia and far below
-# the binding energy of a white dwarf ($\sim 5\cdot10^{50}$ erg). The star was not completely destroyed: a weak explosion
-# blew off only the outer layers, and most likely a bound white dwarf remnant is left.
+# The white dwarf was most likely not destroyed completely. Only $\sim 0.15\,\mathfrak M_\odot$ was ejected, and $\sim 0.004\,\mathfrak M_\odot$ of nickel
+# was made. The kinetic energy is three orders of magnitude below that of an Ia and far below the binding energy
+# of a white dwarf ($\sim 5\cdot10^{50}$ erg). A weak explosion blew off only the outer layers
+# and left a bound remnant.
 #
 # ## Answer
 #
@@ -376,5 +372,7 @@ print("normal Ia: E_k =", np.format_float_scientific(Ek_Ia.value, 2), "erg, M_Ni
 # | 9 | direct fit $L = Q$ | $t_0 = 80.0 \pm 3.9$ d, $\mathfrak M_{\text{Ni}} = (3.74 \pm 0.08)\cdot10^{-3}\,\mathfrak M_\odot$ |
 # | 10 | fraction of absorbed γ on day 57 | SN 2024vjm 0.86–0.91, typical Ia 0.39 |
 # | 12 | velocity of the absorbing layer | 1469, 1145, 873, 662 km/s at 8.8, 12.9, 20.8, 32.9 d after $B$ max |
-# | 14 | ejected mass | $\mathfrak M_{\text{ej}} \approx 0.15\,\mathfrak M_\odot$ |
+# | 14 | ejected mass | $\mathfrak M_{\text{ej}} = 4\pi v^2 t_0^2/\kappa_\gamma \approx 0.15\,\mathfrak M_\odot$ |
 # | 15 | kinetic energy, $\mathfrak M_{\text{Ni}}/\mathfrak M_{\text{ej}}$ | $E_k \approx 1.5\cdot10^{48}$ erg (Ia: $1.4\cdot10^{51}$), 0.024 (Ia: 0.43) |
+# | 15 | why the envelope stays opaque | low velocity: $t_0 \propto \sqrt{\mathfrak M_{\text{ej}}}/v$ |
+# | 15 | fate of the white dwarf | most likely not destroyed completely, a bound remnant is left |

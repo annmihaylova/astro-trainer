@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf) · data: `xyz.dat`
 #
-# We are given the initial coordinates (AU) and velocities (in units of the Earth's orbital velocity) of three bodies
-# of mass $1\,\mathfrak{M}_\odot$ each. We need to integrate the motion over 10 years, check conservation
-# of energy and angular momentum, and find what change in $v_y$ of the first body noticeably changes the motion.
+# Given the initial coordinates (AU) and velocities (in units of the Earth's orbital velocity) of three
+# bodies of mass $1\,\mathfrak{M}_\odot$ each, integrate the motion over 10 years, check that energy and angular
+# momentum are conserved, and find what change in $v_y$ of the first body noticeably changes the motion.
 
 # %%
 import numpy as np
@@ -18,22 +18,19 @@ import astropy.constants as c
 
 DATA = ""  # folder with the task files
 
-# %% [markdown]
-# 1. We read the data. All $z$ and $v_z$ are zero, so the motion is planar.
-
 # %%
 df = pd.read_csv(DATA + "xyz.dat", sep=r"[,\s]+", engine="python", comment="#",
                  names=["i", "x", "y", "z", "vx", "vy", "vz"])
 df
 
 # %% [markdown]
-# 2. Units. We take $G = \mathfrak{M}_\odot = 1$, length in AU, velocity in
-# $v_\oplus = \sqrt{G\mathfrak{M}_\odot/1\text{ AU}}$. Then the numbers from the file go in as they are,
-# and the unit of time is $\tau = 1\text{ AU}/v_\oplus = 1\text{ yr}/2\pi$. The equations of motion:
+# ## Equations of motion
+#
+# All $z$ and $v_z$ are zero, so the motion is planar. We take $G = \mathfrak{M}_\odot = 1$, length in AU and velocity
+# in $v_\oplus = \sqrt{G\mathfrak{M}_\odot/1\text{ AU}}$. The numbers from the file need no conversion,
+# and the unit of time is $\tau = 1\text{ AU}/v_\oplus = 1\text{ yr}/2\pi$.
 #
 # $$\ddot{\vec r}_i = \sum_{j \ne i} \frac{\vec r_j - \vec r_i}{|\vec r_j - \vec r_i|^3}.$$
-#
-# We solve them with `solve_ivp` (the high-order Runge–Kutta method DOP853).
 
 # %%
 T10 = 10 * 2 * np.pi      # 10 years in units of tau
@@ -75,17 +72,15 @@ m = (years > 0.5) & (years < 1.5)
 print("orbital period", round(years[m][np.argmin(d1[m])], 2), "yr")
 
 # %% [markdown]
-# All three bodies chase each other along one figure eight (the Chenciner–Montgomery solution),
-# a third of a period apart, so their trajectories coincide: on the plot the lines
-# are drawn with different widths, and the circles mark the initial positions of the bodies. This is where
-# the name of the problem, "Analemma", comes from. Over 10 years the figure eight does not spread out.
+# The bodies chase each other along one figure eight (the Chenciner–Montgomery solution), a third of a period
+# apart, so the trajectories coincide. Over 10 years the figure eight does not spread out.
 #
 # ## b) Energy and angular momentum
 #
 # $$E = \sum_i \frac{m v_i^2}{2} - \sum_{i<j} \frac{G m^2}{r_{ij}}, \qquad L = \sum_i m\,(x_i v_{y,i} - y_i v_{x,i}).$$
 #
-# In our units $E$ is measured in $\mathfrak{M}_\odot v_\oplus^2$ and $L$ in
-# $\mathfrak{M}_\odot \cdot \text{AU} \cdot v_\oplus$; we convert them to SI.
+# We convert $E$ and $L$ to SI from units of $\mathfrak{M}_\odot v_\oplus^2$
+# and $\mathfrak{M}_\odot \cdot \text{AU} \cdot v_\oplus$.
 
 # %%
 vE = np.sqrt(c.G * c.M_sun / c.au)
@@ -113,18 +108,17 @@ print("L =", round(L[0]), "kg·m²/s;  L of one body up to", np.format_float_sci
       ", relative error", np.format_float_scientific(dL, 1))
 
 # %% [markdown]
-# The energy is negative: the system is bound. The total angular momentum is zero: bodies 1 and 2
-# are placed symmetrically, and body 3 is at the origin. So we measure the error in $L$ relative to
-# the angular momentum of one body. Both quantities are conserved to ~$10^{-10}$: this is the numerical error.
+# The energy is negative, so the system is bound. The total angular momentum is zero: at $t = 0$ body 3 is at the origin,
+# and bodies 1 and 2 are symmetric about it and have the same velocity. So we measure the error in $L$
+# relative to the angular momentum of one body. Both quantities are conserved to ~$10^{-10}$, which is
+# the numerical error.
 #
 # ## c) Changing $v_y$ of the first body
 #
-# 3. We multiply $v_{y,1}$ by $(1 + \varepsilon)$. The system gains momentum, and the center of mass
-# starts to drift, so we subtract the center-of-mass velocity from the velocities.
+# We multiply $v_{y,1}$ by $(1 + \varepsilon)$ and subtract the velocity of the center of mass, otherwise the system drifts.
 #
-# 4. The sign that the figure eight has broken up is a close approach of the bodies. In the figure eight the bodies never come
-# closer than 0.69 AU to each other; if the distance drops below 0.1 AU, the motion is already chaotic.
-# For each $\varepsilon$ we integrate for 10 years and stop at the first close approach.
+# The figure eight counts as broken once two bodies come within 0.1 AU, because the motion is chaotic after that. In the original figure eight they never get closer
+# than 0.69 AU. For each $\varepsilon$ we integrate for 10 years or until the first such approach.
 
 # %%
 def start(eps):
@@ -155,8 +149,7 @@ broken = eps_grid[t_close < 9.99]
 print("the figure eight breaks up at eps >=", round(broken[broken > 0].min() * 100, 2), "% and at eps <=", round(broken[broken < 0].max() * 100, 2), "%")
 
 # %% [markdown]
-# Points at the 10-year level mean there was no close approach during the whole run. Around
-# $\varepsilon = 0$ there is a plateau, and at the edges a sharp drop. Trajectories for several values of $\varepsilon$:
+# Points at the 10-year level had no close approach during the whole run.
 
 # %%
 fig, axs = plt.subplots(2, 3, figsize=(12, 7))
@@ -172,8 +165,8 @@ plt.tight_layout()
 plt.show()
 
 # %% [markdown]
-# At $\pm 1$–$3\,\%$ the figure eight survives but slowly rotates (the system has gained angular
-# momentum). At $\pm 6\,\%$ close approaches begin, and at $+15\,\%$ a close binary forms
+# At $\pm 1$–$3\,\%$ the figure eight survives but slowly rotates, because the system has gained angular
+# momentum. At $\pm 6\,\%$ close approaches begin. At $+15\,\%$ a close binary forms
 # and the third body escapes.
 #
 # ## Answer
@@ -182,5 +175,5 @@ plt.show()
 # |---|---|
 # | Trajectories | Chenciner–Montgomery figure eight, period $\approx 1.0$ yr |
 # | Energy $E$ | $-2.27 \cdot 10^{39}$ J, relative error over 10 years $3 \cdot 10^{-10}$ |
-# | Angular momentum $L$ | 0 (by symmetry); fluctuations $2 \cdot 10^{-10}$ of the angular momentum of one body $4.7 \cdot 10^{45}$ kg·m²/s |
+# | Angular momentum $L$ | 0; fluctuations $2 \cdot 10^{-10}$ of the angular momentum of one body $4.7 \cdot 10^{45}$ kg·m²/s |
 # | Critical $\Delta v_y/v_y$ | $+4.75\,\%$ / $-6\,\%$ (grid step 0.25 %) |

@@ -4,9 +4,13 @@
   "series": "Q23S1",
   "task": "D11",
   "title": "Одиннадцатый круг Оушена",
-  "gist": "<p>Для переменных типа δ Sct в затменных двойных даны две оценки эффективной температуры:\nпо TESS и по GAIA. Нужно найти коэффициент корреляции между ними и его значимость\nдля всей выборки и для двух диапазонов температур, а в диапазоне 6000–9000 K провести\nпрямую TeffGAIA = k · TeffTESS.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "gist": "<p>Для переменных типа δ Sct в затменных двойных даны две оценки эффективной температуры, по TESS\nи по GAIA. Найти коэффициент корреляции между ними и его значимость для всей выборки и для\nдиапазонов до 6000 K и 6000–9000 K. Для второго диапазона провести прямую TeffGAIA = k · TeffTESS.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "dataFiles": [
+   "delSct.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S1_D11.ipynb",
@@ -19,9 +23,13 @@
   "series": "Q23S1",
   "task": "D12",
   "title": "Чёрный юмор",
-  "gist": "<p>Дана температура реликтового излучения <span class=\"nb-math\" data-tex=\"T\"></span> с ошибкой <span class=\"nb-math\" data-tex=\"\\sigma\"></span> на разных красных смещениях <span class=\"nb-math\" data-tex=\"z\"></span>.\nНужно подобрать параметры <span class=\"nb-math\" data-tex=\"m\"></span> и <span class=\"nb-math\" data-tex=\"\\Omega_m\"></span> модели Gelo et al. (2022) по тепловой карте суммы\nквадратов невязок <span class=\"nb-math\" data-tex=\"S^2\"></span> и сравнить эту модель с простой <span class=\"nb-math\" data-tex=\"T = T_0(1+z)\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "gist": "<p>Дана температура реликтового излучения <span class=\"nb-math\" data-tex=\"T\"></span> с ошибкой <span class=\"nb-math\" data-tex=\"\\sigma\"></span> на разных красных смещениях <span class=\"nb-math\" data-tex=\"z\"></span>.\nПодобрать параметры <span class=\"nb-math\" data-tex=\"m\"></span> и <span class=\"nb-math\" data-tex=\"\\Omega_m\"></span> модели Gelo et al. (2022) по тепловой карте суммы квадратов\nневязок <span class=\"nb-math\" data-tex=\"S^2\"></span> и сравнить эту модель с простой <span class=\"nb-math\" data-tex=\"T = T_0(1+z)\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "dataFiles": [
+   "zT.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S1_D12.ipynb",
@@ -34,9 +42,13 @@
   "series": "Q23S1",
   "task": "D13",
   "title": "Локальный объём",
-  "gist": "<p>Дана таблица групп галактик вокруг Местной группы: галактические координаты <span class=\"nb-math\" data-tex=\"l, b\"></span>, модуль\nрасстояния <span class=\"nb-math\" data-tex=\"\\mu\"></span>, поглощение <span class=\"nb-math\" data-tex=\"A\"></span> и гелиоцентрическая лучевая скорость. Нужно найти радиус и объём\nобласти, которую покрывают эти группы, и постоянную Хаббла с ошибкой.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "gist": "<p>Для групп галактик вокруг Местной группы даны галактические координаты <span class=\"nb-math\" data-tex=\"l, b\"></span>, модуль расстояния\n<span class=\"nb-math\" data-tex=\"\\mu\"></span>, поглощение <span class=\"nb-math\" data-tex=\"A\"></span> и гелиоцентрическая лучевая скорость. Найти радиус и объём области, которую\nпокрывают эти группы, и постоянную Хаббла с ошибкой.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf#page=4",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "dataFiles": [
+   "LVG.xlsx"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S1_D13.ipynb",
@@ -49,9 +61,13 @@
   "series": "Q23S1",
   "task": "D14",
   "title": "Планета опасносте",
-  "gist": "<p>Дан каталог около 31 тысячи сближающихся с Землёй астероидов: абсолютная величина <span class=\"nb-math\" data-tex=\"H\"></span>,\nэлементы орбиты и MOID — минимальное расстояние между орбитами астероида и Земли. Нужно найти\nастероид с наименьшим MOID, разобрать диаграмму <span class=\"nb-math\" data-tex=\"(e, a)\"></span>, найти провалы в распределении больших\nполуосей и описать распределение по <span class=\"nb-math\" data-tex=\"H\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf",
+  "gist": "<p>Дан каталог около 31 тысячи сближающихся с Землёй астероидов: абсолютная величина <span class=\"nb-math\" data-tex=\"H\"></span>, элементы\nорбиты и MOID, минимальное расстояние между орбитами астероида и Земли. Найти астероид\nс наименьшим MOID, разобрать диаграмму <span class=\"nb-math\" data-tex=\"(e, a)\"></span>, найти провалы в распределении больших полуосей\nи описать распределение по <span class=\"nb-math\" data-tex=\"H\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D.pdf#page=5",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S1D-files.zip",
+  "dataFiles": [
+   "sbdb_query_results.csv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S1_D14.ipynb",
@@ -64,9 +80,14 @@
   "series": "Q23S2",
   "task": "D1",
   "title": "Все бегут, а он им светит",
-  "gist": "<p>Даны <span class=\"nb-math\" data-tex=\"V\"></span> и <span class=\"nb-math\" data-tex=\"B-V\"></span> звёзд рассеянного скопления на расстоянии 4.3 кпк с <span class=\"nb-math\" data-tex=\"E(B-V) = 0.12\"></span>.\nНужно построить диаграмму «температура — светимость в полосе V», а затем по болометрической\nпоправке и зависимости «масса — светимость» построить гистограмму масс звёзд с <span class=\"nb-math\" data-tex=\"L \\le 10 L_\\odot\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "gist": "<p>Даны <span class=\"nb-math\" data-tex=\"V\"></span> и <span class=\"nb-math\" data-tex=\"B-V\"></span> звёзд рассеянного скопления на расстоянии 4.3 кпк с <span class=\"nb-math\" data-tex=\"E(B-V) = 0.12\"></span>. Построить\nдиаграмму «температура — светимость в полосе V», а затем по болометрической поправке и зависимости\n«масса — светимость» построить гистограмму масс звёзд с <span class=\"nb-math\" data-tex=\"L \\le 10 L_\\odot\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "dataFiles": [
+   "V_BV.tsv",
+   "Teff2BCv.csv"
+  ],
+  "dataMegabytes": 23,
   "extraLinks": [],
   "files": [
    "Q23S2_D1.ipynb",
@@ -79,9 +100,14 @@
   "series": "Q23S2",
   "task": "D2",
   "title": "Останусь светом вдалеке",
-  "gist": "<p>Снимок звёздного неба с длинной выдержкой: звёзды оставили треки-дуги. Экспозицию начали\n5 февраля в 20:20 UT, края кадра горизонтальны. Нужно найти координаты места съёмки\nи длительность выдержки.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "gist": "<p>Дан снимок звёздного неба с длинной выдержкой, звёзды оставили на нём треки-дуги. Экспозицию начали\n5 февраля в 20:20 UT, края кадра горизонтальны. Найти координаты места съёмки и длительность\nвыдержки.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "dataFiles": [
+   "trails.jpg",
+   "atlas.pdf"
+  ],
+  "dataMegabytes": 23,
   "extraLinks": [],
   "files": [
    "Q23S2_D2.ipynb",
@@ -94,9 +120,16 @@
   "series": "Q23S2",
   "task": "D3",
   "title": "Там увидишь в окнах свет",
-  "gist": "<p>Две фотографии сделаны одновременно с высоты 40 м: на первой заходящая Луна и три далёких дома\nс «горящими» окнами, на второй восход Солнца и ТЭЦ с тремя трубами. Нужно найти высоту труб,\nфазовый угол Луны, долю горящих окон и разброс установки окон по азимуту.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "gist": "<p>Две фотографии сделаны одновременно с высоты 40 м. На первой заходящая Луна и три дома с «горящими»\nокнами, на второй восход Солнца и ТЭЦ с тремя трубами. Найти высоту труб, фазовый угол Луны,\nдолю горящих окон и СКО установки окон по азимуту.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "dataFiles": [
+   "photo1.jpg",
+   "photo2.jpg",
+   "photo1_scaled.png",
+   "aero.png"
+  ],
+  "dataMegabytes": 23,
   "extraLinks": [],
   "files": [
    "Q23S2_D3.ipynb",
@@ -109,9 +142,13 @@
   "series": "Q23S2",
   "task": "D4",
   "title": "What spring is like on Mars",
-  "gist": "<p>Даны эфемериды Марса за 2023–2028 гг.: <span class=\"nb-math\" data-tex=\"\\alpha\"></span>, <span class=\"nb-math\" data-tex=\"\\delta\"></span>, блеск, расстояния до Земли <span class=\"nb-math\" data-tex=\"d\"></span>\nи до Солнца <span class=\"nb-math\" data-tex=\"r\"></span>. Нужно найти кеплеровы элементы орбиты Марса на 1 сентября 2023 г.\nи проверить, пропорциональна ли освещённость от Марса его фазе.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf",
+  "gist": "<p>Даны эфемериды Марса за 2023–2028 гг.: <span class=\"nb-math\" data-tex=\"\\alpha\"></span>, <span class=\"nb-math\" data-tex=\"\\delta\"></span>, блеск, расстояния до Земли <span class=\"nb-math\" data-tex=\"d\"></span>\nи до Солнца <span class=\"nb-math\" data-tex=\"r\"></span>. Найти кеплеровы элементы орбиты Марса на 1 сентября 2023 г. и проверить,\nпропорциональна ли освещённость от Марса его фазе.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D.pdf#page=4",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S2D-files.zip",
+  "dataFiles": [
+   "ephemeris.dat"
+  ],
+  "dataMegabytes": 23,
   "extraLinks": [],
   "files": [
    "Q23S2_D4.ipynb",
@@ -124,9 +161,13 @@
   "series": "Q23S3",
   "task": "D1",
   "title": "Большая чистка",
-  "gist": "<p>Дана часть каталога галактик Wang et al. (2016): размер и масса HI-диска, расстояние,\n<span class=\"nb-math\" data-tex=\"M_B\"></span>, оптический размер <span class=\"nb-math\" data-tex=\"D_{25}\"></span> и др. Нужно найти зависимость «размер HI — масса HI»,\nкорреляцию <span class=\"nb-math\" data-tex=\"M_B\"></span> с <span class=\"nb-math\" data-tex=\"\\lg D_{25}\"></span> и посмотреть, связана ли <span class=\"nb-math\" data-tex=\"M_B\"></span> с расстоянием.\nНазвание намекает, что таблицу сначала придётся почистить.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf",
+  "gist": "<p>Дана часть каталога галактик Wang et al. (2016): диаметр и масса диска HI, расстояние, <span class=\"nb-math\" data-tex=\"M_B\"></span>,\nоптический диаметр <span class=\"nb-math\" data-tex=\"D_{25}\"></span> и другие столбцы. Найти зависимость размера диска HI от массы HI,\nкорреляцию <span class=\"nb-math\" data-tex=\"M_B\"></span> с <span class=\"nb-math\" data-tex=\"\\lg D_{25}\"></span> и проверить, связана ли <span class=\"nb-math\" data-tex=\"M_B\"></span> с расстоянием.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D-files.zip",
+  "dataFiles": [
+   "tab_galaxies.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S3_D1.ipynb",
@@ -139,9 +180,13 @@
   "series": "Q23S3",
   "task": "D2",
   "title": "Утро 1 января",
-  "gist": "<p>Аппарат сел на планету у звезды F5 V. Горизонтальный датчик площадью 10 см² за каждые местные\nсутки накапливает энергию излучения звезды; в файле время (земные сутки) и энергия за сутки (кДж).\nПо годовому ходу этой энергии нужно найти наклон экватора планеты к орбите и широту места\nпосадки, а потом оценить среднюю температуру планеты.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf",
+  "gist": "<p>Горизонтальный датчик площадью 10 см² на планете у звезды F5 V накапливает энергию излучения звезды\nза местные сутки. Даны время (земные сутки) и эта энергия (кДж). Найти наклон экватора планеты\nк орбите и широту места посадки, оценить среднюю температуру.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D-files.zip",
+  "dataFiles": [
+   "engauge.txt"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S3_D2.ipynb",
@@ -154,9 +199,11 @@
   "series": "Q23S3",
   "task": "D3",
   "title": "Как выглядела схема?",
-  "gist": "<p>Луч проходит перископ из двух зеркал, тонкую призму (<span class=\"nb-math\" data-tex=\"n = 1.42\"></span>, <span class=\"nb-math\" data-tex=\"\\varphi = 20°\"></span>), тонкую линзу\n(<span class=\"nb-math\" data-tex=\"F = 150\"></span> мм) и падает на экран в <span class=\"nb-math\" data-tex=\"d_3 = 130\"></span> мм за линзой. Можно запускать луч с высотой <span class=\"nb-math\" data-tex=\"y\"></span>\nи углом <span class=\"nb-math\" data-tex=\"\\theta\"></span> и получать высоту <span class=\"nb-math\" data-tex=\"y&#x27;\"></span> на экране. Нужно найти оптическое расстояние от источника\nдо экрана, расстояние от призмы до линзы и размер призмы.</p>\n<p><strong>Сервер жюри сейчас не отвечает</strong>, поэтому ниже метод, функция запроса и короткая проверка\nметода на имитации чёрного ящика с придуманными параметрами. Все числа относятся к имитации.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf",
+  "gist": "<p>Луч проходит перископ из двух зеркал, тонкую призму (<span class=\"nb-math\" data-tex=\"n = 1.42\"></span>, <span class=\"nb-math\" data-tex=\"\\varphi = 20°\"></span>), тонкую линзу\n(<span class=\"nb-math\" data-tex=\"F = 150\"></span> мм) и падает на экран в <span class=\"nb-math\" data-tex=\"d_3 = 130\"></span> мм за линзой. Задаём высоту <span class=\"nb-math\" data-tex=\"y\"></span> и угол <span class=\"nb-math\" data-tex=\"\\theta\"></span> луча,\nв ответ получаем высоту <span class=\"nb-math\" data-tex=\"y&#x27;\"></span> на экране. Найти оптическое расстояние от источника до экрана,\nрасстояние от призмы до линзы и размер призмы.</p>\n<p>Сервер жюри сейчас не отвечает. Ниже метод, функция запроса и проверка метода на имитации\nс придуманными параметрами. Все числа относятся к имитации.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2023/Q23S3D.pdf#page=1",
   "dataUrl": null,
+  "dataFiles": [],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q23S3_D3.ipynb",
@@ -169,9 +216,13 @@
   "series": "Q24S1",
   "task": "D1",
   "title": "Облако точек",
-  "gist": "<p>Дан ряд лучевых скоростей одной компоненты двойной звезды на разные юлианские даты.\nНужно найти период, орбитальную скорость компоненты и лучевую скорость системы.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf",
+  "gist": "<p>Даны лучевые скорости одной компоненты двойной звезды в разные моменты времени. Найти период,\nорбитальную скорость компоненты и лучевую скорость системы.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D-files.zip",
+  "dataFiles": [
+   "rv.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q24S1_D1.ipynb",
@@ -184,9 +235,13 @@
   "series": "Q24S1",
   "task": "D2",
   "title": "Шаровиков",
-  "gist": "<p>Для 32 шаровых скоплений даны <span class=\"nb-math\" data-tex=\"\\alpha\"></span>, <span class=\"nb-math\" data-tex=\"\\delta\"></span>, лучевые скорости и две оценки расстояния\n(Harris 2010 и Zhou et al. 2023). Нужно построить карты в галактических координатах, сравнить\nрасстояния, проверить связь <span class=\"nb-math\" data-tex=\"V_r\"></span> с долготой и найти скопления внутри бара, толстого и тонкого диска.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf",
+  "gist": "<p>Для 32 шаровых скоплений даны <span class=\"nb-math\" data-tex=\"\\alpha\"></span>, <span class=\"nb-math\" data-tex=\"\\delta\"></span>, лучевые скорости и две оценки расстояния\n(Harris 2010 и Zhou et al. 2023). Построить карты в галактических координатах, сравнить\nрасстояния, проверить связь <span class=\"nb-math\" data-tex=\"V_r\"></span> с долготой и найти скопления внутри бара, толстого и тонкого диска.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D-files.zip",
+  "dataFiles": [
+   "gc.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q24S1_D2.ipynb",
@@ -199,9 +254,13 @@
   "series": "Q24S1",
   "task": "D3",
   "title": "Аналемма",
-  "gist": "<p>Даны начальные координаты (а. е.) и скорости (в единицах орбитальной скорости Земли) трёх тел\nмассой по <span class=\"nb-math\" data-tex=\"1\\,\\mathfrak{M}_\\odot\"></span>. Нужно проинтегрировать движение на 10 лет, проверить сохранение\nэнергии и момента импульса и найти, при каком изменении <span class=\"nb-math\" data-tex=\"v_y\"></span> первого тела движение заметно меняется.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf",
+  "gist": "<p>Даны начальные координаты (а. е.) и скорости (в единицах орбитальной скорости Земли) трёх тел\nмассой по <span class=\"nb-math\" data-tex=\"1\\,\\mathfrak{M}_\\odot\"></span>. Проинтегрировать движение на 10 лет, проверить сохранение энергии\nи момента импульса, найти, при каком изменении <span class=\"nb-math\" data-tex=\"v_y\"></span> первого тела движение заметно меняется.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S1D-files.zip",
+  "dataFiles": [
+   "xyz.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q24S1_D3.ipynb",
@@ -214,9 +273,14 @@
   "series": "Q24S2",
   "task": "D1",
   "title": "Зелье старения",
-  "gist": "<p>Дан каталог объектов в поле рассеянного скопления M67: координаты, вероятность членства,\nпараллаксы и звёздные величины. Нужно найти центр скопления, построить карту и профиль\nплотности, оценить расстояние и размер по параллаксам, а по диаграмме <span class=\"nb-math\" data-tex=\"(J-H, J)\"></span>\nи изохронам из <code>iso.dat</code> оценить возраст.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf",
+  "gist": "<p>Дан каталог объектов в поле рассеянного скопления M67: координаты, вероятность членства,\nпараллаксы и звёздные величины. Найти центр скопления, построить карту и профиль плотности, оценить\nрасстояние и размер по параллаксам, а возраст по диаграмме <span class=\"nb-math\" data-tex=\"(J-H, J)\"></span> и изохронам.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D-files.zip",
+  "dataFiles": [
+   "cluster.dat",
+   "iso.dat"
+  ],
+  "dataMegabytes": 56,
   "extraLinks": [],
   "files": [
    "Q24S2_D1.ipynb",
@@ -229,9 +293,17 @@
   "series": "Q24S2",
   "task": "D2",
   "title": "Откройся",
-  "gist": "<p>Пять снимков шарового скопления NGC 3201 с переменной звездой типа RR Лиры в центре\nуказанного фрагмента. Калибровочная звезда (<span class=\"nb-math\" data-tex=\"m_0 = 14.81\"></span>) лежит на 80 пикселей ниже.\nНужно измерить блеск переменной, найти расстояние до скопления при <span class=\"nb-math\" data-tex=\"M = 0.58\"></span>, <span class=\"nb-math\" data-tex=\"A = 0.25^m\"></span>\nи сказать, что будет без вычитания фона.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf",
+  "gist": "<p>На пяти снимках шарового скопления NGC 3201 в центре указанного фрагмента лежит переменная типа\nRR Лиры, а на 80 пикселей ниже — калибровочная звезда (<span class=\"nb-math\" data-tex=\"m_0 = 14.81\"></span>). Измерить блеск переменной, найти расстояние\nдо скопления при <span class=\"nb-math\" data-tex=\"M = 0.58\"></span>, <span class=\"nb-math\" data-tex=\"A = 0.25^m\"></span> и сказать, что будет без вычитания фона.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D-files.zip",
+  "dataFiles": [
+   "ngc3201_1.fits",
+   "ngc3201_2.fits",
+   "ngc3201_3.fits",
+   "ngc3201_4.fits",
+   "ngc3201_5.fits"
+  ],
+  "dataMegabytes": 56,
   "extraLinks": [],
   "files": [
    "Q24S2_D2.ipynb",
@@ -244,9 +316,13 @@
   "series": "Q24S2",
   "task": "D3",
   "title": "Астрономическая башня",
-  "gist": "<p>Снимок аппарата Чанъэ-5Т1: на переднем плане обратная сторона Луны (тёмное пятно —\nМоре Москвы), вдали Земля. Нужно найти расстояния от аппарата до Луны и до Земли\nи понять, через сколько суток после съёмки на Земле наступило новолуние.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf",
+  "gist": "<p>На снимке аппарата Чанъэ-5Т1 видны обратная сторона Луны (тёмное пятно — Море Москвы) и вдали Земля.\nНайти расстояния от аппарата до Луны и до Земли и через сколько суток после съёмки на Земле\nнаступило новолуние.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf#page=4",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S2D-files.zip",
+  "dataFiles": [
+   "MoonEarth_change5T1.jpg"
+  ],
+  "dataMegabytes": 56,
   "extraLinks": [],
   "files": [
    "Q24S2_D3.ipynb",
@@ -259,9 +335,13 @@
   "series": "Q24S3",
   "task": "D1",
   "title": "Близкое & Белое",
-  "gist": "<p>Каталог белых карликов около Солнца: координаты, параллаксы, собственные движения, для части\nзвёзд — температура, масса и пространственная скорость. Нужно посмотреть на ошибки\nпараллаксов, построить карту и радиальные профили, оценить концентрацию белых карликов,\nсказать об общем движении выборки и построить зависимость «масса — радиус».</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf",
+  "gist": "<p>Дан каталог белых карликов около Солнца: координаты, параллаксы, собственные движения, а для части звёзд\nещё температура, масса и пространственная скорость. Изучить ошибки параллаксов, построить карту\nи радиальные профили, оценить концентрацию белых карликов, сказать об общем движении выборки и построить\nзависимость «масса — радиус».</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D-files.zip",
+  "dataFiles": [
+   "WD.csv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q24S3_D1.ipynb",
@@ -274,9 +354,13 @@
   "series": "Q24S3",
   "task": "D2",
   "title": "Снимай, пока молодой",
-  "gist": "<p>Астроном снимает тусклую туманность (50 фотонов на пиксель в секунду) с полуночи до 4:00,\nа фон неба под утро сильно растёт. Нужно построить отношение сигнал/шум от времени, найти\nлучший момент остановки и во сколько раз лучше был бы тогда SNR.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf",
+  "gist": "<p>Астроном снимает тусклую туманность (50 фотонов на пиксель в секунду) с полуночи до 4:00, а фон неба\nпод утро сильно растёт. Построить отношение сигнал/шум от времени, найти лучший момент остановки\nи во сколько раз лучше был бы тогда SNR.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D-files.zip",
+  "dataFiles": [
+   "SAIskybrightness.tsv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q24S3_D2.ipynb",
@@ -289,9 +373,13 @@
   "series": "Q24S3",
   "task": "D3",
   "title": "Утро субботы",
-  "gist": "<p>Глюк воткнул вертикальную цилиндрическую палку и весь день отмечал положение конца её тени\n<span class=\"nb-math\" data-tex=\"(X, Y)\"></span> в метрах, начало координат — у основания палки. Моментов времени нет. По форме кривой\nнужно найти широту, возможную дату и размеры палки: длину и толщину.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf",
+  "gist": "<p>Даны положения конца тени <span class=\"nb-math\" data-tex=\"(X, Y)\"></span> вертикальной цилиндрической палки за день, в метрах от её основания,\nбез моментов времени. Найти широту, возможную дату, длину и толщину палки.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2024/Q24S3D-files.zip",
+  "dataFiles": [
+   "loststick.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q24S3_D3.ipynb",
@@ -304,9 +392,13 @@
   "series": "Q25S1",
   "task": "D1",
   "title": "О скитаниях вечных и о Palomar 1",
-  "gist": "<p>Дана рассчитанная орбита шарового скопления Palomar 1 на 50 млрд лет вперёд с шагом 1 млн лет:\nвремя, координаты <span class=\"nb-math\" data-tex=\"X, Y, Z\"></span> (кпк) и скорости <span class=\"nb-math\" data-tex=\"U, V, W\"></span> (км/с). Нужно нарисовать орбиту\nв двух проекциях, найти сохраняющуюся компоненту момента импульса, пери- и апоцентр,\nэксцентриситет и периоды по <span class=\"nb-math\" data-tex=\"r\"></span> и по долготе <span class=\"nb-math\" data-tex=\"\\lambda\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf",
+  "gist": "<p>Дана рассчитанная орбита шарового скопления Palomar 1 на 50 млрд лет вперёд с шагом 1 млн лет:\nвремя, координаты <span class=\"nb-math\" data-tex=\"X, Y, Z\"></span> (кпк) и скорости <span class=\"nb-math\" data-tex=\"U, V, W\"></span> (км/с). Нарисовать орбиту в двух проекциях,\nнайти сохраняющуюся компоненту момента импульса, пери- и апоцентр, эксцентриситет и периоды\nпо <span class=\"nb-math\" data-tex=\"r\"></span> и по долготе <span class=\"nb-math\" data-tex=\"\\lambda\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D-files.zip",
+  "dataFiles": [
+   "Pal1.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q25S1_D1.ipynb",
@@ -319,9 +411,13 @@
   "series": "Q25S1",
   "task": "D2",
   "title": "Работа над ошибками",
-  "gist": "<p>Дано 500 наблюдений спутника Земли из разных мест: момент (MJD), широта и долгота\nнаблюдателя, высота и азимут спутника. Нужно оценить большую полуось орбиты\nи наклонение орбиты к экватору.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf",
+  "gist": "<p>Дано 500 наблюдений спутника Земли из разных мест: момент (MJD), широта и долгота наблюдателя,\nвысота и азимут спутника. Оценить большую полуось орбиты и её наклонение к экватору.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D-files.zip",
+  "dataFiles": [
+   "mystsat.csv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q25S1_D2.ipynb",
@@ -334,9 +430,15 @@
   "series": "Q25S1",
   "task": "D3",
   "title": "Трясти надо",
-  "gist": "<p>Дан каталог Gaia DR3 для членов рассеянного скопления: вероятность членства, координаты,\nпараллакс и величины <span class=\"nb-math\" data-tex=\"G\"></span>, <span class=\"nb-math\" data-tex=\"G_{BP}\"></span>, <span class=\"nb-math\" data-tex=\"G_{RP}\"></span>. Нужно для чёрного тела рассчитать\n<span class=\"nb-math\" data-tex=\"G_{BP} - G\"></span> и <span class=\"nb-math\" data-tex=\"BC_G\"></span>, построить диаграмму цвет — величина, сказать о возрасте скопления\nи оценить покраснения.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf",
+  "gist": "<p>Дан каталог Gaia DR3 для членов рассеянного скопления: вероятность членства, координаты,\nпараллакс и величины <span class=\"nb-math\" data-tex=\"G\"></span>, <span class=\"nb-math\" data-tex=\"G_{BP}\"></span>, <span class=\"nb-math\" data-tex=\"G_{RP}\"></span>. Рассчитать <span class=\"nb-math\" data-tex=\"G_{BP} - G\"></span> и <span class=\"nb-math\" data-tex=\"BC_G\"></span> для чёрного тела,\nпостроить диаграмму цвет — величина, оценить возраст скопления и покраснения.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S1D-files.zip",
+  "dataFiles": [
+   "cluster.tsv",
+   "passband.dat",
+   "ReadMe"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [
    {
     "title": "Полосы Gaia DR3 (ESA)",
@@ -354,9 +456,13 @@
   "series": "Q25S2",
   "task": "D1",
   "title": "Козырь в галактическом рукаве",
-  "gist": "<p>Рукава Стрельца и Персея заданы логарифмическими спиралями <span class=\"nb-math\" data-tex=\"R(\\lambda) = |R_0 - X_0|\\,e^{\\lambda\\tan i}\"></span>.\nНужно нарисовать рукава в гелиоцентрических координатах, найти расстояние от Солнца до каждого\nрукава и построить лучевую скорость объектов в рукавах в зависимости от галактической долготы <span class=\"nb-math\" data-tex=\"l\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf",
+  "gist": "<p>Рукава Стрельца и Персея заданы логарифмическими спиралями <span class=\"nb-math\" data-tex=\"R(\\lambda) = |R_0 - X_0|\\,e^{\\lambda\\tan i}\"></span>,\nдана кривая вращения Галактики. Нарисовать рукава в гелиоцентрических координатах, найти расстояние\nот Солнца до каждого рукава и построить зависимость лучевой скорости объектов рукавов от галактической долготы <span class=\"nb-math\" data-tex=\"l\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D-files.zip",
+  "dataFiles": [
+   "r_curve.txt"
+  ],
+  "dataMegabytes": 11,
   "extraLinks": [],
   "files": [
    "Q25S2_D1.ipynb",
@@ -369,9 +475,13 @@
   "series": "Q25S2",
   "task": "D2",
   "title": "Правнуки Кеплера",
-  "gist": "<p>Дан коллаж снимков Марса за апрель 2025 года: положения Марса с датами, точка ближайшего\nстояния (II/23/14:20) и две яркие звезды. Нужно назвать звёзды, измерить, как растёт угловое\nрасстояние Марса от точки стояния, подогнать данную модель <span class=\"nb-math\" data-tex=\"D(t)\"></span> и найти большую полуось Марса.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf",
+  "gist": "<p>Дан коллаж снимков Марса за апрель 2025 года: положения Марса с датами, точка ближайшего\nстояния (II/23/14:20) и две яркие звезды. Назвать звёзды, измерить, как растёт угловое расстояние\nМарса от точки стояния, подогнать данную модель <span class=\"nb-math\" data-tex=\"D(t)\"></span> и найти большую полуось Марса.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D-files.zip",
+  "dataFiles": [
+   "Mars_trace.png"
+  ],
+  "dataMegabytes": 11,
   "extraLinks": [],
   "files": [
    "Q25S2_D2.ipynb",
@@ -384,9 +494,11 @@
   "series": "Q25S2",
   "task": "D3",
   "title": "Уверенность в завтрашнем дне",
-  "gist": "<p>Какова вероятность, что Солнце взойдёт в <span class=\"nb-math\" data-tex=\"(N+1)\"></span>-й день, если оно всходило <span class=\"nb-math\" data-tex=\"N\"></span> дней подряд?\nНужно построить её для Мурманска и картой по широте и <span class=\"nb-math\" data-tex=\"N\"></span>, найти широты, где она падает быстрее\nвсего и где 90-й восход подряд вероятнее 95 %, и разобрать случай «<span class=\"nb-math\" data-tex=\"N\"></span> дней с восходами, потом <span class=\"nb-math\" data-tex=\"N\"></span> без».</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf",
+  "gist": "<p>Солнце всходило <span class=\"nb-math\" data-tex=\"N\"></span> дней подряд. С какой вероятностью оно взойдёт в <span class=\"nb-math\" data-tex=\"(N+1)\"></span>-й день?\nПостроить её для Мурманска и картой по широте и <span class=\"nb-math\" data-tex=\"N\"></span>, найти широты, где она падает быстрее всего\nи где 90-й восход подряд вероятнее 95 %, и разобрать случай «<span class=\"nb-math\" data-tex=\"N\"></span> дней с восходами, потом <span class=\"nb-math\" data-tex=\"N\"></span> без».</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S2D.pdf#page=3",
   "dataUrl": null,
+  "dataFiles": [],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q25S2_D3.ipynb",
@@ -399,9 +511,13 @@
   "series": "Q25S3",
   "task": "D1",
   "title": "Апокалипсис не сегодня",
-  "gist": "<p>Дан каталог орбит астероидов, сближающихся с Землёй: <span class=\"nb-math\" data-tex=\"e\"></span>, <span class=\"nb-math\" data-tex=\"a\"></span>, <span class=\"nb-math\" data-tex=\"i\"></span>, <span class=\"nb-math\" data-tex=\"\\Omega\"></span>, <span class=\"nb-math\" data-tex=\"\\omega\"></span>.\nНужно записать матрицу перехода из орбитальной системы в эклиптическую, посчитать, сколько\nорбит «зацеплены» с орбитой Земли, и нарисовать, где эти орбиты протыкают плоскость эклиптики\nвнутри земной орбиты.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf",
+  "gist": "<p>Дан каталог орбит астероидов, сближающихся с Землёй: <span class=\"nb-math\" data-tex=\"e\"></span>, <span class=\"nb-math\" data-tex=\"a\"></span>, <span class=\"nb-math\" data-tex=\"i\"></span>, <span class=\"nb-math\" data-tex=\"\\Omega\"></span>, <span class=\"nb-math\" data-tex=\"\\omega\"></span>. Записать матрицу\nперехода из орбитальной системы в эклиптическую, посчитать, сколько орбит «зацеплены» с земной,\nи нарисовать, где они пересекают плоскость эклиптики внутри земной орбиты.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D-files.zip",
+  "dataFiles": [
+   "ast_cat.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q25S3_D1.ipynb",
@@ -414,9 +530,11 @@
   "series": "Q25S3",
   "task": "D2",
   "title": "Звёздно-полевые тропы",
-  "gist": "<p>Политропа — равновесная звезда с уравнением состояния <span class=\"nb-math\" data-tex=\"P = K\\rho^{1+1/n}\"></span>. В первой части\nметодом размерностей связываем <span class=\"nb-math\" data-tex=\"K\"></span> с массой и радиусом. Во второй решаем уравнение\nЛейна — Эмдена методом Рунге — Кутты 4-го порядка и строим <span class=\"nb-math\" data-tex=\"\\theta(\\xi)\"></span> и <span class=\"nb-math\" data-tex=\"\\rho(\\xi)\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf",
+  "gist": "<p>Политропа — равновесная звезда с уравнением состояния <span class=\"nb-math\" data-tex=\"P = K\\rho^{1+1/n}\"></span>. Методом размерностей\nсвязать <span class=\"nb-math\" data-tex=\"K\"></span> с массой и радиусом, затем численно решить уравнение Лейна — Эмдена\nи построить <span class=\"nb-math\" data-tex=\"\\theta(\\xi)\"></span> и <span class=\"nb-math\" data-tex=\"\\rho(\\xi)\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf#page=2",
   "dataUrl": null,
+  "dataFiles": [],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q25S3_D2.ipynb",
@@ -429,9 +547,13 @@
   "series": "Q25S3",
   "task": "D3",
   "title": "Абелева группа",
-  "gist": "<p>Каталог галактик скопления Abell 1882: координаты, красные смещения, массы и индекс <span class=\"nb-math\" data-tex=\"D_n4000\"></span>.\nНужно найти барицентр, разложить галактики в пространстве по красному смещению, оценить\nдисперсию скоростей и размер скопления, построить профиль плотности массы и сравнить\n<span class=\"nb-math\" data-tex=\"D_n4000\"></span> у галактик разной массы.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf",
+  "gist": "<p>Дан каталог галактик скопления Abell 1882: координаты, красные смещения, массы и индекс <span class=\"nb-math\" data-tex=\"D_n4000\"></span>.\nНайти барицентр, расположить галактики в пространстве, оценить дисперсию скоростей и размер\nскопления, построить профиль плотности массы и сравнить <span class=\"nb-math\" data-tex=\"D_n4000\"></span> у галактик разной массы.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D.pdf#page=4",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2025/Q25S3D-files.zip",
+  "dataFiles": [
+   "abell.tsv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q25S3_D3.ipynb",
@@ -444,9 +566,13 @@
   "series": "Q26S1",
   "task": "D1",
   "title": "Планета, спрятанная в шуме",
-  "gist": "<p>Около 140 измерений лучевой скорости солнцеподобной звезды (м/с) с двух спектрографов A и B.\nНужно свести нули двух приборов, найти период по периодограмме Ломба — Скаргла, подогнать\nкруговую и эллиптическую орбиты и оценить минимальную массу и большую полуось планеты.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf",
+  "gist": "<p>Дано 140 измерений лучевой скорости солнцеподобной звезды с двух спектрографов, A и B. Сравнить нули\nприборов, найти период, подогнать круговую и эллиптическую орбиты, оценить минимальную массу\nи большую полуось планеты.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D-files.zip",
+  "dataFiles": [
+   "rv_star.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S1_D1.ipynb",
@@ -459,9 +585,13 @@
   "series": "Q26S1",
   "task": "D2",
   "title": "Войд не играет в хоккей",
-  "gist": "<p>Каталог 2MASS Redshift Survey (2MRS): около 43 тысяч галактик с координатами, звёздными\nвеличинами в полосе <span class=\"nb-math\" data-tex=\"K_s\"></span>, морфологическим типом и лучевой скоростью <span class=\"nb-math\" data-tex=\"cz\"></span>. Нужно построить\nраспределения по красному смещению, «хоккейную шайбу», зависимость числа галактик\nна квадратный градус от галактической широты и посчитать спиральные галактики.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf",
+  "gist": "<p>Дан каталог 2MRS: около 43 тысяч галактик с координатами, звёздными величинами <span class=\"nb-math\" data-tex=\"K_s\"></span>, типом и лучевой\nскоростью <span class=\"nb-math\" data-tex=\"cz\"></span>. Построить распределения по красному смещению, «хоккейную шайбу» и зависимость числа галактик\nна квадратный градус от галактической широты, посчитать спиральные галактики.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D-files.zip",
+  "dataFiles": [
+   "apjs417480t3_mrt.txt"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S1_D2.ipynb",
@@ -474,9 +604,13 @@
   "series": "Q26S1",
   "task": "D3",
   "title": "Крутится, вертится диск H I",
-  "gist": "<p>Дан нормированный спектр около линии H<span class=\"nb-math\" data-tex=\"\\alpha\"></span> (6562.8 Å) компактного объекта. Линия двугорбая:\nона рождается в кеплеровском аккреционном диске, наклонённом на <span class=\"nb-math\" data-tex=\"i = 75°\"></span>. По пикам и ширине\nлинии у основания нужно найти лучевую скорость объекта, отношение радиусов диска и массу\nцентрального тела.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf",
+  "gist": "<p>Дан спектр компактного объекта около линии H<span class=\"nb-math\" data-tex=\"\\alpha\"></span> (6562.8 Å). Двугорбая линия рождается в кеплеровском\nаккреционном диске с наклоном <span class=\"nb-math\" data-tex=\"i = 75°\"></span>. По пикам и ширине линии найти лучевую скорость объекта,\nотношение радиусов диска и массу центрального тела.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D.pdf#page=4",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S1D-files.zip",
+  "dataFiles": [
+   "disk_line.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S1_D3.ipynb",
@@ -489,9 +623,14 @@
   "series": "Q26S2",
   "task": "D1",
   "title": "Радиозвезда в каталоге",
-  "gist": "<p>Be-звезда 1550-238 попала в каталог радиоисточников ICRF3. По 14 сеансам РСДБ даны поправки\nк её координатам, по эфемеридам даны барицентрические координаты Земли. Надо найти параллакс,\nсобственное движение и расстояние до звезды.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf",
+  "gist": "<p>Для Be-звезды 1550-238 даны поправки к координатам по 14 сеансам РСДБ и барицентрические\nкоординаты Земли. Найти параллакс, собственное движение и расстояние до звезды.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D-files.zip",
+  "dataFiles": [
+   "radiostar.dat",
+   "ephem_all.dat"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S2_D1.ipynb",
@@ -504,9 +643,13 @@
   "series": "Q26S2",
   "task": "D2",
   "title": "Галактический нетворкинг",
-  "gist": "<p>Дан каталог рассеянных скоплений (UPK) с галактическими координатами, расстояниями, числом звёзд\nи возрастом. Нужно построить их карту, посчитать приливные радиусы и найти пары скоплений,\nкоторые могут быть гравитационно связаны.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf",
+  "gist": "<p>Дан каталог рассеянных скоплений UPK: галактические координаты, расстояния, число звёзд и возраст.\nПостроить карту, посчитать приливные радиусы и найти пары скоплений, которые могут быть\nгравитационно связаны.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D-files.zip",
+  "dataFiles": [
+   "asu.tsv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S2_D2.ipynb",
@@ -519,9 +662,13 @@
   "series": "Q26S2",
   "task": "D3",
   "title": "Вспышки озарения",
-  "gist": "<p>Дан каталог рентгеновских вспышек GOES за 2025 год: времена начала, максимума и конца, класс,\nпоток и номер активной области. Нужно посмотреть распределение по классам и длительностям,\nсвязь потока с длительностью, самые активные области и долю сильных вспышек.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf",
+  "gist": "<p>Дан каталог рентгеновских вспышек GOES за 2025 год: времена начала, максимума и конца, класс,\nпоток и номер активной области. Изучить распределение по классам и длительностям, связь потока\nс длительностью, найти самые активные области и долю сильных вспышек.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S2D-files.zip",
+  "dataFiles": [
+   "solar_flares_2025.tsv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S2_D3.ipynb",
@@ -534,9 +681,13 @@
   "series": "Q26S3",
   "task": "D1",
   "title": "Ламянь по-ченьски",
-  "gist": "<p>Даны гелиоцентрические декартовы координаты цефеид. Цефеиды молодые и хорошо отслеживают диск,\nпоэтому по ним видно, как изгибается диск Галактики. Нужно построить карты числа объектов\nи медианного <span class=\"nb-math\" data-tex=\"Z\"></span> по клеткам и по полосам найти наклон <span class=\"nb-math\" data-tex=\"Z(Y)\"></span>.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf",
+  "gist": "<p>Даны гелиоцентрические декартовы координаты цефеид. Цефеиды молодые и лежат в диске Галактики,\nпоэтому по ним видно, как он изогнут. Построить карты числа объектов и медианного <span class=\"nb-math\" data-tex=\"Z\"></span> по клеткам,\nнайти наклон <span class=\"nb-math\" data-tex=\"Z(Y)\"></span> в полосах.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D-files.zip",
+  "dataFiles": [
+   "XYZ.txt"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S3_D1.ipynb",
@@ -549,9 +700,13 @@
   "series": "Q26S3",
   "task": "D2",
   "title": "Дикая Утка по-пекински",
-  "gist": "<p>Дана выборка Gaia в круге радиусом <span class=\"nb-math\" data-tex=\"90&#x27;\"></span> вокруг <span class=\"nb-math\" data-tex=\"\\alpha = 01^h57^m41^s\"></span>, <span class=\"nb-math\" data-tex=\"\\delta = +37^\\circ47.1&#x27;\"></span>\n(там находится рассеянное скопление NGC 752). Нужно выделить скопление по собственным движениям\nи параллаксам, найти расстояние, построить карту и профиль плотности и проверить,\nсосредоточены ли яркие звёзды к центру.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf",
+  "gist": "<p>Дана выборка Gaia в круге радиусом <span class=\"nb-math\" data-tex=\"90&#x27;\"></span> вокруг <span class=\"nb-math\" data-tex=\"\\alpha = 01^h57^m41^s\"></span>, <span class=\"nb-math\" data-tex=\"\\delta = +37^\\circ47.1&#x27;\"></span>,\nгде находится рассеянное скопление NGC 752. Выделить скопление по собственным движениям и параллаксам,\nнайти расстояние, построить карту и профиль плотности, проверить, сосредоточены ли яркие звёзды к центру.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf#page=2",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D-files.zip",
+  "dataFiles": [
+   "cluster.tsv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S3_D2.ipynb",
@@ -564,9 +719,11 @@
   "series": "Q26S3",
   "task": "D3",
   "title": "Танъюань Рассела",
-  "gist": "<p>Спутник движется по круговой орбите с неизвестными высотой <span class=\"nb-math\" data-tex=\"h\"></span>, наклонением <span class=\"nb-math\" data-tex=\"i\"></span>, долготой узла\n<span class=\"nb-math\" data-tex=\"\\Omega\"></span> и аргументом широты <span class=\"nb-math\" data-tex=\"u_0\"></span> на эпоху <span class=\"nb-math\" data-tex=\"t_0\"></span>. Сервер жюри отдавал текущие азимут и высоту\nспутника для наблюдателя в Москве. Нужно найти параметры орбиты.</p>\n<p><strong>Сервер жюри сейчас не отвечает</strong>, поэтому ниже метод, функция запроса и короткая проверка\nметода на имитации сервера с придуманными параметрами. Все числа относятся к имитации.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf",
+  "gist": "<p>Спутник движется по круговой орбите с неизвестными высотой <span class=\"nb-math\" data-tex=\"h\"></span>, наклонением <span class=\"nb-math\" data-tex=\"i\"></span>, долготой узла\n<span class=\"nb-math\" data-tex=\"\\Omega\"></span> и аргументом широты <span class=\"nb-math\" data-tex=\"u_0\"></span> на эпоху <span class=\"nb-math\" data-tex=\"t_0\"></span>. Сервер жюри отдавал текущие азимут и высоту\nспутника для наблюдателя в Москве. Найти параметры орбиты.</p>\n<p>Сервер сейчас не отвечает, поэтому метод проверяем на его имитации с придуманными параметрами.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2026/Q26S3D.pdf#page=2",
   "dataUrl": null,
+  "dataFiles": [],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q26S3_D3.ipynb",
@@ -579,9 +736,13 @@
   "series": "Q27S1",
   "task": "D1",
   "title": "Головы и хвосты",
-  "gist": "<p>Дан каталог комет с элементами орбит <span class=\"nb-math\" data-tex=\"e, a, i, \\Omega, \\omega\"></span> и элементы орбиты Юпитера.\nНужно посчитать параметр Тиссерана <span class=\"nb-math\" data-tex=\"T_J\"></span>, разбить кометы на динамические классы,\nнайти MOID (минимальное расстояние между орбитой кометы и орбитой Юпитера)\nи посмотреть, как связаны <span class=\"nb-math\" data-tex=\"T_J\"></span> и MOID.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf",
+  "gist": "<p>Дан каталог комет с элементами орбит <span class=\"nb-math\" data-tex=\"e, a, i, \\Omega, \\omega\"></span> и элементы орбиты Юпитера.\nПосчитать параметр Тиссерана <span class=\"nb-math\" data-tex=\"T_J\"></span>, разбить кометы на динамические классы, найти MOID (минимальное\nрасстояние между орбитами кометы и Юпитера) и посмотреть, как он связан с <span class=\"nb-math\" data-tex=\"T_J\"></span>.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf#page=1",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D-files.zip",
+  "dataFiles": [
+   "kometovoye.csv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q27S1_D1.ipynb",
@@ -594,9 +755,13 @@
   "series": "Q27S1",
   "task": "D2",
   "title": "Внегалактический диполь галактического происхождения",
-  "gist": "<p>Барицентр Солнечной системы движется вокруг центра Галактики с ускорением, поэтому\nаберрационное смещение далёких источников медленно меняется, и у квазаров появляются кажущиеся\nсобственные движения к центру Галактики. Нужно оценить эффект теоретически, найти его\nиз РСДБ-собственных движений квазаров и по нему определить направление на центр Галактики.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf",
+  "gist": "<p>Солнечная система движется вокруг центра Галактики с ускорением, поэтому аберрационное смещение\nдалёких источников медленно меняется, и квазары кажутся движущимися к центру Галактики.\nОценить эффект теоретически, найти его по собственным движениям квазаров из РСДБ и определить\nнаправление на центр Галактики.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf#page=3",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D-files.zip",
+  "dataFiles": [
+   "proper_motions.txt"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q27S1_D2.ipynb",
@@ -609,9 +774,16 @@
   "series": "Q27S1",
   "task": "D3",
   "title": "Тише едешь — дольше светишь",
-  "gist": "<p>SN 2024vjm — сверхновая типа Iax. По кривой блеска в полосе <span class=\"nb-math\" data-tex=\"r\"></span> находим максимум и скорость\nугасания и сравниваем с каталогом Iax. По болометрической кривой и модели радиоактивного нагрева\nнаходим массу никеля и время <span class=\"nb-math\" data-tex=\"t_0\"></span> выхода гамма-квантов. По линиям Co II находим скорость\nвыброса, и всё вместе даёт массу и энергию выброшенного вещества.</p>",
-  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf",
+  "gist": "<p>Для сверхновой SN 2024vjm типа Iax даны кривая блеска в полосе <span class=\"nb-math\" data-tex=\"r\"></span>, болометрическая кривая и профили\nлиний Co II. Найти максимум и скорость угасания, массу никеля и время <span class=\"nb-math\" data-tex=\"t_0\"></span> выхода гамма-квантов,\nскорость, массу и энергию выброшенного вещества. Сравнить сверхновую с другими Iax и с обычными Ia.</p>",
+  "statementUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D.pdf#page=5",
   "dataUrl": "https://astroedu.ru/assets/problems/hq/2027/Q27S1D-files.zip",
+  "dataFiles": [
+   "photometry_r.csv",
+   "iax_r.csv",
+   "bolometric_model.csv",
+   "coii_reconstructed.csv"
+  ],
+  "dataMegabytes": 0,
   "extraLinks": [],
   "files": [
    "Q27S1_D3.ipynb",

@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S2D.pdf) · data: `MoonEarth_change5T1.jpg`
 #
-# An image taken by the Chang'e 5-T1 spacecraft: in the foreground the far side of the Moon (the dark spot is
-# Mare Moscoviense), in the distance the Earth. We need to find the distances from the spacecraft to the Moon and to the Earth
-# and work out how many days after the image was taken the new Moon came on Earth.
+# An image from the Chang'e 5-T1 spacecraft shows the far side of the Moon (the dark spot is Mare Moscoviense)
+# and the Earth in the distance. Find the distances from the spacecraft to the Moon and to the Earth, and how many days
+# after the image was taken the new Moon came on Earth.
 
 # %%
 import numpy as np
@@ -14,9 +14,6 @@ import matplotlib.pyplot as plt
 from PIL import Image
 
 DATA = ""  # folder with the task files
-
-# %% [markdown]
-# 1. We read the image and convert it to grayscale: brightness is enough for the measurements.
 
 # %%
 img = Image.open(DATA + "MoonEarth_change5T1.jpg")
@@ -29,16 +26,13 @@ plt.ylabel("y, px")
 plt.show()
 
 # %% [markdown]
-# Both disks are lit from the lower left, with the terminator at the upper right; the Earth is at the upper left.
+# ## Diameters and phases
 #
-# 2. Diameters and phases. The lit part of a disk is half a circle plus half an ellipse
-# (the terminator). Its width across the direction to the Sun equals the full diameter $D$, and along
-# the direction to the Sun it equals the lit diameter $D^\star$. So:
-#    - we select the lit pixels (brighter than 15 out of 255, just above the background noise);
-#    - for each direction $\theta$ we find the width of the spot along it;
-#    - the largest width is $D$, the smallest is $D^\star$.
+# The lit part of a disk is made of half a circle and half an ellipse. Across the direction to the Sun its width
+# is the full diameter $D$, along that direction it is the lit diameter $D^\star$.
 #
-# The phase is $F = D^\star/D$, the phase angle is $\Phi = \arccos(2F - 1)$.
+# We take pixels brighter than 15 out of 255 (just above the background noise) and find the width of the spot along every direction $\theta$.
+# The largest width is $D$, the smallest is $D^\star$. The phase is $F = D^\star/D$, the phase angle is $\Phi = \arccos(2F - 1)$.
 
 # %%
 y, x = np.nonzero(a > 15)
@@ -54,19 +48,18 @@ for name, k in [("Moon", x > 900), ("Earth", (x < 600) & (y < 700))]:
           ", Φ =", round(np.degrees(np.arccos(2 * Ds / D - 1))), "°")
 
 # %% [markdown]
-# The edge of a disk is blurred by about a pixel, so we know each width to about
-# $\pm 2$ pixels. For the small Earth ($D \approx 100$ px) this is 2 %.
+# The edge of a disk is blurred, and the widths are known to about $\pm 2$ pixels. For the small Earth
+# ($D \approx 100$ px) this is 2 %.
 #
 # ## 1. Distances to the Moon and to the Earth
 #
-# The disk of the Moon is larger than the disk of the Earth, so the spacecraft is close to the Moon, and the angles are small.
-# The apparent diameter is proportional to $R/x$, so the ratio of the distances to the Earth and to the Moon is
+# The disk of the Moon is larger than that of the Earth, so the spacecraft is close to the Moon. The angles are small,
+# the apparent diameter is proportional to $R/x$, and the ratio of the distances to the Earth and to the Moon is
 #
 # $$\eta = \frac{x_\oplus}{x_\text{M}} = \frac{R_\oplus}{R_\text{M}} \cdot \frac{D_\text{M}}{D_\oplus}.$$
 #
-# The scale of the image is unknown, so we take $x_\oplus$ equal to the Earth–Moon distance,
-# $4\cdot10^5$ km: the spacecraft is near the Moon, and this distance itself is known only to about 5 %
-# because of the eccentricity of the Moon's orbit.
+# The scale of the image is unknown. The spacecraft is near the Moon, so we take $x_\oplus$ equal to the Earth–Moon
+# distance, $4\cdot10^5$ km. It is accurate to about 5 % because the Moon's orbit is eccentric.
 
 # %%
 R_E, R_M = 6371, 1737
@@ -80,12 +73,11 @@ print("x_Earth ≈", int(x_E), "km,  x_Moon = x_Earth / η ≈", int(round(x_E /
 # %% [markdown]
 # ## 2. The nearest new Moon
 #
-# The spacecraft is close to the Moon, so the phase of the Earth in the image is almost the same as seen from the Moon, and the
-# Sun–Earth–Moon angle is $\gamma \approx \Phi_\oplus$.
+# The spacecraft is close to the Moon, so the Sun–Earth–Moon angle is $\gamma \approx \Phi_\oplus$.
 #
-# For an observer on Earth the Moon is waxing: Mare Moscoviense is in the northern hemisphere of the Moon, and the
-# lower left edge is lit. Since the new Moon a fraction $\gamma/360°$ of the synodic month has passed, and the time until
-# the next new Moon is
+# Mare Moscoviense is in the northern hemisphere of the Moon, and north is roughly up in the image. The lower left edge is lit,
+# and for an observer on Earth the Moon is waxing. A fraction $\gamma/360°$ of the synodic month has passed since
+# the new Moon, and the time left until the next one is
 #
 # $$\Delta t = 29.5^\text{d} \times \frac{360° - \gamma}{360°}.$$
 

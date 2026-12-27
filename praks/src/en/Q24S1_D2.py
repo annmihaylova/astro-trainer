@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2024/Q24S1D.pdf) · data: `gc.dat`
 #
-# For 32 globular clusters we are given $\alpha$, $\delta$, radial velocities and two distance estimates
-# (Harris 2010 and Zhou et al. 2023). We need to plot maps in Galactic coordinates, compare the
-# distances, check whether $V_r$ depends on longitude, and find the clusters inside the bar, the thick disk and the thin disk.
+# For 32 globular clusters we have $\alpha$, $\delta$, radial velocities and two distance estimates
+# (Harris 2010 and Zhou et al. 2023). Plot maps in Galactic coordinates, compare the distances, check whether $V_r$
+# depends on longitude, and find the clusters inside the bar, the thick disk and the thin disk.
 
 # %%
 import numpy as np
@@ -17,17 +17,15 @@ from scipy.optimize import curve_fit
 
 DATA = "../data/Q24S1/"
 
-# %% [markdown]
-# 1. We read the data. `D_TW` comes with an uncertainty after "±", which gives two extra columns.
-
 # %%
 df = pd.read_csv(DATA + "gc.dat", sep=r"\s+", comment="!",
                  names=["name", "ra", "dec", "rv", "DH", "DT", "pm", "eDT"])
 df.head()
 
 # %% [markdown]
-# 2. We convert the coordinates to Galactic ones with the formulas and constants from the statement
-# ($\alpha_{NGP} = 12^h51.4^m$, $\delta_{NGP} = 27.13°$, $l' = 122.9°$):
+# ## Galactic coordinates
+#
+# Constants from the statement: $\alpha_{NGP} = 12^h51.4^m$, $\delta_{NGP} = 27.13°$, $l' = 122.9°$.
 #
 # $$\sin b = \sin\delta\sin\delta_{NGP} + \cos\delta\cos\delta_{NGP}\cos(\alpha-\alpha_{NGP}),$$
 # $$\cos b\,\sin(l'-l) = \cos\delta\sin(\alpha-\alpha_{NGP}),$$
@@ -42,8 +40,8 @@ l = lp - np.arctan2(np.cos(dec) * np.sin(ra - aG),
 l = l % (2 * np.pi)
 
 # %% [markdown]
-# 3. Cartesian coordinates centered on the Sun ($X$ toward the Galactic center, $Y$ toward $l = 90°$,
-# $Z$ toward the north Galactic pole) and the distance from the Galactic axis $R$, with $R_0 = 8.1$ kpc:
+# The origin is at the Sun, $X$ points to the Galactic center, $Y$ to $l = 90°$,
+# $Z$ to the north Galactic pole. $R$ is the distance from the Galactic axis, $R_0 = 8.1$ kpc.
 #
 # $$X = D\cos b\cos l, \quad Y = D\cos b\sin l, \quad Z = D\sin b, \quad R = \sqrt{(R_0 - X)^2 + Y^2}.$$
 
@@ -68,8 +66,7 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# All the clusters lie at $X > 0$ and gather around the Galactic center: the system of globular
-# clusters is spherical and centered on the center of the Galaxy.
+# Almost all the clusters lie at $X > 0$ and gather around the Galactic center.
 #
 # ## b) $Z$ versus $R$
 
@@ -81,7 +78,7 @@ plt.ylabel("$Z$, kpc")
 plt.show()
 
 # %% [markdown]
-# The clusters are not confined to the plane, $|Z|$ reaches 10–17 kpc: this is the halo.
+# The clusters are not confined to the plane: $|Z|$ reaches 17 kpc. This is the halo.
 #
 # ## c) Correlation of the two distance estimates
 
@@ -89,16 +86,14 @@ plt.show()
 print("r =", round(np.corrcoef(df["DH"], df["DT"])[0, 1], 3))
 
 # %% [markdown]
-# The correlation is almost perfect: the two distance scales practically coincide.
+# The two distance scales practically coincide.
 #
 # ## d) Radial velocity and Galactic longitude
 #
-# If the clusters are on average at rest relative to the Galactic center, their radial velocity
-# reflects the motion of the Sun, which moves toward $l = 90°$, $b = 0$ with speed $V$:
+# If the clusters are on average at rest relative to the Galactic center, their radial velocities reflect
+# the motion of the Sun toward $l = 90°$, $b = 0$ with speed $V$:
 #
 # $$V_r = V_0 - V\cos b\,\sin l.$$
-#
-# We fit this dependence.
 
 # %%
 def vmodel(lb, V0, V):
@@ -119,19 +114,18 @@ plt.show()
 print("V0 =", round(V0), "km/s,  V =", round(V), "±", round(dV), "km/s")
 
 # %% [markdown]
-# The dependence is there: a sine wave from the motion of the Sun, with $V$ 3.7 times its uncertainty. It is smaller
-# than the speed of the Sun ($\approx 240$ km/s), so the cluster system rotates slightly in the same
-# direction as the disk.
+# There is a dependence: $V$ is 3.7 times its error. But $V$ is smaller than the speed of the Sun
+# ($\approx 240$ km/s), so the cluster system rotates slightly in the same direction as the disk.
 #
 # ## e) Clusters in the bar
 #
-# 4. We move to the frame of the bar: origin at the Galactic center, axis $x'$ along the major semi-axis, turned
-# by $\varphi = 25°$ from the Sun–center line (the near end of the bar is at $l > 0$):
+# In the frame of the bar the origin is at the Galactic center. The $x'$ axis runs along the semi-major axis
+# and is turned by $\varphi = 25°$ from the Sun–center line (the near end of the bar is at $l > 0$):
 #
 # $$x' = -(X - R_0)\cos\varphi + Y\sin\varphi,\quad y' = (X - R_0)\sin\varphi + Y\cos\varphi.$$
 #
-# A cluster is inside the bar if $q^2 = (x'/a)^2 + (y'/b)^2 + (Z/c)^2 \le 1$. We compute this for both
-# distance estimates.
+# A cluster is inside the bar if $q^2 = (x'/a)^2 + (y'/b)^2 + (Z/c)^2 \le 1$,
+# where $a$, $b$, $c$ are the semi-axes of the bar.
 
 # %%
 A, B, C, phi = 3.14, 1.18, 0.81, np.radians(25)
@@ -156,13 +150,12 @@ ax.legend()
 plt.show()
 
 # %% [markdown]
-# Only BH 229 is inside the bar, with both distance scales. The other clusters that
-# project onto the bar lie above or below it: with $c = 0.81$ kpc, already $|Z| \approx 1$ kpc
-# takes a cluster out of the bar.
+# Only BH 229 is inside the bar, with both distance scales. The other clusters that project onto the bar
+# lie above or below it: the semi-axis $c$ is only 0.81 kpc.
 #
 # ## f), g) Thick and thin disk
 #
-# 5. The boundary of the disk is the surface of equal density $\rho = \rho_0 e^{-3}$: it passes through
+# The boundary of the disk is the surface of equal density $\rho = \rho_0 e^{-3}$. It passes through
 # $|z| = 3h_0$ on the axis and through $R = 3r_0$ in the plane. A cluster is inside if
 #
 # $$\frac{|Z|}{h_0} + \frac{R}{r_0} \le 3.$$
@@ -177,9 +170,9 @@ for name, h0, r0 in [("thick", 0.8, 2.6), ("thin", 0.25, 5.3)]:
 #
 # | Item | Result |
 # |---|---|
-# | a), b) | maps above: the clusters gather toward the Galactic center, $\lvert Z\rvert$ up to 17 kpc, this is the halo |
+# | a), b) | the clusters gather toward the Galactic center, $\lvert Z\rvert$ up to 17 kpc, this is the halo |
 # | c) | $r = 0.993$ |
 # | d) | yes: $V_r = V_0 - V\cos b \sin l$, $V = 157 \pm 42$ km/s (reflects the motion of the Sun) |
-# | e) | only BH 229 is in the bar, regardless of the distance scale |
+# | e) | only BH 229 is in the bar, for either distance scale |
 # | f) | thick disk: BH 229, NGC 6273, 6293, 6304, 6316, 6380, 6388, 6569, 6656 |
 # | g) | thin disk: BH 229, NGC 6304, 6656, 6838 |

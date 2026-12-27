@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2026/Q26S2D.pdf) · data: `asu.tsv`
 #
-# We are given a catalog of open clusters (UPK) with Galactic coordinates, distances, numbers of stars
-# and ages. We need to map them, compute their tidal radii and find pairs of clusters
-# that may be gravitationally bound.
+# We have the UPK catalog of open clusters: Galactic coordinates, distances, numbers of stars and ages.
+# Map the clusters, compute their tidal radii and find pairs of clusters that may be
+# gravitationally bound.
 
 # %%
 import numpy as np
@@ -19,9 +19,6 @@ from astropy import constants as const
 
 DATA = ""  # folder with the task files
 
-# %% [markdown]
-# 1. We read the data. The separator is `|`; the second line holds the units, so we skip it.
-
 # %%
 df = pd.read_csv(DATA + "asu.tsv", sep="|", skiprows=[1])
 df.columns = [c.strip() for c in df.columns]
@@ -32,7 +29,7 @@ df.head()
 # %% [markdown]
 # ## a) Map in the $(X, Y)$ plane
 #
-# 1. We convert $(l, b, d)$ to Cartesian coordinates ($X$ toward the Galactic center, $Y$ in the direction of rotation):
+# The $X$ axis points to the Galactic center, $Y$ points in the direction of rotation:
 #
 # $$X = d\cos b\cos l,\qquad Y = d\cos b\sin l,\qquad Z = d\sin b.$$
 #
@@ -58,8 +55,7 @@ fig.colorbar(sc, ax=ax, shrink=0.8, label=r"$\mathfrak{M}$, $M_\odot$")
 plt.show()
 
 # %% [markdown]
-# 2. The diameter of the region is the largest distance between two clusters. The matrix of distances
-# between all pairs will also be useful later.
+# We take the diameter of the region to be the largest distance between two clusters.
 
 # %%
 P = np.c_[X, Y, Z]
@@ -67,9 +63,11 @@ dist = np.linalg.norm(P[:, None] - P[None, :], axis=2)
 print("diameter of the region:", round(dist.max()), "pc")
 
 # %% [markdown]
-# The clusters fill a sphere of radius about 1 kpc around the Sun: the catalog contains only objects closer than 1 kpc.
+# The catalog only has clusters closer than 1 kpc, which gives a diameter of about 2 kpc.
 #
 # ## b) Number of stars and age
+#
+# $N_c$ has a long tail of large clusters, so we use the Spearman rank coefficient.
 
 # %%
 plt.figure(figsize=(8, 4))
@@ -83,8 +81,7 @@ rs, p = spearmanr(df["logAge"], df["Nc"])
 print("r_s =", round(rs, 2), ", p =", round(p, 2))
 
 # %% [markdown]
-# The points fill a band with no slope, and the Spearman rank correlation coefficient is close to zero:
-# there is no correlation. We use a rank coefficient because $N_c$ has a long tail of large clusters.
+# There is no correlation: the coefficient is close to zero, and the plot shows no slope.
 #
 # ## c) Tidal radii
 #
@@ -105,9 +102,8 @@ print("r_t from", round(rt.min(), 1), "to", round(rt.max(), 1), "pc, median", ro
 # %% [markdown]
 # ## d) Pairs of potentially bound clusters
 #
-# 1. A pair is bound if the distance is less than $3r_t$ of each of the two clusters, that is,
-# $d_{ij} < 3\min(r_{t,i}, r_{t,j})$. The binding is gravitational, so we take the distance
-# in space, from $(X, Y, Z)$.
+# A pair is bound if the distance is less than $3r_t$ of each of the two clusters:
+# $d_{ij} < 3\min(r_{t,i}, r_{t,j})$. We use the distance in space, from $(X, Y, Z)$.
 
 # %%
 lim = 3 * np.minimum.outer(rt, rt)
@@ -118,7 +114,7 @@ print("clusters in at least one pair:", link.any(axis=1).sum())
 print("smallest ratio d / 3r_t:", round((dist / lim)[off].min(), 2))
 
 # %% [markdown]
-# There are no bound pairs: even the pair closest to the criterion is 1.2 times farther than the threshold.
+# There are no bound pairs: even for the pair closest to the criterion the distance is 1.2 times the limit.
 #
 # ## e) The most massive cluster
 
@@ -141,7 +137,7 @@ ax.set_ylabel("$Y$, pc")
 plt.show()
 
 # %% [markdown]
-# In the figure the most massive cluster is red, the neighbors closer than 120 pc are blue, and the circles have radius $3r_t$.
+# The most massive cluster is red, its neighbors within 120 pc are blue, and the circles have radius $3r_t$.
 # None of the neighbors falls inside the red circle.
 #
 # ## Answer

@@ -21,7 +21,8 @@
 `python tools/make_pdf.py` собирает в `pdf/` по файлу на задачу: сначала страницы
 условия этой задачи, потом решение. Ноутбук экспортируется так же, как
 «Save and Export as → PDF» в Jupyter (через LaTeX), только со шрифтами с кириллицей.
-Нужны xelatex (MiKTeX), pandoc (`python -m pip install pypandoc_binary`) и `pypdf`.
+На Mac шрифты берутся из установленного Microsoft Word, на Windows — системные.
+Нужны xelatex (MiKTeX или MacTeX), pandoc (`python -m pip install pypandoc_binary`) и `pypdf`.
 Папка `pdf/` в git не хранится.
 
 ## Что где лежит
@@ -29,6 +30,11 @@
 - `QxxSy/Dn.ipynb`: готовые решения с графиками.
 - `src/`: исходники решений, из них собираются ноутбуки.
 - `tools/py2nb.py`: собирает и прогоняет ноутбук из исходника.
+- `TEXT_GUIDE.md`: как писать тексты решений.
+- `tools/check_text.py`: сравнивает тексты с прошлой версией в git: не изменился ли код,
+  не пропали ли числа из ответа, совпадают ли русская и английская версии.
+- `tools/apply_text.py`: обновляет ноутбук после правки одного текста. Код не запускается, данные не нужны.
+  Если менялся код, нужен `py2nb.py`.
 - `tools/make_pdf.py`: делает PDF «условие + решение».
 - `tools/build_site.py`: собирает решения для сайта в `public/praks/`.
 - `src/cheatsheet.py`: шпаргалка по Python. После правки: `python tools/py2nb.py src/cheatsheet.py cheatsheet.ipynb`,

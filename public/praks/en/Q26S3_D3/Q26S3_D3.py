@@ -6,10 +6,9 @@
 #
 # A satellite moves on a circular orbit with unknown altitude $h$, inclination $i$, longitude of the node
 # $\Omega$ and argument of latitude $u_0$ at epoch $t_0$. The jury's server returned the current azimuth and altitude
-# of the satellite for an observer in Moscow. We need to find the orbital parameters.
+# of the satellite for an observer in Moscow. Find the orbital parameters.
 #
-# **The jury's server no longer responds**, so below are the method, the query function and a short test
-# of the method on a simulated server with made-up parameters. All numbers refer to the simulation.
+# The server no longer responds, so we test the method on a simulated one with made-up parameters.
 
 # %%
 import json
@@ -27,25 +26,26 @@ iers.conf.auto_download = False  # offline run: use the tables shipped with astr
 # %% [markdown]
 # ## Method
 #
-# 1. We query the server every 20 s for 3 h (two revolutions of a low satellite) and record the time
-# of each query by our own (accurate) clock.
-# 2. Model. The orbit radius is $r = R_\oplus + h$, the argument of latitude is $u = u_0 + n(t - t_0)$,
-# $n = \sqrt{GM_\oplus/r^3}$. In the equatorial frame
+# We query the server every 20 s for 3 h (two revolutions of a low satellite) and record the time
+# of each query by our own accurate clock.
+#
+# The orbit radius is $r = R_\oplus + h$, the argument of latitude is $u = u_0 + n(t - t_0)$, $n = \sqrt{GM_\oplus/r^3}$.
+# In the equatorial frame
 #
 # $$\vec r = r\,(\cos\Omega\cos u - \sin\Omega\sin u\cos i,\ \ \sin\Omega\cos u + \cos\Omega\sin u\cos i,\ \ \sin u\sin i).$$
 #
-# 3. The observer at latitude $\varphi$ rotates with the Earth, and the position is set by the local
-# sidereal time $s$: $\vec R = R_\oplus(\cos\varphi\cos s,\ \cos\varphi\sin s,\ \sin\varphi)$. We project the vector to the satellite
-# $\vec\rho = \vec r - \vec R$ onto the local axes "east, north, zenith" and get
-# the unit direction vector.
-# 4. We also convert the azimuth and altitude from the server into a unit vector and fit the four parameters
-# with `curve_fit` on the components of these vectors (this way the azimuth wrapping through 360° does not get in the way).
-# We find the initial guess by a search over a coarse grid.
+# An observer at latitude $\varphi$ and local sidereal time $s$ is at the point
+# $\vec R = R_\oplus(\cos\varphi\cos s,\ \cos\varphi\sin s,\ \sin\varphi)$. We project the vector to the satellite
+# $\vec\rho = \vec r - \vec R$ onto the axes "east, north, zenith" and divide it by its length.
+#
+# We also turn the azimuth and altitude from the server into a unit vector and fit the four parameters
+# to its components, so the azimuth can wrap through 360° without trouble. The initial guess
+# comes from a search over a coarse grid.
 #
 # ## Server query
 #
-# The response format has not survived; we assume JSON with fields `az` and `alt` in degrees. The notebook
-# does not call this function.
+# The response format has not survived, we assume JSON with the fields `az` and `alt` in degrees. The function
+# is not called here.
 
 # %%
 def query_server():
@@ -89,7 +89,7 @@ def to_vec(az, alt):
 # ## Simulation
 #
 # A made-up satellite: $h = 550$ km, $i = 53^\circ$, $\Omega = 120^\circ$, $u_0 = 40^\circ$, response noise
-# $0.05^\circ$. The satellite's altitude can be negative too: the server still returns the direction.
+# $0.05^\circ$. We assume the server also gives directions below the horizon, so the altitude can be negative.
 
 # %%
 np.random.seed(0)
@@ -126,12 +126,12 @@ plt.legend()
 plt.show()
 
 # %% [markdown]
-# The method recovers the input parameters with deviations of at most $2\sigma$. With a working
-# server the simulation should be replaced by a series of `query_server()` calls.
+# The parameters we found differ from the true ones by no more than about $2\sigma$. With a working server
+# the simulation should be replaced by a series of `query_server()` calls.
 #
 # ## Answer
 #
-# There are no real numbers: the jury's server does not respond. For the simulation the method gave:
+# There are no real numbers, all of these refer to the simulation:
 #
 # | Parameter | Found | True |
 # |---|---|---|

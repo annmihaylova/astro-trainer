@@ -3,9 +3,9 @@
 #
 # [Statement (PDF, in Russian)](https://astroedu.ru/assets/problems/hq/2025/Q25S1D.pdf) · data: `mystsat.csv`
 #
-# We are given 500 observations of an Earth satellite from different places: the moment (MJD), the observer's
-# latitude and longitude, and the satellite's altitude and azimuth. We need to estimate the semi-major axis
-# of the orbit and the inclination of the orbit to the equator.
+# We have 500 observations of an Earth satellite from different places: the time (MJD), the latitude and longitude
+# of the observer, the altitude and azimuth of the satellite. Estimate the semi-major axis of the orbit
+# and its inclination to the equator.
 
 # %%
 import numpy as np
@@ -20,15 +20,14 @@ from astropy.timeseries import LombScargle
 
 DATA = "../data/Q25S1/"
 
-# %% [markdown]
-# 1. We read the data.
-
 # %%
 data = pd.read_csv(DATA + "mystsat.csv")
 data.head()
 
 # %% [markdown]
-# 2. We convert altitude and azimuth to equatorial coordinates $\alpha$, $\delta$ with `astropy`.
+# ## Inclination
+#
+# From the altitude, azimuth, place and time of each observation we get the equatorial coordinates $\alpha$, $\delta$.
 
 # %%
 time = Time(data["MJD"], format="mjd")
@@ -39,12 +38,9 @@ eq = altaz.transform_to("icrs")
 alpha, delta = eq.ra.deg, eq.dec.deg
 
 # %% [markdown]
-# 3. Inclination. The satellite moves along a great circle inclined to the equator by an angle $i$,
-# so its coordinates are related by
+# The satellite moves along a great circle inclined to the equator by an angle $i$, so
 #
 # $$\tan\delta = \tan i \cdot \sin(\alpha + \alpha_0).$$
-#
-# We fit this curve to the points.
 
 # %%
 def track(a, i, a0):
@@ -64,13 +60,13 @@ plt.show()
 print("i =", round(i, 1), "°, scatter of points around the curve", round(spread, 1), "°")
 
 # %% [markdown]
-# The points scatter around the curve by about $1.5°$: over three years the orbit turns a little,
-# and this sets the precision of the answer. The inclination is $i \approx 27.5° \pm 1.5°$.
+# The points scatter around the curve by about $1.5°$, because the orbit turns a little over three years.
+# We take this scatter as the uncertainty of the answer: $i \approx 27.5° \pm 1.5°$.
 #
-# 4. Period. The satellite's declination changes with its orbital period. We find this period
-# from the Lomb–Scargle periodogram. It is an analog of the Fourier transform for data unevenly
-# spaced in time: for each trial period a sinusoid is fitted to the points,
-# and the better it fits, the higher the peak.
+# ## Period
+#
+# The declination of the satellite changes with its orbital period. The observations are unevenly spaced
+# in time, so we use the Lomb–Scargle periodogram.
 
 # %%
 freq = np.linspace(1 / 40, 1 / 10, 100000)
@@ -85,7 +81,9 @@ plt.show()
 print("P =", round(P, 2), "d")
 
 # %% [markdown]
-# 5. We find the semi-major axis from Kepler's third law:
+# ## Semi-major axis
+#
+# From Kepler's third law
 #
 # $$a = \left(\frac{G M_\oplus P^2}{4\pi^2}\right)^{1/3}.$$
 
@@ -95,7 +93,7 @@ a = (GM * (P * 86400) ** 2 / (4 * np.pi ** 2)) ** (1 / 3)
 print("a =", round(a / 1e3), "km")
 
 # %% [markdown]
-# A period of 27.3 days and $a \approx 4\cdot10^5$ km: this "satellite" is the Moon.
+# The period is 27.3 days and $a \approx 4\cdot10^5$ km. This "satellite" is the Moon.
 #
 # ## Answer
 #
