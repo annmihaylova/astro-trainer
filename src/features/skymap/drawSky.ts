@@ -448,10 +448,11 @@ function drawStars(
     camera: SkyCamera,
     data: SkyData,
     look: SkyLook,
+    faintest = LOOKS[look].limitingMagnitude,
 ) {
     // Чем ближе смотрим, тем крупнее точки и больше слабых звёзд.
     const zoom = Math.sqrt(NORMAL_FIELD_DEG / camera.fieldDeg)
-    const limit = LOOKS[look].limitingMagnitude + 1.6 * Math.log2(zoom)
+    const limit = faintest + 1.6 * Math.log2(zoom)
     // На маленькой карте звёзды чуть мельче.
     const scale = clamp(
         Math.min(size.width, size.height) / 520,
@@ -535,6 +536,8 @@ export type SkyScene = {
     showNames: boolean
     // сетка координат планетария
     showGrid?: boolean
+    // самые слабые звёзды карты, если не как обычно
+    faintest?: number
 }
 
 /*
@@ -553,6 +556,7 @@ export function drawSky(
         showLines,
         showNames,
         showGrid = look === 'planetarium',
+        faintest,
     }: SkyScene,
 ) {
     const projection = createProjection(camera, size)
@@ -585,7 +589,15 @@ export function drawSky(
             target,
         )
     } else {
-        drawStars(context, projection, size, camera, data, look)
+        drawStars(
+            context,
+            projection,
+            size,
+            camera,
+            data,
+            look,
+            faintest,
+        )
     }
 
     if (showNames) {

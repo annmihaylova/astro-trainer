@@ -1,24 +1,23 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Layers } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 
 import { defineText, useText } from '../../i18n/text'
 import type { SectionKey } from '../../siteSections'
 import BarButton from '../BarButton'
 import FullScreen from '../FullScreen'
-import type { Difficulty } from '../FullScreen'
 
 
 const text = defineText({
     ru: {
-        deck: 'Колода',
+        settings: 'Настройки',
         learned: 'Выучено',
         count: (learned: number, total: number) => `${learned} из ${total}`,
         allLearned: 'Всё выучено',
         saveError: 'Ответы не сохраняются.',
     },
     en: {
-        deck: 'Deck',
+        settings: 'Settings',
         learned: 'Learned',
         count: (learned: number, total: number) => `${learned} of ${total}`,
         allLearned: 'All learned',
@@ -30,40 +29,37 @@ const text = defineText({
 type TrainerScreenProps = {
     section: SectionKey
     title: string
-    difficulty: Difficulty
     learned: number
     total: number
     queueLength: number
     saveError: string
     // false, пока колода не загружена: выбирать ещё нечего
     isReady: boolean
-    renderDeck: (close: () => void) => ReactNode
+    renderSettings: (close: () => void) => ReactNode
     children: ReactNode
 }
 
 
 /*
  * Тренажёр на весь экран: карточка от края до края,
- * сверху название с прогрессом, сложность и колода.
+ * сверху название с прогрессом и настройки.
  */
 function TrainerScreen({
     section,
     title,
-    difficulty,
     learned,
     total,
     queueLength,
     saveError,
     isReady,
-    renderDeck,
+    renderSettings,
     children,
 }: TrainerScreenProps) {
     const t = useText(text)
-    const [isDeckOpen, setIsDeckOpen] = useState(false)
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
     return (
         <FullScreen
-            difficulty={isReady ? difficulty : undefined}
             note={isReady && total > 0 ? (
                 <span className="trainer-progress">
                     <span className="visually-hidden">{t.learned}</span>
@@ -81,10 +77,10 @@ function TrainerScreen({
             title={title}
             tools={isReady ? (
                 <BarButton
-                    icon={Layers}
-                    label={t.deck}
+                    icon={SlidersHorizontal}
+                    label={t.settings}
                     isLabelled
-                    onClick={() => setIsDeckOpen(true)}
+                    onClick={() => setIsSettingsOpen(true)}
                     opensDialog
                 />
             ) : null}
@@ -99,8 +95,8 @@ function TrainerScreen({
                 </p>
             ) : null}
 
-            {isDeckOpen
-                ? renderDeck(() => setIsDeckOpen(false))
+            {isSettingsOpen
+                ? renderSettings(() => setIsSettingsOpen(false))
                 : null}
         </FullScreen>
     )

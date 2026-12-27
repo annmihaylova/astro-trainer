@@ -56,7 +56,7 @@ function renderFormula(
 
 
 // Мельче этого индексы уже не прочитать: дальше формула прокручивается.
-const MIN_FORMULA_SCALE = 0.7
+const MIN_FORMULA_PX = 12
 
 
 function MathFormula({
@@ -86,13 +86,17 @@ function MathFormula({
         let scale = 1
 
         const observer = new ResizeObserver(() => {
+            const content = element.firstElementChild
+            const fullSize = content
+                ? parseFloat(getComputedStyle(content).fontSize) / scale
+                : MIN_FORMULA_PX
             const fullWidth = element.scrollWidth > element.clientWidth
                 || scale < 1
-                ? (element.firstElementChild?.scrollWidth ?? 0) / scale
+                ? (content?.scrollWidth ?? 0) / scale
                 : 0
             const nextScale = fullWidth > element.clientWidth
                 ? Math.max(
-                    MIN_FORMULA_SCALE,
+                    Math.min(1, MIN_FORMULA_PX / fullSize),
                     Math.floor(element.clientWidth / fullWidth * 98) / 100,
                 )
                 : 1

@@ -2,23 +2,9 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 
 import { useFlashcardControls } from '../../hooks/useFlashcardControls'
-import { defineText, useText } from '../../i18n/text'
-
-
-const text = defineText({
-    ru: {
-        showAnswer: 'Показать ответ',
-        spaceKey: 'Пробел',
-        dontKnow: 'Не знаю',
-        know: 'Знаю',
-    },
-    en: {
-        showAnswer: 'Show answer',
-        spaceKey: 'Space',
-        dontKnow: 'I don\'t know',
-        know: 'I know',
-    },
-})
+import { useText } from '../../i18n/text'
+import AnswerButtons from './AnswerButtons'
+import { answerText } from './answerText'
 
 
 type StudyCardProps = {
@@ -53,7 +39,7 @@ function StudyCard({
     onReveal,
     onAnswer,
 }: StudyCardProps) {
-    const t = useText(text)
+    const t = useText(answerText)
     const cardRef = useRef<HTMLElement | null>(null)
 
     const controls = useFlashcardControls({
@@ -90,41 +76,11 @@ function StudyCard({
                 {isAnswerVisible ? answer : question}
             </div>
 
-            <div className="study-actions">
-                {isAnswerVisible ? (
-                    <>
-                        <button
-                            className="btn btn--danger"
-                            key="unknown"
-                            onClick={() => controls.answer(false)}
-                            type="button"
-                        >
-                            <kbd aria-hidden="true">←</kbd>
-                            {t.dontKnow}
-                        </button>
-
-                        <button
-                            className="btn btn--success"
-                            key="know"
-                            onClick={() => controls.answer(true)}
-                            type="button"
-                        >
-                            {t.know}
-                            <kbd aria-hidden="true">→</kbd>
-                        </button>
-                    </>
-                ) : (
-                    <button
-                        className="btn btn--primary"
-                        key="reveal"
-                        onClick={controls.reveal}
-                        type="button"
-                    >
-                        {t.showAnswer}
-                        <kbd aria-hidden="true">{t.spaceKey}</kbd>
-                    </button>
-                )}
-            </div>
+            <AnswerButtons
+                isAnswerVisible={isAnswerVisible}
+                onAnswer={controls.answer}
+                onReveal={controls.reveal}
+            />
         </article>
     )
 }

@@ -47,6 +47,9 @@ const text = defineText({
 
 type GeneratorFormProps = {
     initialParameters: SkyChartParameters
+    // общая с выбором «мало, средне, много» над формой
+    limitingMagnitude: number
+    onLimitingMagnitude: (value: number) => void
     onGenerate: (parameters: SkyChartParameters) => void
     dataReady: boolean
     dataFailed: boolean
@@ -65,6 +68,8 @@ function inputValue(value: number) {
 // Карта с заданными параметрами. Случайную строит кнопка над формой.
 function GeneratorForm({
     initialParameters,
+    limitingMagnitude,
+    onLimitingMagnitude,
     onGenerate,
     dataReady,
     dataFailed,
@@ -87,7 +92,10 @@ function GeneratorForm({
             noValidate
             onSubmit={(event) => {
                 event.preventDefault()
-                onGenerate(normalizeParameters(parameters))
+                onGenerate(normalizeParameters({
+                    ...parameters,
+                    limitingMagnitude,
+                }))
             }}
         >
             <Glide
@@ -211,11 +219,10 @@ function GeneratorForm({
                     min="-2"
                     max="8"
                     step="0.1"
-                    value={inputValue(parameters.limitingMagnitude)}
-                    onChange={(event) => setParameters({
-                        ...parameters,
-                        limitingMagnitude: inputNumber(event),
-                    })}
+                    value={inputValue(limitingMagnitude)}
+                    onChange={(event) => (
+                        onLimitingMagnitude(inputNumber(event))
+                    )}
                 />
             </label>
 
@@ -224,9 +231,10 @@ function GeneratorForm({
             <button
                 className="btn"
                 type="submit"
-                disabled={!dataReady || Object.values(parameters).some(
-                    Number.isNaN,
-                )}
+                disabled={!dataReady || [
+                    ...Object.values(parameters),
+                    limitingMagnitude,
+                ].some(Number.isNaN)}
             >
                 {t.generate}
             </button>

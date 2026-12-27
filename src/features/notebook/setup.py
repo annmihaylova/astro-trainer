@@ -1,7 +1,11 @@
 # Обвязка вокруг кода из ячеек: показывает последнее выражение,
 # графики и таблицы так же, как Jupyter.
+import ast
 import base64
+import builtins
+import inspect
 import io
+import json
 import os
 import sys
 import traceback
@@ -99,3 +103,47 @@ def add_file(name, buffer):
 
 def list_files():
     return "\n".join(sorted(os.listdir(FOLDER)))
+
+
+def look_up(node):
+    # только имена, поля и ключи: подсказка ничего не вычисляет
+    if isinstance(node, ast.Name):
+        if node.id in scope:
+            return scope[node.id]
+        return getattr(builtins, node.id)
+    if isinstance(node, ast.Attribute):
+        return getattr(look_up(node.value), node.attr)
+    if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+        return look_up(node.value)[node.slice.value]
+    if isinstance(node, ast.Constant):
+        return node.value
+    raise LookupError
+
+
+def keys_of(value):
+    for name in ("columns", "colnames"):
+        if hasattr(value, name):
+            return list(getattr(value, name))
+    if getattr(value, "dtype", None) is not None and value.dtype.names:
+        return list(value.dtype.names)
+    return list(value.keys()) if isinstance(value, dict) else []
+
+
+def suggest(kind, path):
+    own, names = [], []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        value = look_up(ast.parse(path, mode="eval").body)
+        if kind == "keys":
+            own = [key for key in keys_of(value) if isinstance(key, str)]
+        elif kind == "parameters":
+            names = [
+                item.name for item in inspect.signature(value).parameters.values()
+                if item.kind in (item.POSITIONAL_OR_KEYWORD, item.KEYWORD_ONLY)
+            ]
+        else:
+            names = [name for name in dir(value) if not name.startswith("_")]
+            if hasattr(value, "columns") and hasattr(value, "iloc"):
+                own = [key for key in value.columns
+                       if isinstance(key, str) and key in names]
+    return json.dumps({"own": own, "names": names})

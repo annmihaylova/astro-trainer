@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { CellOutput, FromPython, ToPython } from './messages'
+import type {
+    CellOutput,
+    FromPython,
+    LiveAnswer,
+    LiveQuestion,
+    ToPython,
+} from './messages'
 
 
 export type PythonState =
@@ -21,6 +27,9 @@ export type CellRun = {
 // Бесконечный print не должен занять всю память страницы.
 const MAX_TEXT = 60_000
 const MAX_OUTPUTS = 200
+
+// Дольше подсказку не ждём: покажем то, что известно и без Python.
+const SUGGEST_TIMEOUT = 150
 
 
 function addOutput(
@@ -56,6 +65,10 @@ export function usePython(
     const workerRef = useRef<Worker | null>(null)
     const countRef = useRef(0)
     const ticketRef = useRef(0)
+    const questionRef = useRef<{
+        id: number
+        resolve: (answer: LiveAnswer | null) => void
+    } | null>(null)
     // Файлы ученика: новый Python получает их снова.
     const ownFilesRef = useRef(new Map<string, ArrayBuffer>())
     const [state, setState] = useState<PythonState>({ name: 'off' })
@@ -143,6 +156,11 @@ export function usePython(
                     }))
                     setState({ name: 'ready' })
                     break
+                case 'suggested':
+                    if (questionRef.current?.id === data.id) {
+                        questionRef.current.resolve(data.answer)
+                    }
+                    break
             }
         }
         worker.onerror = (event) => {
@@ -192,6 +210,31 @@ export function usePython(
         worker.postMessage(message)
     }
 
+    const isBusy = Object.values(runs).some((run) => run.state === 'waiting')
+
+    // Спросить у Python о том, что уже посчитано. null — он занят.
+    function ask(question: LiveQuestion): Promise<LiveAnswer | null> {
+        const worker = workerRef.current
+
+        questionRef.current?.resolve(null)
+
+        if (!worker || isBusy || state.name !== 'ready') {
+            return Promise.resolve(null)
+        }
+
+        return new Promise((resolve) => {
+            const id = (questionRef.current?.id ?? 0) + 1
+
+            questionRef.current = { id, resolve }
+            worker.postMessage({
+                type: 'suggest',
+                id,
+                question,
+            } satisfies ToPython)
+            window.setTimeout(() => resolve(null), SUGGEST_TIMEOUT)
+        })
+    }
+
     useEffect(() => () => {
         workerRef.current?.terminate()
         workerRef.current = null
@@ -201,9 +244,10 @@ export function usePython(
         state,
         files,
         runs,
-        isBusy: Object.values(runs).some((run) => run.state === 'waiting'),
+        isBusy,
         run,
         stop,
+        ask,
         addFile,
     }
 }

@@ -1,7 +1,7 @@
 import './skycharts.css'
 import './skycharts-exercise.css'
 
-import { Printer, ListChecks, MapPlus } from 'lucide-react'
+import { ListChecks, MapPlus, SlidersHorizontal } from 'lucide-react'
 import {
     Fragment,
     useEffect,
@@ -90,6 +90,7 @@ import {
 } from './skycharts/chartParameters'
 import ChartTools from './skycharts/ChartTools'
 import CheckBar from './skycharts/CheckBar'
+import ChartLookDialog from './skycharts/ChartLookDialog'
 import NewChartDialog from './skycharts/NewChartDialog'
 import OrientationPanel from './skycharts/OrientationPanel'
 import {
@@ -106,7 +107,6 @@ import { countAnswered } from './skycharts/taskProgress'
 import { useChartSky } from './skycharts/useChartSky'
 import { usePrintVariant } from './skycharts/usePrintVariant'
 import { useSkyChartData } from './skycharts/useSkyChartData'
-import { useSkyChartDifficulty } from './skycharts/useSkyChartDifficulty'
 import { useSkyChartResultSave } from './skycharts/useSkyChartResultSave'
 import {
     activeChartOf,
@@ -128,7 +128,7 @@ const text = defineText({
         },
         tasks: 'Задания',
         newChart: 'Новая карта',
-        print: 'Вариант для печати',
+        settings: 'Настройки',
         started: 'начато',
         loading: 'Загрузка…',
         loadFailed: 'Карта не загрузилась.',
@@ -147,7 +147,7 @@ const text = defineText({
         },
         tasks: 'Tasks',
         newChart: 'New chart',
-        print: 'Printable variant',
+        settings: 'Settings',
         started: 'started',
         loading: 'Loading…',
         loadFailed: 'The chart did not load.',
@@ -207,7 +207,7 @@ function SkyChartsPage() {
         useState<string | null>(null)
     )
     const [openDialog, setOpenDialog] = (
-        useState<'newChart' | 'print' | null>(null)
+        useState<'newChart' | 'look' | 'print' | null>(null)
     )
     const [question, setQuestion] = useState<
         Question & { onConfirm: () => void } | null
@@ -1065,8 +1065,6 @@ function SkyChartsPage() {
         )
     }
 
-    const difficulty = useSkyChartDifficulty()
-
     // Привычные фигуры целиком — вместо одних только пропущенных линий.
     const referenceLines = useMemo(() => {
         if (!showReference || !evaluation) {
@@ -1135,7 +1133,6 @@ function SkyChartsPage() {
                     <span>{t.tasks}</span>
                 </button>
             ) : null}
-            difficulty={session ? difficulty : undefined}
             isDark={chartSky.look !== 'chart'}
             note={activeTask
                 ? SKY_CHART_TASK_TITLES[language][activeTask.kind]
@@ -1152,9 +1149,10 @@ function SkyChartsPage() {
                         opensDialog
                     />
                     <BarButton
-                        icon={Printer}
-                        label={t.print}
-                        onClick={() => setOpenDialog('print')}
+                        icon={SlidersHorizontal}
+                        label={t.settings}
+                        isLabelled
+                        onClick={() => setOpenDialog('look')}
                         opensDialog
                     />
                 </>
@@ -1320,6 +1318,7 @@ function SkyChartsPage() {
                     onCustomChart={(parameters) => (
                         startNewExercise(parameters, false)
                     )}
+                    onPrint={() => setOpenDialog('print')}
                     onRandomChart={buildRandomChart}
                     // Широта и звёздное время — ответ на задание.
                     parameters={hidesOrientation
@@ -1330,6 +1329,10 @@ function SkyChartsPage() {
                         }
                         : chartParameters}
                 />
+            ) : null}
+
+            {openDialog === 'look' ? (
+                <ChartLookDialog onClose={() => setOpenDialog(null)} />
             ) : null}
 
             {openDialog === 'print' ? (

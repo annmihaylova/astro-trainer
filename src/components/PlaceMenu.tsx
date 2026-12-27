@@ -11,8 +11,8 @@ import './PlaceMenu.css'
 
 
 /*
- * Где мы и куда ещё можно пойти: название занятия, под ним
- * прогресс, а по нажатию — соседние занятия и другие разделы.
+ * Где мы: название занятия, под ним прогресс, а по нажатию —
+ * соседние занятия этого раздела.
  */
 function PlaceMenu({
     section,
@@ -28,7 +28,8 @@ function PlaceMenu({
     const openPage = usePageTransition()
     const [isOpen, setIsOpen] = useState(false)
     const rootRef = useRef<HTMLDivElement | null>(null)
-    const current = siteSections.find(({ key }) => key === section)
+    const places = siteSections.find(({ key }) => key === section)?.places
+        ?? []
 
     useEffect(() => {
         if (!isOpen) {
@@ -101,67 +102,31 @@ function PlaceMenu({
 
             {isOpen ? (
                 <nav
-                    aria-label={t.navLabel}
+                    aria-label={t.sections[section]}
                     className="place-menu"
                     // клавиши тренажёра молчат, пока меню открыто
                     data-own-keys
                 >
-                    {current ? (
-                        <>
-                            <p>{t.sections[current.key]}</p>
-
-                            <ul>
-                                {current.places.map(({ key, path }) => (
-                                    <li key={key}>
-                                        <Link
-                                            aria-current={path === pathname
-                                                ? 'page'
-                                                : undefined}
-                                            onClick={(event) => {
-                                                setIsOpen(false)
-                                                openPage(
-                                                    event,
-                                                    path,
-                                                    'forward',
-                                                )
-                                            }}
-                                            to={path}
-                                        >
-                                            {t.places[key]}
-                                            {path === pathname ? (
-                                                <Check
-                                                    aria-hidden="true"
-                                                    size={18}
-                                                />
-                                            ) : null}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    ) : null}
-
-                    <ul className="place-menu-sections">
-                        {siteSections
-                            .filter(({ key }) => key !== section)
-                            .map(({ key, path, icon: Icon }) => (
-                                <li key={key}>
-                                    <Link
-                                        onClick={(event) => {
-                                            setIsOpen(false)
-                                            openPage(event, path, 'back')
-                                        }}
-                                        to={path}
-                                    >
-                                        <Icon
-                                            aria-hidden="true"
-                                            size={18}
-                                            strokeWidth={1.75}
-                                        />
-                                        {t.sections[key]}
-                                    </Link>
-                                </li>
-                            ))}
+                    <ul>
+                        {places.map(({ key, path }) => (
+                            <li key={key}>
+                                <Link
+                                    aria-current={path === pathname
+                                        ? 'page'
+                                        : undefined}
+                                    onClick={(event) => {
+                                        setIsOpen(false)
+                                        openPage(event, path, 'forward')
+                                    }}
+                                    to={path}
+                                >
+                                    {t.places[key]}
+                                    {path === pathname ? (
+                                        <Check aria-hidden="true" size={18} />
+                                    ) : null}
+                                </Link>
+                            </li>
+                        ))}
                     </ul>
                 </nav>
             ) : null}

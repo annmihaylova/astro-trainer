@@ -21,6 +21,10 @@ import {
 } from '../data/stars'
 import type { Star } from '../data/stars'
 import SkyMap from '../features/skymap/SkyMap'
+import {
+    setSkyLevel,
+    useSkySettings,
+} from '../features/skymap/skySettings'
 import { useSkyView } from '../features/skymap/useSkyView'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import { useLanguage } from '../i18n/language'
@@ -58,10 +62,10 @@ import type {
 import { getCardSeed } from '../features/skymap/cardSeed'
 import StreakPips from './trainer/StreakPips'
 import StudyCard from './trainer/StudyCard'
-import DeckDialog from './trainer/DeckDialog'
 import DeckOptions from './trainer/DeckOptions'
-import { useSkyDifficulty } from './trainer/useSkyDifficulty'
+import SkyLookOptions from './trainer/SkyLookOptions'
 import TrainerScreen from './trainer/TrainerScreen'
+import TrainerSettings from './trainer/TrainerSettings'
 import TrainerStatus from './trainer/TrainerStatus'
 import './trainer/trainer.css'
 
@@ -789,16 +793,15 @@ function StarsTrainer() {
 
 
     const isReady = !isProgressLoading && !loadError
-    const difficulty = useSkyDifficulty()
+    const { level } = useSkySettings()
 
     return (
         <TrainerScreen
-            difficulty={difficulty}
             isReady={isReady}
             learned={learnedStarsCount}
             queueLength={deck.queue.length}
-            renderDeck={(close) => (
-                <DeckDialog
+            renderSettings={(close) => (
+                <TrainerSettings
                     isDisabled={!isReady}
                     onClose={close}
                     onReset={() => void resetProgress()}
@@ -811,6 +814,8 @@ function StarsTrainer() {
                         ? t.resetMain(mainStars.length)
                         : t.resetAll(stars.length)}
                 >
+                    <SkyLookOptions onChange={setSkyLevel} value={level} />
+
                     <DeckOptions
                         isOn={(mode) => studyMode === mode}
                         onToggle={(mode) => void changeStudyMode(mode)}
@@ -821,7 +826,7 @@ function StarsTrainer() {
                         }))}
                         title={t.title}
                     />
-                </DeckDialog>
+                </TrainerSettings>
             )}
             saveError={saveError}
             section="nabla"

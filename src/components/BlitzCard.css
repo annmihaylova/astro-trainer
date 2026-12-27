@@ -1,0 +1,376 @@
+/*
+ * Карточка блица на столе. Размер у неё постоянный, поэтому
+ * при перевороте ничего не сдвигается, а длинное содержание
+ * прокручивается внутри.
+ */
+.blitz-table {
+    --study-swipe-x: 0px;
+    --study-swipe-rotation: 0deg;
+    --card-drop: 0 18px 44px rgb(38 50 96 / 16%);
+    --card-shadow:
+        0 0 0 1px rgb(44 62 112 / 10%),
+        0 2px 4px rgb(38 50 96 / 8%),
+        var(--card-drop);
+    --card: var(--surface);
+
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 520px) auto;
+    grid-template-columns: minmax(0, 760px);
+    align-content: center;
+    justify-content: center;
+    padding:
+        var(--bar-space)
+        var(--edge-right)
+        var(--edge-bottom)
+        var(--edge-left);
+    outline: none;
+    touch-action: pan-y pinch-zoom;
+}
+
+/* Ночью тени почти не видно: карточку отделяет цвет. */
+:root:not([data-theme="light"]) .blitz-table {
+    --card: var(--surface-raised);
+    --card-drop: 0 18px 44px rgb(0 0 0 / 34%);
+    --card-shadow:
+        0 0 0 1px rgb(150 168 228 / 16%),
+        var(--card-drop);
+}
+
+.blitz-table > .study-actions {
+    /* под карточкой ещё видны края колоды */
+    padding-top: var(--space-6);
+}
+
+.blitz-place {
+    position: relative;
+    min-height: 0;
+}
+
+.blitz-card,
+.blitz-under,
+.blitz-face {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+}
+
+.blitz-card {
+    transform:
+        translateX(var(--study-swipe-x))
+        rotate(var(--study-swipe-rotation));
+    transform-origin: 50% 90%;
+    transition: transform 180ms ease;
+}
+
+.study-is-dragging .blitz-card {
+    transition: none;
+}
+
+.blitz-table:focus-visible .blitz-card:not([data-pile]) {
+    outline: 2px solid var(--page-accent);
+    outline-offset: 3px;
+}
+
+/*
+ * Отложенная карточка: та же самая, уменьшенная и сдвинутая в свою
+ * стопку. Место и масштаб считает BlitzCard.tsx, полёт —
+ * blitzFlight.ts. Без стопок её видно только в полёте.
+ */
+.blitz-card[data-pile] {
+    z-index: 1;
+    pointer-events: none;
+    transform:
+        translate(
+            calc(var(--pile-x) + var(--pose-x)),
+            calc(var(--pile-y) + var(--pose-y))
+        )
+        rotate(var(--pose-angle))
+        scale(var(--pile-scale));
+    transform-origin: center;
+    transition: none;
+    visibility: hidden;
+}
+
+.blitz-card[data-pile="unknown"] {
+    --pile-x: var(--unknown-x);
+    --pile-y: var(--unknown-y);
+}
+
+.blitz-card[data-pile="known"] {
+    --pile-x: var(--known-x);
+    --pile-y: var(--known-y);
+}
+
+.blitz-card[data-pile] .blitz-face {
+    overflow: hidden;
+}
+
+/* Следующие карточки колоды: из-под верхней видны нижние края. */
+.blitz-under {
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.blitz-under[data-depth="1"] {
+    transform: translateY(8px) scaleX(0.975);
+}
+
+.blitz-under[data-depth="2"] {
+    transform: translateY(16px) scaleX(0.95);
+}
+
+.blitz-face {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* прокручивается сама, поэтому и жесты ограничивает сама */
+    touch-action: pan-y pinch-zoom;
+    background: var(--card);
+    box-shadow: var(--card-shadow, 0 0 0 1px var(--border));
+    scrollbar-width: thin;
+    transition: background-color 120ms ease;
+}
+
+.study-swipe-left .blitz-card:not([data-pile]) .blitz-face {
+    background: var(--danger-tint);
+}
+
+.study-swipe-right .blitz-card:not([data-pile]) .blitz-face {
+    background: var(--success-tint);
+}
+
+/* Подпись свайпа — у края, который уходит с экрана последним. */
+.blitz-table [data-know]::before,
+.blitz-table [data-know]::after {
+    top: auto;
+    bottom: var(--space-3);
+}
+
+.blitz-table [data-know]::before {
+    right: var(--space-4);
+    left: auto;
+}
+
+.blitz-table [data-know]::after {
+    right: auto;
+    left: var(--space-4);
+}
+
+/* Переворот: лицо уходит ребром, за ним выходит оборот. */
+.blitz-front {
+    cursor: pointer;
+}
+
+.blitz-front[data-turned] {
+    visibility: hidden;
+    animation: blitz-turn-away 120ms ease-in;
+}
+
+.blitz-back {
+    animation: blitz-turn-in 300ms ease-out;
+}
+
+@keyframes blitz-turn-away {
+    from {
+        visibility: visible;
+        transform: perspective(1800px) rotateY(0deg);
+    }
+
+    to {
+        visibility: visible;
+        transform: perspective(1800px) rotateY(90deg);
+    }
+}
+
+@keyframes blitz-turn-in {
+    0%,
+    40% {
+        transform: perspective(1800px) rotateY(-90deg);
+    }
+
+    100% {
+        transform: perspective(1800px) rotateY(0deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blitz-front[data-turned],
+    .blitz-back {
+        animation: none;
+    }
+}
+
+/* Содержание по центру, а если не помещается — от верхнего края. */
+.blitz-content {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-5);
+    margin-block: auto;
+}
+
+.blitz-question {
+    max-width: 24em;
+    font-size: clamp(24px, 2.6vw, 32px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+}
+
+/* буква в вопросе не раздвигает строки */
+.blitz-question .katex {
+    font-size: 1.1em;
+    line-height: 1;
+}
+
+.blitz-given {
+    line-height: 1.6;
+}
+
+.blitz-given > p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.blitz-given ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.blitz-asked {
+    max-width: 60ch;
+    align-self: center;
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+    line-height: 1.4;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.blitz-back .math-formula {
+    width: 100%;
+    font-size: 1.4em;
+}
+
+.blitz-back .blitz-formula-note {
+    text-align: center;
+    text-wrap: pretty;
+}
+
+.blitz-back .streak {
+    align-self: center;
+    justify-content: center;
+}
+
+/* Стопки ответов по бокам: только на широком экране. */
+.blitz-pile {
+    display: none;
+}
+
+@media (min-width: 1180px) and (min-height: 501px) {
+    .blitz-table {
+        grid-template-columns:
+            minmax(140px, 1fr)
+            minmax(0, 760px)
+            minmax(140px, 1fr);
+        column-gap: var(--space-6);
+    }
+
+    .blitz-table > .study-actions {
+        grid-column: 2;
+    }
+
+    .blitz-pile {
+        display: grid;
+        width: 100%;
+        align-self: center;
+        justify-items: center;
+        gap: var(--space-5);
+        color: var(--text-muted);
+        font-size: var(--text-sm);
+    }
+
+    .blitz-pile-slot {
+        display: block;
+        width: min(100%, 220px);
+        border: 1.5px dashed var(--border-strong);
+        border-radius: 12px;
+        aspect-ratio: var(--card-ratio, 3 / 2);
+    }
+
+    .blitz-card[data-pile] {
+        visibility: visible;
+    }
+
+    /* в уменьшенном виде кромка осталась бы тоньше пикселя */
+    .blitz-card[data-pile] .blitz-face {
+        border-radius: calc(12px / var(--pile-scale));
+        box-shadow:
+            0 0 0 calc(1px / var(--pile-scale)) var(--border-strong),
+            var(--card-drop);
+        transition:
+            background-color 240ms ease,
+            border-radius 480ms cubic-bezier(0.5, 0, 0.6, 1),
+            box-shadow 480ms cubic-bezier(0.5, 0, 0.6, 1);
+    }
+
+    .blitz-pile strong {
+        margin-left: var(--space-2);
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+}
+
+/* Телефон: карточка занимает всё место над кнопками. */
+@media (max-width: 760px) {
+    .blitz-table {
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .blitz-face {
+        padding: var(--space-4);
+    }
+}
+
+/* Телефон на боку: кнопки справа, иначе карточке не хватит высоты. */
+@media (min-width: 480px) and (max-height: 500px) {
+    .blitz-table {
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 176px;
+        column-gap: var(--space-4);
+        padding-bottom: calc(var(--edge-bottom) + var(--space-3));
+    }
+
+    .blitz-table > .study-actions {
+        flex-direction: column;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .blitz-table > .study-actions .btn {
+        flex: none;
+    }
+
+    .blitz-face {
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .blitz-content {
+        gap: var(--space-3);
+    }
+
+    .blitz-question {
+        font-size: 22px;
+    }
+}

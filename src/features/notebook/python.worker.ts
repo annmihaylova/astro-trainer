@@ -1,5 +1,11 @@
 import setup from './setup.py?raw'
-import type { CellOutput, FromPython, ToPython } from './messages'
+import type {
+    CellOutput,
+    FromPython,
+    LiveAnswer,
+    LiveQuestion,
+    ToPython,
+} from './messages'
 
 
 /*
@@ -159,6 +165,18 @@ async function run(id: string, source: string) {
 }
 
 
+function suggest({ kind, path }: LiveQuestion): LiveAnswer | null {
+    try {
+        const answer = python?.globals.get('suggest')(kind, path) as string
+
+        return JSON.parse(answer) as LiveAnswer
+    } catch {
+        // имени ещё нет или до него не дойти без вычислений
+        return null
+    }
+}
+
+
 // Сообщения выполняются по очереди, как ячейки в Jupyter.
 let queue = Promise.resolve()
 
@@ -175,6 +193,12 @@ page.onmessage = ({ data: message }) => {
             }
         } else if (message.type === 'run') {
             await run(message.id, message.code)
+        } else if (message.type === 'suggest') {
+            page.postMessage({
+                type: 'suggested',
+                id: message.id,
+                answer: suggest(message.question),
+            })
         } else if (python) {
             python.globals.get('add_file')(message.name, message.data)
             page.postMessage({ type: 'files', files: listFiles() })

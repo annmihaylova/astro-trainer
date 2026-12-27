@@ -20,12 +20,14 @@ import PrakAnswer from '../../components/PrakAnswer'
 import { dataArchiveUrls, loadPrakIndex } from '../../data/praks'
 import type { PrakTask } from '../../data/praks'
 import CodeEditor from '../../features/notebook/CodeEditor'
+import type { SuggestAt } from '../../features/notebook/CodeEditor'
 import {
     createCodeCell,
     toJupyter,
 } from '../../features/notebook/notebookFile'
 import type { NotebookCell } from '../../features/notebook/notebookFile'
 import type { CellOutput } from '../../features/notebook/messages'
+import { getSuggestions } from '../../features/notebook/suggestions'
 import { useNotebookCode } from '../../features/notebook/useNotebookCode'
 import { usePython } from '../../features/notebook/usePython'
 import type { CellRun } from '../../features/notebook/usePython'
@@ -159,12 +161,14 @@ function CodeCell({
     onChange,
     onRun,
     onRemove,
+    suggest,
 }: {
     cell: NotebookCell
     run: CellRun | undefined
     onChange: (source: string) => void
     onRun: (goNext: boolean) => void
     onRemove?: () => void
+    suggest: SuggestAt
 }) {
     const t = useText(text)
 
@@ -190,6 +194,7 @@ function CodeCell({
                     label={t.cellCode}
                     onChange={onChange}
                     onRun={onRun}
+                    suggest={suggest}
                     value={cell.source}
                 />
 
@@ -305,6 +310,26 @@ function NotebookWork({ task }: { task: PrakTask }) {
         } else {
             insertCell(createCodeCell(), cells.length)
         }
+    }
+
+    function suggest(
+        cell: NotebookCell,
+        ...[before, after, isAsked]: Parameters<SuggestAt>
+    ) {
+        const sources = (cells ?? []).map(({ source }) => source)
+        const index = (cells ?? []).findIndex(({ id }) => id === cell.id)
+
+        return getSuggestions({
+            before,
+            after,
+            above: sources.slice(0, index).join('\n'),
+            code: sources
+                .with(index, before.replace(/\w*$/, '') + after)
+                .join('\n'),
+            files: python.files,
+            isAsked,
+            ask: python.ask,
+        })
     }
 
     function download() {
@@ -435,6 +460,12 @@ function NotebookWork({ task }: { task: PrakTask }) {
                             : undefined}
                         onRun={(goNext) => runCell(cell, goNext)}
                         run={python.runs[cell.id]}
+                        suggest={(before, after, isAsked) => suggest(
+                            cell,
+                            before,
+                            after,
+                            isAsked,
+                        )}
                     />
                 ))}
             </div>
@@ -524,7 +555,7 @@ function Notebook({ task }: { task: PrakTask }) {
 
     return (
         <FullScreen
-            actions={(
+            tools={(
                 <Glide
                     aria-label={t.view}
                     className="segmented notebook-view"

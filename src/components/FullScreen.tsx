@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -8,8 +7,6 @@ import { usePageTransition } from '../pageTransition'
 import { siteSections } from '../siteSections'
 import type { SectionKey } from '../siteSections'
 import BrowserFullScreen from './BrowserFullScreen'
-import Dialog from './Dialog'
-import LevelBars from './LevelBars'
 import PlaceMenu from './PlaceMenu'
 import SectionLinks from './SectionLinks'
 import './FullScreen.css'
@@ -18,21 +15,12 @@ import './FullScreen.css'
 const text = defineText({
     ru: {
         close: 'Закрыть',
-        difficulty: 'Сложность',
     },
     en: {
         close: 'Close',
-        difficulty: 'Difficulty',
     },
 })
 
-
-export type Difficulty = {
-    // 1–3 полоски, 0 — каждый раз разная
-    level: number
-    title: string
-    render: (close: () => void) => ReactNode
-}
 
 type FullScreenProps = {
     section: SectionKey
@@ -41,10 +29,7 @@ type FullScreenProps = {
     note?: ReactNode
     // кнопка у названия: панель под ней
     leading?: ReactNode
-    // кнопки занятия слева от сложности
-    actions?: ReactNode
-    difficulty?: Difficulty
-    // кнопки занятия справа от сложности
+    // кнопки занятия справа
     tools?: ReactNode
     className?: string
     // весь экран тёмный, какой бы ни была тема сайта
@@ -58,15 +43,13 @@ type FullScreenProps = {
 /*
  * Занятие на весь экран. Сверху видно, где мы: название с меню
  * соседних занятий, а на широком экране и все разделы сайта.
- * Справа сложность и действия занятия. Остальное — содержание.
+ * Справа действия занятия. Остальное — содержание.
  */
 function FullScreen({
     section,
     title,
     note,
     leading,
-    actions,
-    difficulty,
     tools,
     className = '',
     isDark = false,
@@ -75,22 +58,6 @@ function FullScreen({
 }: FullScreenProps) {
     const t = useText(text)
     const openPage = usePageTransition()
-    const [isDifficultyOpen, setIsDifficultyOpen] = useState(false)
-
-    /*
-     * После мыши фокус не остаётся на кнопке, иначе Пробел
-     * открывал бы сложность, а не ответ.
-     */
-    function run(
-        event: MouseEvent<HTMLButtonElement>,
-        action: () => void,
-    ) {
-        if (event.detail > 0) {
-            event.currentTarget.blur()
-        }
-
-        action()
-    }
 
     return (
         <main
@@ -119,25 +86,6 @@ function FullScreen({
                 <SectionLinks className="full-bar-sections" />
 
                 <div className="full-bar-end">
-                    {actions}
-
-                    {difficulty ? (
-                        <button
-                            aria-haspopup="dialog"
-                            aria-label={`${t.difficulty}: ${difficulty.title}`}
-                            className="full-bar-button full-bar-button--labelled full-bar-difficulty"
-                            onClick={(event) => run(
-                                event,
-                                () => setIsDifficultyOpen(true),
-                            )}
-                            title={t.difficulty}
-                            type="button"
-                        >
-                            <LevelBars level={difficulty.level} />
-                            <span>{difficulty.title}</span>
-                        </button>
-                    ) : null}
-
                     {tools}
 
                     <BrowserFullScreen />
@@ -145,16 +93,6 @@ function FullScreen({
             </header>
 
             {children}
-
-            {isDifficultyOpen && difficulty ? (
-                <Dialog
-                    onClose={() => setIsDifficultyOpen(false)}
-                    size="small"
-                    title={t.difficulty}
-                >
-                    {difficulty.render(() => setIsDifficultyOpen(false))}
-                </Dialog>
-            ) : null}
         </main>
     )
 }

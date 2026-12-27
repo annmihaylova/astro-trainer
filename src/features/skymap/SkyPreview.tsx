@@ -10,14 +10,14 @@ import { SKY_LOOKS } from './skyLooks'
 import type { SkyLook } from './skyLooks'
 
 
-const SIZE = { width: 72, height: 48 }
+const SIZE = { width: 180, height: 108 }
 // Рисуем крупнее и уменьшаем: иначе звёзды были бы кляксами.
-const REDUCTION = 3
+const REDUCTION = 2
 const DRAWN_SIZE = {
     width: SIZE.width * REDUCTION,
     height: SIZE.height * REDUCTION,
 }
-// Пояс Ориона: узнаётся и на таком маленьком кусочке.
+// Пояс Ориона: узнаётся и на маленьком кусочке.
 const TARGET = { raDeg: 84, decDeg: -1 }
 const SEED = 'preview'
 const FIELD_DEG = 30
@@ -27,6 +27,7 @@ function drawLook(
     data: Parameters<typeof drawSky>[1],
     isPlain: boolean,
     ratio: number,
+    faintest?: number,
 ) {
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d')
@@ -53,6 +54,7 @@ function drawLook(
             showLines: !isPlain && look !== 'sky',
             showNames: false,
             showGrid: !isPlain && look === 'planetarium',
+            faintest,
         })
     }
 
@@ -61,9 +63,11 @@ function drawLook(
 
 
 // Кусочек неба в выбранном виде; «вперемешку» — полосками всех трёх.
-function SkyPreview({ level, isPlain }: {
+function SkyPreview({ level, isPlain, faintest }: {
     level: SkyLevel
+    // без линий созвездий и сетки
     isPlain: boolean
+    faintest?: number
 }) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
@@ -88,7 +92,7 @@ function SkyPreview({ level, isPlain }: {
 
             looks.forEach((look, index) => {
                 context.drawImage(
-                    drawLook(look, data, isPlain, ratio),
+                    drawLook(look, data, isPlain, ratio, faintest),
                     index * step,
                     0,
                     step,
@@ -106,7 +110,7 @@ function SkyPreview({ level, isPlain }: {
         return () => {
             isActive = false
         }
-    }, [isPlain, level])
+    }, [faintest, isPlain, level])
 
     return (
         <canvas aria-hidden="true" className="sky-preview" ref={canvasRef} />

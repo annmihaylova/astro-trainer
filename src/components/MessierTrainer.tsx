@@ -21,6 +21,10 @@ import type { MessierObject } from '../data/messierObjects'
 import { parseAngle } from '../features/skycharts/parseAngle'
 import { getCardSeed } from '../features/skymap/cardSeed'
 import SkyMap from '../features/skymap/SkyMap'
+import {
+    setSkyLevel,
+    useSkySettings,
+} from '../features/skymap/skySettings'
 import { useSkyView } from '../features/skymap/useSkyView'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import { useLanguage } from '../i18n/language'
@@ -56,9 +60,9 @@ import type {
 } from '../progress/spacedRepetition'
 import StreakPips from './trainer/StreakPips'
 import StudyCard from './trainer/StudyCard'
-import DeckDialog from './trainer/DeckDialog'
-import { useSkyDifficulty } from './trainer/useSkyDifficulty'
+import SkyLookOptions from './trainer/SkyLookOptions'
 import TrainerScreen from './trainer/TrainerScreen'
+import TrainerSettings from './trainer/TrainerSettings'
 import TrainerStatus from './trainer/TrainerStatus'
 import './trainer/trainer.css'
 
@@ -756,22 +760,23 @@ function MessierTrainer() {
 
 
     const isReady = !isProgressLoading && !loadError
-    const difficulty = useSkyDifficulty()
+    const { level } = useSkySettings()
 
     return (
         <TrainerScreen
-            difficulty={difficulty}
             isReady={isReady}
             learned={learnedObjectsCount}
             queueLength={deck.queue.length}
-            renderDeck={(close) => (
-                <DeckDialog
+            renderSettings={(close) => (
+                <TrainerSettings
                     onClose={close}
                     onReset={() => void resetProgress()}
                     onShuffle={reshuffleRemainingObjects}
                     queueLength={deck.queue.length}
                     resetTitle={t.resetConfirm}
-                />
+                >
+                    <SkyLookOptions onChange={setSkyLevel} value={level} />
+                </TrainerSettings>
             )}
             saveError={saveError}
             section="nabla"

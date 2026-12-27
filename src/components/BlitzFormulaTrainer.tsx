@@ -1,8 +1,6 @@
 import {
     useEffect,
-    useLayoutEffect,
     useMemo,
-    useRef,
     useState,
 } from 'react'
 
@@ -42,26 +40,21 @@ import {
     restoreQueue,
     shuffle,
 } from '../progress/spacedRepetition'
-import type { BlitzStudyCard } from '../progress/blitzProgress'
 import type {
     CardProgressMap,
     CheckState,
     DeckState,
 } from '../progress/spacedRepetition'
 import { useLanguage } from '../i18n/language'
-import { blitzCategoryName } from '../i18n/localizedData'
 import {
     currentText,
     defineText,
     useText,
 } from '../i18n/text'
-import BlitzDeck from './BlitzDeck'
-import type { BlitzChoice } from './BlitzDeck'
-import MathFormula from './MathFormula'
-import MathText from './MathText'
-import { useBlitzDifficultyButton } from './trainer/useBlitzDifficultyButton'
-import StreakPips from './trainer/StreakPips'
-import StudyCard from './trainer/StudyCard'
+import BlitzCard from './BlitzCard'
+import { addToPiles, EMPTY_PILES } from './blitzPiles'
+import BlitzSettings from './BlitzSettings'
+import type { BlitzChoice } from './BlitzSettings'
 import TrainerNotice from './trainer/TrainerNotice'
 import TrainerScreen from './trainer/TrainerScreen'
 import TrainerStatus from './trainer/TrainerStatus'
@@ -73,14 +66,12 @@ const text = defineText({
     ru: {
         title: 'Карточки',
         signIn: 'Войдите снова.',
-        given: 'Дано',
-        empty: 'Выберите разделы колоды',
+        empty: 'Выберите формулы в настройках',
     },
     en: {
         title: 'Cards',
         signIn: 'Please sign in again.',
-        given: 'Given',
-        empty: 'Choose the deck sections',
+        empty: 'Choose formulas in Settings',
     },
 })
 
@@ -185,6 +176,13 @@ function BlitzFormulaTrainer() {
 
     const [isAnswerVisible, setIsAnswerVisible] =
         useState(false)
+
+    // Стопки по бокам: ответы с начала этой колоды.
+    const [piles, setPiles] =
+        useState(EMPTY_PILES)
+
+    // Номер карточки на столе: одна формула может выпасть подряд.
+    const [turn, setTurn] = useState(0)
 
     const cardsById =
         useMemo(
@@ -373,6 +371,10 @@ function BlitzFormulaTrainer() {
     const isCheck =
         check.cardId !== null
 
+    const currentStreak = currentCard
+        ? deck.progress[currentCard.id]?.streak ?? 0
+        : 0
+
     const activeCardIds =
         getBlitzCardIds(
             categories,
@@ -396,6 +398,7 @@ function BlitzFormulaTrainer() {
         setCheck(nextCheck)
         persistDeck(nextDeck)
         setIsAnswerVisible(false)
+        setTurn(turn + 1)
     }
 
 
@@ -424,6 +427,14 @@ function BlitzFormulaTrainer() {
                 currentCard.id,
             ),
         )
+
+        setPiles(addToPiles(piles, {
+            turn,
+            card: currentCard,
+            streak: currentStreak,
+            isCheck,
+            isKnown: knowsFormula,
+        }))
     }
 
 
@@ -446,6 +457,7 @@ function BlitzFormulaTrainer() {
                 cardId: null,
             },
         )
+        setPiles(EMPTY_PILES)
     }
 
 
@@ -463,6 +475,7 @@ function BlitzFormulaTrainer() {
                 cardsSinceCheck: 0,
             },
         )
+        setPiles(EMPTY_PILES)
     }
 
 
@@ -495,10 +508,11 @@ function BlitzFormulaTrainer() {
                 null,
             ),
         )
+        setPiles(EMPTY_PILES)
     }
 
 
-    // Выбор в окне колоды действует сразу.
+    // Выбор в настройках действует сразу.
     function changeDeck(next: BlitzChoice) {
         const nextCategories = blitzFormulaCategories.filter(
             (category) => next.categories.includes(category),
@@ -511,17 +525,15 @@ function BlitzFormulaTrainer() {
     }
 
 
-    const difficulty = useBlitzDifficultyButton()
     const isReady = !isProgressLoading && !loadError
 
     return (
         <TrainerScreen
-            difficulty={difficulty}
             isReady={isReady}
             learned={learnedActiveCount}
             queueLength={deck.queue.length}
-            renderDeck={(close) => (
-                <BlitzDeck
+            renderSettings={(close) => (
+                <BlitzSettings
                     choice={{ categories, levels }}
                     onChange={changeDeck}
                     onClose={close}
@@ -536,34 +548,18 @@ function BlitzFormulaTrainer() {
             total={activeCardIds.length}
         >
             {isReady && currentCard ? (
-                <StudyCard
-                    answer={(
-                        <>
-                            <BlitzCardFront
-                                card={currentCard}
-                                hidesGiven={hidesGiven}
-                            />
-
-                            <BlitzCardAnswer
-                                card={currentCard}
-                                hidesGiven={hidesGiven}
-                                isCheck={isCheck}
-                                key={currentCard.id}
-                                streak={
-                                    deck.progress[currentCard.id]?.streak ?? 0
-                                }
-                            />
-                        </>
-                    )}
+                <BlitzCard
+                    card={currentCard}
+                    hidesGiven={hidesGiven}
                     isAnswerVisible={isAnswerVisible}
+                    isCheck={isCheck}
                     onAnswer={answerCurrent}
                     onReveal={() => setIsAnswerVisible(true)}
-                    question={(
-                        <BlitzCardFront
-                            card={currentCard}
-                            hidesGiven={hidesGiven}
-                        />
-                    )}
+                    piles={piles}
+                    // сама карточка и две под ней
+                    remaining={deck.queue.length - Number(!isCheck)}
+                    streak={currentStreak}
+                    turn={turn}
                 />
             ) : isReady ? (
                 <TrainerNotice>
@@ -573,101 +569,6 @@ function BlitzFormulaTrainer() {
                 <TrainerStatus error={loadError} />
             )}
         </TrainerScreen>
-    )
-}
-
-
-/*
- * Лицевая сторона: раздел в плашке и один вопрос. В сложном
- * режиме «Дано» появляется только в ответе. Когда ответ
- * открыт, она стоит на месте, а формула появляется под ней.
- */
-function BlitzCardFront({
-    card,
-    hidesGiven,
-}: {
-    card: BlitzStudyCard
-    hidesGiven: boolean
-}) {
-    const t = useText(text)
-    const language = useLanguage()
-
-    return (
-        <header className="blitz-front">
-            <p className="blitz-category">
-                {blitzCategoryName(card.category, language)}
-            </p>
-
-            <h2 className="blitz-question">
-                <MathText text={card.ask} />
-            </h2>
-
-            {card.given && !hidesGiven ? (
-                <div className="blitz-given">
-                    <p>{t.given}</p>
-                    <BlitzGiven items={card.given} />
-                </div>
-            ) : null}
-        </header>
-    )
-}
-
-
-function BlitzGiven({ items }: { items: readonly string[] }) {
-    return (
-        <ul>
-            {items.map((item) => (
-                <li key={item}><MathText text={item} /></li>
-            ))}
-        </ul>
-    )
-}
-
-
-function BlitzCardAnswer({
-    card,
-    hidesGiven,
-    streak,
-    isCheck,
-}: {
-    card: BlitzStudyCard
-    hidesGiven: boolean
-    streak: number
-    isCheck: boolean
-}) {
-    const ref = useRef<HTMLDivElement | null>(null)
-
-    // На маленьком экране формула может оказаться ниже края.
-    useLayoutEffect(() => {
-        ref.current?.scrollIntoView({ block: 'nearest' })
-    }, [])
-
-    return (
-        <div className="blitz-answer" ref={ref}>
-            <MathFormula tex={card.tex} />
-
-            {card.given && hidesGiven ? (
-                <div className="blitz-given">
-                    <BlitzGiven items={card.given} />
-                </div>
-            ) : null}
-
-            {card.note ? (
-                <p className="blitz-formula-note">
-                    <MathText text={card.note} />
-                </p>
-            ) : null}
-
-            {card.details ? (
-                <ul className="blitz-formula-details">
-                    {card.details.map((detail) => (
-                        <li key={detail}><MathText text={detail} /></li>
-                    ))}
-                </ul>
-            ) : null}
-
-            <StreakPips isCheck={isCheck} streak={streak} />
-        </div>
     )
 }
 

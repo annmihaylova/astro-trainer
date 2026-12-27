@@ -1,0 +1,93 @@
+/* Уровни: можно включить несколько, поэтому с галочками. */
+.blitz-levels {
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--fill);
+}
+
+.blitz-levels button {
+    display: grid;
+    width: 100%;
+    min-height: 52px;
+    grid-template-columns: 20px minmax(0, 1fr) auto 36px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-3);
+    text-align: left;
+}
+
+.blitz-levels button + button {
+    border-top: 1px solid var(--border);
+}
+
+.blitz-levels button:hover {
+    background: var(--fill);
+}
+
+.blitz-levels button:focus-visible {
+    border-radius: var(--radius);
+    outline-offset: -3px;
+}
+
+.blitz-levels i {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1.5px var(--field-border);
+    color: transparent;
+}
+
+.blitz-levels [aria-pressed="true"] i {
+    background: var(--primary);
+    box-shadow: none;
+    color: var(--on-star);
+}
+
+.blitz-levels .katex {
+    color: var(--text-muted);
+    font-size: 0.95em;
+}
+
+.blitz-levels small {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.blitz-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.blitz-sections button {
+    min-height: 36px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: 18px;
+    background: var(--fill);
+    font-size: var(--text-sm);
+    line-height: 1.3;
+}
+
+.blitz-sections button:not(:disabled):hover {
+    background: var(--fill-hover);
+}
+
+.blitz-sections button:disabled {
+    opacity: 0.4;
+}
+
+.blitz-sections button[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--on-star);
+}
+
+@media (pointer: coarse) {
+    .blitz-sections button {
+        min-height: 40px;
+        border-radius: 20px;
+    }
+}

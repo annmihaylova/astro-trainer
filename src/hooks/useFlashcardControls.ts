@@ -18,7 +18,9 @@ import type {
  * Управление карточкой-флешкартой:
  * - клик / касание карточки — показать ответ;
  * - Пробел или Enter — показать ответ,
- *   ← — «Не знаю», → — «Знаю»;
+ *   1 — «Не знаю», 2 — «Знаю»: левая рука
+ *   достаёт до них, пока правая на мыши.
+ *   Стрелки ← и → делают то же;
  * - свайп вправо — «Знаю», влево — «Не знаю»
  *   (только пальцем или стилусом и только
  *   на обратной стороне);
@@ -97,6 +99,16 @@ const SWIPE_ANIMATION_DURATION = 170
  * подпись «Знаю» / «Не знаю».
  */
 const SWIPE_FEEDBACK_OFFSET = 16
+
+
+const ANSWER_KEYS: Partial<Record<string, boolean>> = {
+    Digit1: false,
+    Numpad1: false,
+    ArrowLeft: false,
+    Digit2: true,
+    Numpad2: true,
+    ArrowRight: true,
+}
 
 
 const IDLE_SWIPE: SwipeState = {
@@ -360,17 +372,12 @@ export function useFlashcardControls(
             return
         }
 
-        if (event.code === 'ArrowLeft') {
-            if (answer(false)) {
-                event.preventDefault()
-            }
-
-            return
-        }
+        const knowsAnswer =
+            ANSWER_KEYS[event.code]
 
         if (
-            event.code === 'ArrowRight'
-            && answer(true)
+            knowsAnswer !== undefined
+            && answer(knowsAnswer)
         ) {
             event.preventDefault()
         }
@@ -478,6 +485,11 @@ export function useFlashcardControls(
     function handlePointerDown(
         event: ReactPointerEvent<HTMLElement>,
     ) {
+        // новое касание: щелчок после прошлого свайпа уже не придёт
+        if (!isCommittingRef.current) {
+            suppressClickUntilRef.current = 0
+        }
+
         if (
             event.pointerType === 'mouse'
             || isInteractiveTarget(

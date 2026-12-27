@@ -79,7 +79,7 @@ html:has(.full-screen) body {
     color: var(--text);
 }
 
-/* Подпись рядом со значком: сложность, колода, новая карта. */
+/* Подпись рядом со значком: настройки, новая карта. */
 .full-bar-button--labelled {
     display: flex;
     width: auto;
@@ -94,11 +94,11 @@ html:has(.full-screen) body {
 }
 
 @media (max-width: 1299px), (max-height: 500px) {
-    .full-bar-button--labelled:not(.full-bar-difficulty) {
+    .full-bar-button--labelled {
         padding: 0;
     }
 
-    .full-bar-button--labelled:not(.full-bar-difficulty) > span {
+    .full-bar-button--labelled > span {
         display: none;
     }
 }

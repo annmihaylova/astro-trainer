@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Maximize2, Minimize2 } from 'lucide-react'
 
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { defineText, useText } from '../i18n/text'
 import BarButton from './BarButton'
 
@@ -25,8 +26,9 @@ function subscribe(listener: () => void) {
 
 
 /*
- * Убирает и рамку браузера. На iPhone браузер этого не разрешает,
- * тогда кнопки просто нет.
+ * Убирает рамку браузера на телефоне и планшете: у компьютера для
+ * этого есть своя кнопка окна. iPhone этого не разрешает, тогда
+ * кнопки нет.
  */
 function BrowserFullScreen() {
     const t = useText(text)
@@ -35,7 +37,9 @@ function BrowserFullScreen() {
         () => document.fullscreenElement !== null,
     )
 
-    if (!document.fullscreenEnabled) {
+    const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)')
+
+    if (!isTouch || !document.fullscreenEnabled) {
         return null
     }
 

@@ -1,0 +1,48 @@
+.suggestions {
+    position: fixed;
+    z-index: 40;
+    min-width: 160px;
+    max-width: min(360px, calc(100vw - 16px));
+    max-height: 232px;
+    margin: 0;
+    padding: var(--space-1);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--menu-shadow);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    list-style: none;
+    scrollbar-width: thin;
+}
+
+.suggestions li {
+    padding: 0 var(--space-2);
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    line-height: 28px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suggestions li:hover {
+    background: var(--fill);
+}
+
+.suggestions li[aria-selected="true"] {
+    background: var(--primary);
+    color: var(--on-star);
+}
+
+/* Под палец строки выше, но кода видно больше. */
+@media (pointer: coarse) {
+    .suggestions {
+        max-height: 176px;
+    }
+
+    .suggestions li {
+        line-height: 42px;
+    }
+}

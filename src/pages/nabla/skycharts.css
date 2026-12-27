@@ -141,13 +141,6 @@
     }
 }
 
-/* На телефоне рядом с названием помещаются только четыре кнопки. */
-@media (max-width: 760px) {
-    .skychart .full-bar-screen {
-        display: none;
-    }
-}
-
 @media (max-width: 480px) {
     .skychart .full-bar,
     .skychart .full-bar-start,

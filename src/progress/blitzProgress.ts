@@ -363,10 +363,15 @@ export function loadBlitzCategories():
                         !known.includes(category),
                 )
 
-            return normalizeCategories([
+            const chosen = normalizeCategories([
                 ...selected,
                 ...appeared,
             ])
+
+            // пустой выбор раньше был возможен, теперь это «все»
+            return chosen.length > 0
+                ? chosen
+                : [...blitzFormulaCategories]
         }
     } catch {
         // Ниже возьмём разделы из старой версии.

@@ -81,8 +81,8 @@
 }
 
 /* Подписи при свайпе. */
-.study-card[data-know]::before,
-.study-card[data-know]::after {
+[data-know]::before,
+[data-know]::after {
     position: absolute;
     top: var(--bar-space);
     z-index: 5;
@@ -96,7 +96,7 @@
     transition: opacity 100ms ease;
 }
 
-.study-card[data-know]::before {
+[data-know]::before {
     left: var(--space-4);
     color: var(--danger-text);
     content: attr(data-unknown);
@@ -104,7 +104,7 @@
     content: attr(data-unknown) / '';
 }
 
-.study-card[data-know]::after {
+[data-know]::after {
     right: var(--space-4);
     color: var(--success-text);
     content: attr(data-know);
@@ -112,15 +112,17 @@
 }
 
 .study-swipe-left[data-know]::before,
-.study-swipe-right[data-know]::after {
+.study-swipe-right[data-know]::after,
+.study-swipe-left [data-know]::before,
+.study-swipe-right [data-know]::after {
     opacity: 1;
 }
 
-.study-swipe-left {
+.study-card.study-swipe-left {
     background: var(--danger-tint);
 }
 
-.study-swipe-right {
+.study-card.study-swipe-right {
     background: var(--success-tint);
 }
 
@@ -428,145 +430,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-
-/*
- * Окно настроек.
- */
-.settings-section + .settings-section {
-    margin-top: var(--space-5);
-}
-
-.settings-section h3 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-base);
-}
-
-.settings-section .segmented {
-    display: flex;
-}
-
-.settings-section .segmented button {
-    flex: 1;
-}
-
-.settings-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-/* Что в колоде: одинаково у всех тренажёров. */
-.deck-options-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-}
-
-.deck-options-all {
-    padding: var(--space-1) 0;
-    color: var(--accent);
-    font-size: var(--text-sm);
-}
-
-.deck-options-all:hover {
-    color: var(--accent-hover);
-}
-
-.deck-options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-}
-
-/* Три варианта — одной строкой. */
-.deck-options:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.deck-options button {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--text-muted);
-    line-height: 1.3;
-    text-align: left;
-}
-
-@media (max-width: 370px) {
-    .deck-options button {
-        gap: var(--space-1);
-        padding-inline: var(--space-2);
-        font-size: var(--text-sm);
-    }
-
-    .deck-options strong {
-        font-size: var(--text-xs);
-    }
-}
-
-.deck-options button:hover {
-    border-color: var(--border-strong);
-    color: var(--text);
-}
-
-.deck-options button[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--text);
-}
-
-.deck-options strong {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-}
-
-@media (hover: none) {
-    .deck-options-all {
-        min-height: 44px;
-    }
-}
-
-/* Список с галочкой у выбранного, как в системных настройках. */
-.settings-options {
-    overflow: hidden;
-    border-radius: var(--radius);
-    background: var(--fill);
-}
-
-.settings-options button {
-    display: flex;
-    width: 100%;
-    min-height: 48px;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 0 var(--space-4);
-    text-align: left;
-}
-
-.settings-options button + button {
-    border-top: 1px solid var(--border);
-}
-
-.settings-options button:hover {
-    background: var(--fill);
-}
-
-.settings-options button:focus-visible {
-    border-radius: var(--radius);
-    outline-offset: -3px;
-}
-
-.settings-options button > svg {
-    margin-left: auto;
-    color: var(--accent);
-}
 
 @media (max-width: 760px) {
     .study-answer-header h2 {
