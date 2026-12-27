@@ -320,6 +320,72 @@ class SkyChartResult(Base):
     )
 
 
+class PrakWork(Base):
+    """
+    Работа над задачей прака: код из ноутбука
+    и отметка «решено».
+
+    version растёт с каждым сохранением кода.
+    Браузер присылает номер, от которого правил:
+    если он устарел, код уже изменили на другом
+    устройстве, и молча его не затираем.
+    """
+
+    __tablename__ = "prak_works"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "task_id",
+            name="uq_prak_work_user_task",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "users.id",
+            ondelete="CASCADE",
+        ),
+        index=True,
+        nullable=False,
+    )
+
+    # Например "Q26S3_D1".
+    task_id: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    is_solved: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+    )
+
+    # Код ячеек по порядку. Пусто, пока его не писали.
+    cells: Mapped[list[str]] = mapped_column(
+        JSON,
+        default=list,
+        nullable=False,
+    )
+
+    version: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    # Когда последний раз сохранили код.
+    saved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+
 class AuthAttempt(Base):
     """
     Попытки входа, регистрации и запроса письма.

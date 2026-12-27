@@ -7,6 +7,7 @@ from fastapi import (
     Depends,
     FastAPI,
     HTTPException,
+    Path,
     Request,
     status,
 )
@@ -33,6 +34,7 @@ from app.models import (
     EmailVerificationToken,
     PasswordResetToken,
     LearningProgress,
+    PrakWork,
     SkyChartResult,
     TrainingState,
     User,
@@ -60,6 +62,11 @@ from app.schemas import (
     MessierProgressItem,
     MessierProgressRead,
     MessierProgressWrite,
+    NotebookRead,
+    NotebookWrite,
+    PrakSolvedWrite,
+    PrakWorkRead,
+    PrakWorksRead,
     ProgressResetResponse,
     REQUIRED_STREAK,
     SKY_CHART_HISTORY_LIMIT,
@@ -167,8 +174,8 @@ def create_authentication_error() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail=t(
-            "Необходимо войти в аккаунт",
-            "Please sign in",
+            "Войдите снова.",
+            "Please sign in again.",
         ),
         headers={
             "WWW-Authenticate": "Bearer",
@@ -282,10 +289,10 @@ def learning_progress_to_messier_item(
                 status.HTTP_500_INTERNAL_SERVER_ERROR
             ),
             detail=t(
-                "В базе сохранён некорректный "
-                "тип карточки",
-                "The database contains an invalid "
-                "card type",
+                "Что-то пошло не так. "
+                "Попробуйте позже.",
+                "Something went wrong. "
+                "Please try later.",
             ),
         )
 
@@ -320,10 +327,10 @@ def learning_progress_to_stars_item(
                 status.HTTP_500_INTERNAL_SERVER_ERROR
             ),
             detail=t(
-                "В базе сохранён некорректный "
-                "тип карточки звезды",
-                "The database contains an invalid "
-                "star card type",
+                "Что-то пошло не так. "
+                "Попробуйте позже.",
+                "Something went wrong. "
+                "Please try later.",
             ),
         )
 
@@ -505,7 +512,7 @@ def register_user(
             status_code=status.HTTP_409_CONFLICT,
             detail=t(
                 "Этот логин уже занят",
-                "This login is already taken",
+                "This username is already taken",
             ),
         )
 
@@ -542,7 +549,7 @@ def register_user(
             detail=t(
                 "Электронная почта или логин "
                 "уже заняты",
-                "This email or login "
+                "This email or username "
                 "is already taken",
             ),
         ) from error
@@ -630,7 +637,7 @@ def login_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=t(
                 "Неверный логин или пароль",
-                "Incorrect login or password",
+                "Incorrect username or password",
             ),
         )
 
@@ -957,10 +964,9 @@ def save_messier_progress(
                 status.HTTP_409_CONFLICT
             ),
             detail=t(
-                "Не удалось сохранить прогресс "
-                "из-за конфликта данных",
-                "Could not save progress "
-                "because of a data conflict",
+                "Не удалось сохранить. "
+                "Попробуйте ещё раз.",
+                "Could not save. Please try again.",
             ),
         ) from error
 
@@ -1199,10 +1205,9 @@ def commit_stars_progress(
                 status.HTTP_409_CONFLICT
             ),
             detail=t(
-                "Не удалось сохранить прогресс "
-                "звёзд из-за конфликта данных",
-                "Could not save star progress "
-                "because of a data conflict",
+                "Не удалось сохранить. "
+                "Попробуйте ещё раз.",
+                "Could not save. Please try again.",
             ),
         ) from error
 
@@ -1505,10 +1510,9 @@ def save_blitz_progress(
                 status.HTTP_409_CONFLICT
             ),
             detail=t(
-                "Не удалось сохранить прогресс "
-                "из-за конфликта данных",
-                "Could not save progress "
-                "because of a data conflict",
+                "Не удалось сохранить. "
+                "Попробуйте ещё раз.",
+                "Could not save. Please try again.",
             ),
         ) from error
 
@@ -1721,10 +1725,9 @@ def save_sky_chart_result(
                     status.HTTP_409_CONFLICT
                 ),
                 detail=t(
-                    "Не удалось сохранить результат "
-                    "из-за конфликта данных",
-                    "Could not save the result "
-                    "because of a data conflict",
+                    "Не удалось сохранить. "
+                    "Попробуйте ещё раз.",
+                    "Could not save. Please try again.",
                 ),
             ) from error
 
@@ -1802,6 +1805,204 @@ def delete_sky_chart_result(
             "Результат удалён",
             "The result has been deleted",
         ),
+    )
+
+
+PrakTaskId = Annotated[
+    str,
+    Path(pattern=r"^Q\d{2}S\d_D\d{1,2}$"),
+]
+
+
+def get_or_create_prak_work(
+    user_id: int,
+    task_id: str,
+    database: Session,
+) -> PrakWork:
+    query = select(
+        PrakWork,
+    ).where(
+        PrakWork.user_id == user_id,
+        PrakWork.task_id == task_id,
+    )
+
+    work = database.scalar(query)
+
+    if work is not None:
+        return work
+
+    work = PrakWork(
+        user_id=user_id,
+        task_id=task_id,
+        is_solved=False,
+        cells=[],
+        version=0,
+    )
+
+    database.add(work)
+
+    try:
+        database.commit()
+    except IntegrityError:
+        # Строку только что создал соседний запрос.
+        database.rollback()
+
+        return database.scalars(query).one()
+
+    return work
+
+
+@app.get(
+    "/progress/praks",
+    response_model=PrakWorksRead,
+)
+def get_prak_works(
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> PrakWorksRead:
+    works = database.execute(
+        select(
+            PrakWork.task_id,
+            PrakWork.is_solved,
+            PrakWork.version,
+        ).where(
+            PrakWork.user_id
+            == current_user.id,
+        ).order_by(
+            PrakWork.task_id,
+        ),
+    ).all()
+
+    return PrakWorksRead(
+        items=[
+            PrakWorkRead(
+                task_id=task_id,
+                is_solved=is_solved,
+                has_code=version > 0,
+            )
+            for task_id, is_solved, version in works
+        ],
+    )
+
+
+@app.put(
+    "/progress/praks/{task_id}/solved",
+    response_model=PrakWorkRead,
+)
+def save_prak_solved(
+    task_id: PrakTaskId,
+    saved: PrakSolvedWrite,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> PrakWorkRead:
+    work = get_or_create_prak_work(
+        current_user.id,
+        task_id,
+        database,
+    )
+
+    work.is_solved = saved.is_solved
+    database.commit()
+
+    return PrakWorkRead(
+        task_id=work.task_id,
+        is_solved=work.is_solved,
+        has_code=work.version > 0,
+    )
+
+
+@app.get(
+    "/progress/praks/{task_id}/notebook",
+    response_model=NotebookRead,
+)
+def get_notebook(
+    task_id: PrakTaskId,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> NotebookRead:
+    work = database.scalar(
+        select(
+            PrakWork,
+        ).where(
+            PrakWork.user_id
+            == current_user.id,
+
+            PrakWork.task_id
+            == task_id,
+        ),
+    )
+
+    if work is None or work.saved_at is None:
+        return NotebookRead(
+            cells=[],
+            version=0,
+            saved_at=None,
+        )
+
+    return NotebookRead(
+        cells=work.cells,
+        version=work.version,
+        saved_at=as_utc(work.saved_at),
+    )
+
+
+@app.put(
+    "/progress/praks/{task_id}/notebook",
+    response_model=NotebookRead,
+)
+def save_notebook(
+    task_id: PrakTaskId,
+    saved: NotebookWrite,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> NotebookRead:
+    """
+    Сохраняет код, если его правили от последней
+    версии. Иначе 409: в браузере спросят, какой
+    код оставить.
+    """
+    work = get_or_create_prak_work(
+        current_user.id,
+        task_id,
+        database,
+    )
+
+    saved_at = datetime.now(timezone.utc)
+
+    # Проверка версии и запись одним запросом:
+    # из двух одновременных сохранений пройдёт одно.
+    result = database.execute(
+        update(
+            PrakWork,
+        ).where(
+            PrakWork.id == work.id,
+            PrakWork.version == saved.version,
+        ).values(
+            cells=saved.cells,
+            version=saved.version + 1,
+            saved_at=saved_at,
+        ).execution_options(
+            synchronize_session=False,
+        ),
+    )
+
+    database.commit()
+
+    if result.rowcount == 0:
+        raise HTTPException(
+            status_code=(
+                status.HTTP_409_CONFLICT
+            ),
+            detail=t(
+                "Код уже изменён на другом устройстве",
+                "The code was changed on another device",
+            ),
+        )
+
+    return NotebookRead(
+        cells=saved.cells,
+        version=saved.version + 1,
+        saved_at=saved_at,
     )
 
 

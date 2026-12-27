@@ -99,7 +99,7 @@ def validate_login_value(value: str) -> str:
                     "Логин может содержать только латинские "
                     "буквы, цифры и специальные знаки "
                     "без пробелов",
-                    "Login can contain only Latin letters, digits "
+                    "Username can contain only Latin letters, digits "
                     "and special characters, with no spaces",
                 ),
             )
@@ -1103,3 +1103,57 @@ class SkyChartResultsRead(BaseModel):
     items: list[SkyChartResultRead]
     # Сколько всего хранится результатов.
     total: int
+
+
+# Самое длинное решение на сайте — около 15 тысяч знаков.
+NOTEBOOK_MAX_CELLS = 300
+NOTEBOOK_MAX_CHARACTERS = 300_000
+
+
+class NotebookWrite(BaseModel):
+    cells: list[str] = Field(
+        min_length=1,
+        max_length=NOTEBOOK_MAX_CELLS,
+    )
+    # Какую версию правили, 0 — на сервере ещё ничего не было.
+    version: int = Field(
+        ge=0,
+        lt=2**31 - 1,
+    )
+
+    @model_validator(
+        mode="after",
+    )
+    def validate_size(self) -> Self:
+        if (
+            sum(len(cell) for cell in self.cells)
+            > NOTEBOOK_MAX_CHARACTERS
+        ):
+            raise ValueError(
+                t(
+                    "Код слишком длинный",
+                    "The code is too long",
+                ),
+            )
+
+        return self
+
+
+class NotebookRead(BaseModel):
+    cells: list[str]
+    version: int
+    saved_at: datetime | None
+
+
+class PrakSolvedWrite(BaseModel):
+    is_solved: bool
+
+
+class PrakWorkRead(BaseModel):
+    task_id: str
+    is_solved: bool
+    has_code: bool
+
+
+class PrakWorksRead(BaseModel):
+    items: list[PrakWorkRead]
