@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { requestPasswordReset } from '../../api/auth'
 import { ApiError } from '../../api/client'
@@ -11,30 +11,21 @@ import './AuthPage.css'
 
 const text = defineText({
     ru: {
-        serverUnavailable: 'Не удалось связаться с сервером',
+        serverUnavailable: 'Нет связи. Проверьте интернет.',
         title: 'Восстановление доступа',
-        lead:
-            'Укажите почту, с которой '
-            + 'регистрировались. Мы пришлём '
-            + 'ваш логин и ссылку, чтобы задать '
-            + 'новый пароль.',
         email: 'Электронная почта',
         checkSpam: 'Проверьте и папку «Спам».',
         submitting: 'Отправляем...',
-        submit: 'Отправить письмо',
+        submit: 'Прислать логин и ссылку для сброса',
         backToLogin: 'Вспомнили пароль? Войти',
     },
     en: {
-        serverUnavailable: 'Could not reach the server',
+        serverUnavailable: 'No connection. Check your internet.',
         title: 'Recover access',
-        lead:
-            'Enter the email you signed up with. '
-            + 'We will send you your username '
-            + 'and a link to set a new password.',
         email: 'Email',
         checkSpam: 'Check your spam folder too.',
         submitting: 'Sending...',
-        submit: 'Send email',
+        submit: 'Email my username and reset link',
         backToLogin: 'Remembered your password? Sign in',
     },
 })
@@ -47,6 +38,7 @@ const text = defineText({
  */
 function ForgotPasswordPage() {
     const t = useText(text)
+    const location = useLocation()
     const [email, setEmail] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [errorMessage, setErrorMessage] = useState('')
@@ -89,10 +81,6 @@ function ForgotPasswordPage() {
                     </p>
 
                     <h1>{t.title}</h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
                 <form
@@ -104,12 +92,12 @@ function ForgotPasswordPage() {
 
                         <input
                             autoComplete="email"
+                            autoFocus
                             maxLength={320}
                             name="email"
                             onChange={(event) =>
                                 setEmail(event.target.value)
                             }
-                            placeholder="email@example.com"
                             required
                             type="email"
                             value={email}
@@ -149,6 +137,7 @@ function ForgotPasswordPage() {
 
                 <Link
                     className="auth-back-link"
+                    state={location.state}
                     to="/login"
                 >
                     {t.backToLogin}

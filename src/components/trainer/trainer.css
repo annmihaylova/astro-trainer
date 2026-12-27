@@ -1,0 +1,775 @@
+/*
+ * Тренажёры на весь экран: карточка от края до края,
+ * внизу кнопки ответа. Оболочка — в ../FullScreen.css.
+ */
+
+.trainer-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.trainer-progress-bar {
+    width: clamp(40px, 9vw, 96px);
+    height: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--bar-track);
+}
+
+.trainer-progress-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--star-fill);
+    transition: width 300ms ease;
+}
+
+.trainer-error {
+    position: absolute;
+    top: var(--bar-space);
+    left: 50%;
+    z-index: 9;
+    width: max-content;
+    max-width: min(560px, 100% - 2 * var(--edge));
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: var(--danger-tint);
+    box-shadow: var(--menu-shadow);
+    color: var(--danger-text);
+    font-size: var(--text-sm);
+    transform: translateX(-50%);
+}
+
+
+/*
+ * Карточка во весь экран. Двигается за пальцем, переменные
+ * выставляет useFlashcardControls.
+ */
+.study-card {
+    --study-swipe-x: 0px;
+    --study-swipe-rotation: 0deg;
+
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    /* на высоком экране вопрос не прилипает к верхнему краю */
+    padding:
+        max(var(--bar-space), 50dvh - 350px)
+        var(--edge-right)
+        var(--edge-bottom)
+        var(--edge-left);
+    background: var(--bg);
+    touch-action: pan-y pinch-zoom;
+    transform:
+        translateX(var(--study-swipe-x))
+        rotate(var(--study-swipe-rotation));
+    transform-origin: 50% 90%;
+    transition:
+        transform 180ms ease,
+        background-color 180ms ease;
+}
+
+.study-card:focus-visible {
+    outline: 2px solid var(--page-accent);
+    outline-offset: -3px;
+}
+
+.study-is-dragging {
+    transition: none;
+}
+
+/* Подписи при свайпе. */
+.study-card[data-know]::before,
+.study-card[data-know]::after {
+    position: absolute;
+    top: var(--bar-space);
+    z-index: 5;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--glass-strong);
+    box-shadow: var(--menu-shadow);
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 100ms ease;
+}
+
+.study-card[data-know]::before {
+    left: var(--space-4);
+    color: var(--danger-text);
+    content: attr(data-unknown);
+    /* подпись нужна только глазам: у кнопок есть свои слова */
+    content: attr(data-unknown) / '';
+}
+
+.study-card[data-know]::after {
+    right: var(--space-4);
+    color: var(--success-text);
+    content: attr(data-know);
+    content: attr(data-know) / '';
+}
+
+.study-swipe-left[data-know]::before,
+.study-swipe-right[data-know]::after {
+    opacity: 1;
+}
+
+.study-swipe-left {
+    background: var(--danger-tint);
+}
+
+.study-swipe-right {
+    background: var(--success-tint);
+}
+
+/* Длинный ответ прокручивается здесь, экран стоит на месте. */
+.study-body {
+    width: 100%;
+    min-height: 0;
+    max-width: 720px;
+    flex: 1;
+    margin-inline: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.study-body--question {
+    cursor: pointer;
+}
+
+.study-actions {
+    display: flex;
+    width: 100%;
+    max-width: 420px;
+    flex-shrink: 0;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-inline: auto;
+    padding-top: var(--space-4);
+}
+
+.study-actions .btn {
+    min-height: 52px;
+    flex: 1;
+    gap: var(--space-3);
+    font-size: var(--text-base);
+}
+
+.study-actions kbd {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
+}
+
+@media (hover: none) {
+    .study-actions kbd {
+        display: none;
+    }
+}
+
+.trainer-notice {
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.trainer-notice h2 {
+    color: var(--text);
+    font-size: var(--text-xl);
+}
+
+
+/*
+ * Серия карточки.
+ */
+.streak {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    white-space: nowrap;
+}
+
+.streak-pips {
+    display: flex;
+    gap: 5px;
+}
+
+.streak-pips i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text-muted) 40%, transparent);
+}
+
+.streak-pips .is-lit {
+    background: var(--star);
+}
+
+
+/*
+ * Вопрос.
+ */
+.study-prompt {
+    color: var(--text-muted);
+}
+
+.study-term {
+    max-width: 100%;
+    font-size: clamp(34px, 6vw, 56px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    hyphens: auto;
+    /* переносим только длинные слова */
+    hyphenate-limit-chars: 13 4 4;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+
+/*
+ * Карточка с небом: карта на весь экран, вопрос, ответ
+ * и кнопки лежат поверх неё на стекле.
+ */
+.study-card--sky .study-body {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    max-width: none;
+    flex-direction: column;
+    padding:
+        var(--bar-space)
+        var(--edge-right)
+        calc(var(--edge-bottom) + 52px)
+        var(--edge-left);
+    overflow: hidden;
+    /* сквозь пустое место двигается карта */
+    pointer-events: none;
+}
+
+.study-card--sky .study-body > * {
+    pointer-events: auto;
+}
+
+.study-card--sky .study-body--question {
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    text-align: center;
+}
+
+.study-card--sky .study-term,
+.study-card--sky .study-prompt {
+    color: var(--text);
+    pointer-events: none;
+}
+
+/* Кнопки ответа и карты стоят одной группой посередине. */
+.study-card--sky .study-actions {
+    position: absolute;
+    right: var(--edge-right);
+    bottom: var(--edge-bottom);
+    left: var(--edge-left);
+    z-index: 2;
+    width: auto;
+    max-width: 420px;
+    padding: 0;
+    pointer-events: none;
+}
+
+.study-card--sky .study-actions .btn {
+    pointer-events: auto;
+}
+
+/* Свайп красит небо, а подписи остаются поверх. */
+.study-card--sky .study-body::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: '';
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.study-card--sky.study-swipe-left .study-body::before {
+    background: var(--danger);
+    opacity: 0.32;
+}
+
+.study-card--sky.study-swipe-right .study-body::before {
+    background: var(--success);
+    opacity: 0.4;
+}
+
+.sky-panel {
+    border-radius: var(--radius-lg);
+}
+
+.study-body > .sky-prompt {
+    margin-bottom: auto;
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+}
+
+.study-answer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    flex-wrap: wrap;
+}
+
+.study-answer-header h2 {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+.study-answer-header h2 small {
+    margin-left: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.sky-panel.study-answer-header {
+    align-self: flex-start;
+    padding: var(--space-3) var(--space-5);
+}
+
+/* Мессье: фото и координаты в углу, объект остаётся в середине. */
+.messier-answer {
+    display: grid;
+    width: 272px;
+    align-self: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+}
+
+.messier-answer h2 {
+    font-size: var(--text-xl);
+}
+
+.messier-answer img {
+    display: block;
+    width: 100%;
+    height: clamp(120px, 26dvh, 240px);
+    border-radius: var(--radius);
+    background: #000000;
+    object-fit: contain;
+}
+
+.messier-answer .study-facts {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+/* Планшет стоймя: фото сбоку, чтобы панель не доставала до объекта. */
+@media (max-width: 1000px) and (orientation: portrait) {
+    .messier-answer {
+        width: 400px;
+        grid-template-columns: 120px minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .messier-answer > .study-answer-header {
+        grid-column: 1 / -1;
+    }
+
+    .messier-answer img {
+        height: 120px;
+    }
+}
+
+.study-image {
+    display: grid;
+    place-items: center;
+}
+
+.study-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.study-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-6);
+    margin: 0;
+}
+
+.study-facts > div {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.study-facts dt {
+    color: var(--text-muted);
+}
+
+.study-facts dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/*
+ * Окно настроек.
+ */
+.settings-section + .settings-section {
+    margin-top: var(--space-5);
+}
+
+.settings-section h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-base);
+}
+
+.settings-section .segmented {
+    display: flex;
+}
+
+.settings-section .segmented button {
+    flex: 1;
+}
+
+.settings-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Что в колоде: одинаково у всех тренажёров. */
+.deck-options-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.deck-options-all {
+    padding: var(--space-1) 0;
+    color: var(--accent);
+    font-size: var(--text-sm);
+}
+
+.deck-options-all:hover {
+    color: var(--accent-hover);
+}
+
+.deck-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+/* Три варианта — одной строкой. */
+.deck-options:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.deck-options button {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    line-height: 1.3;
+    text-align: left;
+}
+
+@media (max-width: 370px) {
+    .deck-options button {
+        gap: var(--space-1);
+        padding-inline: var(--space-2);
+        font-size: var(--text-sm);
+    }
+
+    .deck-options strong {
+        font-size: var(--text-xs);
+    }
+}
+
+.deck-options button:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.deck-options button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+}
+
+.deck-options strong {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (hover: none) {
+    .deck-options-all {
+        min-height: 44px;
+    }
+}
+
+/* Список с галочкой у выбранного, как в системных настройках. */
+.settings-options {
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--fill);
+}
+
+.settings-options button {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+    text-align: left;
+}
+
+.settings-options button + button {
+    border-top: 1px solid var(--border);
+}
+
+.settings-options button:hover {
+    background: var(--fill);
+}
+
+.settings-options button:focus-visible {
+    border-radius: var(--radius);
+    outline-offset: -3px;
+}
+
+.settings-options button > svg {
+    margin-left: auto;
+    color: var(--accent);
+}
+
+@media (max-width: 760px) {
+    .study-answer-header h2 {
+        font-size: var(--text-xl);
+    }
+
+    .study-card--sky .study-actions {
+        max-width: none;
+    }
+
+    .sky-panel.study-answer-header {
+        align-self: stretch;
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .messier-answer {
+        width: auto;
+        align-self: stretch;
+        grid-template-columns: 88px minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-3);
+    }
+
+    .messier-answer > .study-answer-header {
+        grid-column: 1 / -1;
+        padding-inline: var(--space-1);
+    }
+
+    .messier-answer img {
+        height: 88px;
+    }
+
+    .messier-answer .study-facts {
+        gap: 0;
+    }
+
+    /* название созвездия понятно и без подписи */
+    .messier-answer .study-facts > :first-child dt {
+        display: none;
+    }
+}
+
+/* Телефон боком: кнопки ответа сбоку, под большим пальцем. */
+@media (min-width: 480px) and (max-height: 500px) {
+    .study-card {
+        flex-direction: row;
+        gap: var(--space-4);
+        padding:
+            var(--bar-space)
+            var(--edge-right)
+            var(--edge-bottom)
+            var(--edge-left);
+    }
+
+    .study-answer-header h2 {
+        font-size: var(--text-xl);
+    }
+
+    .study-actions,
+    .study-card--sky .study-actions {
+        width: 160px;
+        flex-direction: column;
+        justify-content: flex-end;
+        margin: 0;
+        padding: 0;
+    }
+
+    .study-card--sky .study-actions {
+        left: auto;
+    }
+
+    .study-actions .btn {
+        flex: 0 0 56px;
+    }
+
+    .study-card--sky .study-body {
+        padding-right: calc(var(--edge-right) + 172px);
+        padding-bottom: var(--edge-bottom);
+    }
+
+    .messier-answer {
+        width: 252px;
+        align-self: flex-start;
+        grid-template-columns: 72px minmax(0, 1fr);
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+
+    .messier-answer > .study-answer-header {
+        grid-column: 1 / -1;
+    }
+
+    .messier-answer img {
+        height: 72px;
+    }
+
+    .messier-answer .study-facts {
+        gap: 0;
+    }
+
+    .messier-answer .study-facts > :first-child dt {
+        display: none;
+    }
+
+    .sky-panel.study-answer-header {
+        align-self: flex-start;
+        padding: var(--space-2) var(--space-4);
+    }
+}
+
+/* Маленький телефон боком. */
+@media (min-width: 480px) and (max-width: 739px) and (max-height: 500px) {
+    .messier-answer {
+        width: 188px;
+        grid-template-columns: 48px minmax(0, 1fr);
+    }
+
+    .messier-answer img {
+        height: 48px;
+    }
+
+    .messier-answer .study-facts {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .messier-answer .study-facts > :first-child {
+        white-space: normal;
+    }
+
+    .messier-answer h2 {
+        font-size: var(--text-lg);
+    }
+}
+
+/* Узкий телефон: панель ниже, чтобы объект под ней был виден. */
+@media (max-width: 360px) {
+    .messier-answer {
+        grid-template-columns: 56px minmax(0, 1fr);
+        gap: var(--space-1) var(--space-3);
+        padding: var(--space-2) var(--space-3);
+    }
+
+    .messier-answer img {
+        height: 56px;
+    }
+
+    .messier-answer h2 {
+        font-size: var(--text-lg);
+    }
+
+    .messier-answer .study-facts {
+        line-height: 1.35;
+    }
+
+    .messier-answer .streak > span:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/*
+ * Край, за которым есть ещё текст, тает. Работает от самой
+ * прокрутки: если прокручивать нечего, края чёткие.
+ */
+@supports (animation-timeline: scroll()) {
+    .study-card:not(.study-card--sky) .study-body {
+        animation: fade-below linear both;
+        animation-timeline: scroll(self);
+    }
+
+    .study-card .math-formula {
+        animation: fade-right linear both;
+        animation-timeline: scroll(self inline);
+    }
+}
+
+@keyframes fade-below {
+    0%,
+    90% {
+        mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+    }
+
+    100% {
+        mask-image: linear-gradient(#000 100%, transparent);
+    }
+}
+
+@keyframes fade-right {
+    0%,
+    90% {
+        mask-image: linear-gradient(
+            to right,
+            #000 calc(100% - 40px),
+            transparent
+        );
+    }
+
+    100% {
+        mask-image: linear-gradient(to right, #000 100%, transparent);
+    }
+}

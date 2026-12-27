@@ -17,7 +17,7 @@ import { defineText } from '../i18n/text'
 
 const text = defineText({
     ru: {
-        hemisphere: 'Полусфера',
+        hemisphere: 'Полушарие',
         field: 'Участок',
         hours: 'ч',
     },
@@ -151,7 +151,7 @@ function formatDegrees(
 
 
 /*
- * «Полусфера, φ 55.8°, s 12.0 ч» или
+ * «Полушарие, φ 55.8°, s 12.0 ч» или
  * «Участок 70°, α 5.0 ч, δ +20°».
  */
 export function describeSkyChart(

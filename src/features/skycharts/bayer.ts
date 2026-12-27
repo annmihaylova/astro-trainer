@@ -56,6 +56,14 @@ export function parseSimpleBayerDesignation(
     }
 }
 
+export function isDesignationComplete(designation: string) {
+    const { greekLetter, constellation } = (
+        parseSimpleBayerDesignation(designation)
+    )
+
+    return greekLetter !== '' && constellation.length === 3
+}
+
 export function buildSimpleBayerDesignation(
     greekLetter: string,
     constellation: string,

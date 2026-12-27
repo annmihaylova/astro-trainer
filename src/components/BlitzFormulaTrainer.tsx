@@ -1,5 +1,6 @@
 import {
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -11,14 +12,10 @@ import {
 } from '../api/blitzProgress'
 import { getAccessToken } from '../auth/tokenStorage'
 import { useAuth } from '../auth/useAuth'
-import {
-    blitzFormulaCategories,
-    blitzLevels,
-} from '../data/blitzFormulas'
+import { blitzFormulaCategories } from '../data/blitzFormulas'
 import type {
     BlitzLevel,
 } from '../data/blitzFormulas'
-import { useFlashcardControls } from '../hooks/useFlashcardControls'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import {
     blitzProgressToServerItems,
@@ -27,11 +24,14 @@ import {
     getBlitzCardIds,
     localizeBlitzStudyCard,
     loadBlitzCategories,
-    loadBlitzLevels,
     saveBlitzCategories,
-    saveBlitzLevels,
     serverItemsToBlitzProgress,
 } from '../progress/blitzProgress'
+import {
+    getBlitzDifficulty,
+    setBlitzLevels,
+    useBlitzDifficulty,
+} from '../progress/blitzDifficulty'
 import { getProgressErrorMessage } from '../progress/progressSync'
 import {
     applyAnswer,
@@ -39,128 +39,48 @@ import {
     clearProgress,
     getNextCheck,
     isCardLearned,
-    REQUIRED_STREAK,
     restoreQueue,
     shuffle,
 } from '../progress/spacedRepetition'
+import type { BlitzStudyCard } from '../progress/blitzProgress'
 import type {
     CardProgressMap,
     CheckState,
     DeckState,
 } from '../progress/spacedRepetition'
 import { useLanguage } from '../i18n/language'
-import {
-    blitzCategoryName,
-    useBlitzLevels,
-} from '../i18n/localizedData'
+import { blitzCategoryName } from '../i18n/localizedData'
 import {
     currentText,
     defineText,
-    plural,
     useText,
 } from '../i18n/text'
+import BlitzDeck from './BlitzDeck'
+import type { BlitzChoice } from './BlitzDeck'
 import MathFormula from './MathFormula'
+import MathText from './MathText'
+import { useBlitzDifficultyButton } from './trainer/useBlitzDifficultyButton'
+import StreakPips from './trainer/StreakPips'
+import StudyCard from './trainer/StudyCard'
+import TrainerNotice from './trainer/TrainerNotice'
+import TrainerScreen from './trainer/TrainerScreen'
+import TrainerStatus from './trainer/TrainerStatus'
 import './BlitzFormulaTrainer.css'
+import './trainer/trainer.css'
 
 
 const text = defineText({
     ru: {
-        noAccount: 'Не удалось определить аккаунт.',
-        signIn: 'Необходимо войти в аккаунт.',
-        confirmRestart: 'Обнулить прогресс всех карточек '
-            + 'выбранной колоды? '
-            + 'В профиле они станут не начатыми.',
-        deckChoice: 'Выбор колоды',
-        whatToLearn: 'Что учить?',
-        cardsSelected: (count: number) =>
-            plural('ru', count, {
-                one: 'карточка выбрана',
-                few: 'карточки выбрано',
-                many: 'карточек выбрано',
-            }),
-        level: 'Уровень',
-        sections: 'Разделы',
-        allSections: 'Все разделы',
-        clearAll: 'Снять всё',
-        startDeck: 'Начать выбранную колоду',
-        syncKicker: 'Синхронизация',
-        loadingTitle: 'Загружаем прогресс',
-        loadingText: 'Получаем отметки карточек из вашего аккаунта.',
-        syncErrorKicker: 'Ошибка синхронизации',
-        loadErrorTitle: 'Не удалось загрузить прогресс',
-        retry: 'Попробовать снова',
-        emptyTitle: 'В колоде нет карточек',
-        emptyText: 'Выберите другие разделы или уровни.',
-        checkStatus: 'Проверка выученной формулы',
-        streak: (streak: number, required: number) =>
-            `Серия ${streak} из ${required}`,
-        remaining: 'Осталось',
-        learned: 'Выучено',
-        inDeck: 'В колоде',
-        shuffle: 'Перемешать',
-        restart: 'Начать заново',
-        allLearned: 'Все формулы колоды выучены, '
-            + 'дальше идут проверки: после '
-            + 'ответа «Не знаю» формула '
-            + 'вернётся в очередь.',
-        spaceKey: 'Пробел',
-        revealHint: ' или клик — показать формулу',
-        dontKnowHint: 'не знаю',
-        knowHint: 'знаю',
-        swipeHint: 'на телефоне — свайп',
-        cardAnswerLabel: 'Формула и ответ',
-        reveal: 'Показать формулу',
-        whichFormula: 'Какая формула:',
-        dontKnow: 'Не знаю',
-        know: 'Знаю',
+        title: 'Карточки',
+        signIn: 'Войдите снова.',
+        given: 'Дано',
+        empty: 'Выберите разделы колоды',
     },
     en: {
-        noAccount: 'Could not identify your account.',
-        signIn: 'Please sign in.',
-        confirmRestart: 'Reset progress for all cards '
-            + 'in the selected deck? '
-            + 'Your profile will show them as not started.',
-        deckChoice: 'Deck',
-        whatToLearn: 'What to learn?',
-        cardsSelected: (count: number) =>
-            plural('en', count, {
-                one: 'card selected',
-                many: 'cards selected',
-            }),
-        level: 'Level',
-        sections: 'Sections',
-        allSections: 'All sections',
-        clearAll: 'Clear all',
-        startDeck: 'Start the selected deck',
-        syncKicker: 'Syncing',
-        loadingTitle: 'Loading progress',
-        loadingText: 'Getting your card marks from your account.',
-        syncErrorKicker: 'Sync error',
-        loadErrorTitle: 'Could not load progress',
-        retry: 'Try again',
-        emptyTitle: 'The deck is empty',
-        emptyText: 'Choose other sections or levels.',
-        checkStatus: 'Checking a learned formula',
-        streak: (streak: number, required: number) =>
-            `Streak ${streak} of ${required}`,
-        remaining: 'Left',
-        learned: 'Learned',
-        inDeck: 'In deck',
-        shuffle: 'Shuffle',
-        restart: 'Start over',
-        allLearned: 'You have learned every formula in the deck. '
-            + 'Now come the checks: if you answer “Don’t know”, '
-            + 'the formula goes back into the queue.',
-        spaceKey: 'Space',
-        revealHint: ' or click to show the formula',
-        dontKnowHint: 'don’t know',
-        knowHint: 'know',
-        swipeHint: 'swipe on a phone',
-        cardAnswerLabel: 'Formula and answer',
-        reveal: 'Show formula',
-        whichFormula: 'Which formula:',
-        dontKnow: 'Don’t know',
-        know: 'Know',
+        title: 'Cards',
+        signIn: 'Please sign in again.',
+        given: 'Given',
+        empty: 'Choose the deck sections',
     },
 })
 
@@ -209,7 +129,6 @@ function getUnlearnedCardIds(
 function BlitzFormulaTrainer() {
     const t = useText(text)
     const language = useLanguage()
-    const levelOptions = useBlitzLevels()
     const { user } = useAuth()
 
     const userId =
@@ -222,26 +141,7 @@ function BlitzFormulaTrainer() {
         loadBlitzCategories,
     )
 
-    const [
-        selectedCategories,
-        setSelectedCategories,
-    ] = useState<string[]>(
-        () => [...categories],
-    )
-
-    const [
-        levels,
-        setLevels,
-    ] = useState<BlitzLevel[]>(
-        loadBlitzLevels,
-    )
-
-    const [
-        selectedLevels,
-        setSelectedLevels,
-    ] = useState<BlitzLevel[]>(
-        () => [...levels],
-    )
+    const { hidesGiven, levels } = useBlitzDifficulty()
 
     const [deck, setDeck] =
         useState<DeckState>({
@@ -302,51 +202,6 @@ function BlitzFormulaTrainer() {
         )
 
     /*
-     * Счётчики разделов учитывают выбранные
-     * уровни, счётчики уровней — выбранные
-     * разделы: числа на кнопках совпадают
-     * с тем, что попадёт в колоду.
-     */
-    const categoryCounts =
-        useMemo(
-            () => new Map(
-                blitzFormulaCategories.map(
-                    (category) => [
-                        category,
-                        blitzStudyCards.filter(
-                            (card) =>
-                                card.category
-                                === category
-                                && selectedLevels.includes(
-                                    card.level,
-                                ),
-                        ).length,
-                    ]),
-            ),
-            [selectedLevels],
-        )
-
-    const levelCounts =
-        useMemo(
-            () => new Map(
-                blitzLevels.map(
-                    (level) => [
-                        level.value,
-                        blitzStudyCards.filter(
-                            (card) =>
-                                card.level
-                                === level.value
-                                && selectedCategories.includes(
-                                    card.category,
-                                ),
-                        ).length,
-                    ]),
-            ),
-            [selectedCategories],
-        )
-
-
-    /*
      * Сохраняет прогресс на сервер. Запросы
      * выстраиваются в цепочку, поэтому
      * порядок PUT сохраняется.
@@ -388,7 +243,7 @@ function BlitzFormulaTrainer() {
         async function loadAccountProgress() {
             if (userId === null) {
                 finishLoading(
-                    currentText(text).noAccount,
+                    currentText(text).signIn,
                 )
 
                 return
@@ -420,7 +275,7 @@ function BlitzFormulaTrainer() {
                     loadBlitzCategories()
 
                 const savedLevels =
-                    loadBlitzLevels()
+                    getBlitzDifficulty().levels
 
                 const nextDeck: DeckState = {
                     progress,
@@ -524,9 +379,6 @@ function BlitzFormulaTrainer() {
             levels,
         )
 
-    const activeCardCount =
-        activeCardIds.length
-
     const learnedActiveCount =
         activeCardIds.filter(
             (id) =>
@@ -535,24 +387,6 @@ function BlitzFormulaTrainer() {
                     id,
                 ),
         ).length
-
-    const selectedCardCount =
-        getBlitzCardIds(
-            selectedCategories,
-            selectedLevels,
-        ).length
-
-    /*
-     * Пустой выбор (нет разделов, нет уровней
-     * или пустое пересечение) не запускается.
-     */
-    const isSelectionEmpty =
-        selectedCardCount === 0
-
-    const allCategoriesSelected =
-        selectedCategories.length
-        === blitzFormulaCategories.length
-
 
     function commitDeck(
         nextDeck: DeckState,
@@ -616,15 +450,6 @@ function BlitzFormulaTrainer() {
 
 
     function restartDeck() {
-        const shouldRestart =
-            window.confirm(
-                t.confirmRestart,
-            )
-
-        if (!shouldRestart) {
-            return
-        }
-
         commitDeck(
             {
                 progress: clearProgress(
@@ -641,37 +466,11 @@ function BlitzFormulaTrainer() {
     }
 
 
-    function startSelectedDeck() {
-        if (isSelectionEmpty) {
-            return
-        }
-
-        const nextCategories =
-            blitzFormulaCategories.filter(
-                (category) =>
-                    selectedCategories.includes(
-                        category,
-                    ),
-            )
-
-        const nextLevels =
-            blitzLevels
-                .map(
-                    (level) => level.value,
-                )
-                .filter(
-                    (level) =>
-                        selectedLevels.includes(
-                            level,
-                        ),
-                )
-
-        setCategories(nextCategories)
-        saveBlitzCategories(nextCategories)
-
-        setLevels(nextLevels)
-        saveBlitzLevels(nextLevels)
-
+    // Новая колода: другие разделы или уровни формул.
+    function startDeck(
+        nextCategories: string[],
+        nextLevels: readonly BlitzLevel[],
+    ) {
         const nextDeck: DeckState = {
             ...deck,
             queue: buildQueue(
@@ -699,540 +498,176 @@ function BlitzFormulaTrainer() {
     }
 
 
-    function toggleSelectedLevel(
-        level: BlitzLevel,
-    ) {
-        setSelectedLevels(
-            (current) =>
-                current.includes(level)
-                    ? current.filter(
-                        (item) =>
-                            item !== level,
-                    )
-                    : [
-                        ...current,
-                        level,
-                    ],
+    // Выбор в окне колоды действует сразу.
+    function changeDeck(next: BlitzChoice) {
+        const nextCategories = blitzFormulaCategories.filter(
+            (category) => next.categories.includes(category),
         )
+
+        setCategories(nextCategories)
+        saveBlitzCategories(nextCategories)
+        setBlitzLevels([...next.levels])
+        startDeck(nextCategories, next.levels)
     }
 
 
-    function toggleSelectedCategory(
-        category: string,
-    ) {
-        setSelectedCategories(
-            (current) =>
-                current.includes(category)
-                    ? current.filter(
-                        (item) =>
-                            item !== category,
-                    )
-                    : [
-                        ...current,
-                        category,
-                    ],
-        )
-    }
-
-
-    const cardRef =
-        useRef<HTMLElement | null>(null)
-
-    const controls = useFlashcardControls({
-        cardRef,
-        cardClassName:
-            'blitz-study-card',
-        classPrefix: 'blitz',
-        canReveal:
-            currentCard !== null
-            && !isAnswerVisible,
-        canAnswer:
-            currentCard !== null
-            && isAnswerVisible,
-        onReveal: () => {
-            setIsAnswerVisible(true)
-        },
-        onAnswer: answerCurrent,
-        keyboardScope: 'card',
-    })
-
-
-    const categoryPicker = (
-        <section className="blitz-deck-picker">
-            <div className="blitz-deck-picker-header">
-                <div>
-                    <p className="blitz-card-kicker">
-                        {t.deckChoice}
-                    </p>
-
-                    <h3>
-                        {t.whatToLearn}
-                    </h3>
-                </div>
-
-                <div className="blitz-deck-picker-meta">
-                    <strong>
-                        {selectedCardCount}
-                    </strong>
-                    <span>{t.cardsSelected(selectedCardCount)}</span>
-                </div>
-            </div>
-
-            <p
-                className="blitz-deck-picker-label"
-                id="blitz-level-options-label"
-            >
-                {t.level}
-            </p>
-
-            <div
-                aria-labelledby="blitz-level-options-label"
-                className="blitz-category-options blitz-level-options"
-                role="group"
-            >
-                {levelOptions.map(
-                    (level) => {
-                        const selected =
-                            selectedLevels.includes(
-                                level.value,
-                            )
-
-                        return (
-                            <button
-                                aria-pressed={selected}
-                                className={
-                                    selected
-                                        ? (
-                                            'blitz-category-option '
-                                            + 'blitz-category-option--active'
-                                        )
-                                        : 'blitz-category-option'
-                                }
-                                key={level.value}
-                                onClick={() => {
-                                    toggleSelectedLevel(
-                                        level.value,
-                                    )
-                                }}
-                                type="button"
-                            >
-                                <span className="blitz-level-option-text">
-                                    {level.label}
-
-                                    <small>
-                                        {level.hint}
-                                    </small>
-                                </span>
-
-                                <strong>
-                                    {
-                                        levelCounts.get(
-                                            level.value,
-                                        ) ?? 0
-                                    }
-                                </strong>
-                            </button>
-                        )
-                    },
-                )}
-            </div>
-
-            <p
-                className="blitz-deck-picker-label"
-                id="blitz-category-options-label"
-            >
-                {t.sections}
-            </p>
-
-            <div className="blitz-deck-picker-actions">
-                <button
-                    className={
-                        allCategoriesSelected
-                            ? (
-                                'blitz-filter-control '
-                                + 'blitz-filter-control--active'
-                            )
-                            : 'blitz-filter-control'
-                    }
-                    onClick={() => {
-                        setSelectedCategories(
-                            [...blitzFormulaCategories],
-                        )
-                    }}
-                    type="button"
-                >
-                    {t.allSections}
-                </button>
-
-                <button
-                    className="blitz-filter-control"
-                    onClick={() => {
-                        setSelectedCategories([])
-                    }}
-                    type="button"
-                >
-                    {t.clearAll}
-                </button>
-            </div>
-
-            <div
-                aria-labelledby="blitz-category-options-label"
-                className="blitz-category-options"
-                role="group"
-            >
-                {blitzFormulaCategories.map(
-                    (category) => {
-                        const selected =
-                            selectedCategories.includes(
-                                category,
-                            )
-
-                        return (
-                            <button
-                                aria-pressed={selected}
-                                className={
-                                    selected
-                                        ? (
-                                            'blitz-category-option '
-                                            + 'blitz-category-option--active'
-                                        )
-                                        : 'blitz-category-option'
-                                }
-                                key={category}
-                                onClick={() => {
-                                    toggleSelectedCategory(
-                                        category,
-                                    )
-                                }}
-                                type="button"
-                            >
-                                <span>
-                                    {blitzCategoryName(category, language)}
-                                </span>
-
-                                <strong>
-                                    {
-                                        categoryCounts.get(
-                                            category,
-                                        ) ?? 0
-                                    }
-                                </strong>
-                            </button>
-                        )
-                    },
-                )}
-            </div>
-
-            <button
-                className="btn btn--primary blitz-button blitz-button--primary blitz-start-selection"
-                disabled={isSelectionEmpty}
-                onClick={startSelectedDeck}
-                type="button"
-            >
-                {t.startDeck}
-            </button>
-        </section>
-    )
-
-
-    if (isProgressLoading) {
-        return (
-            <section className="blitz-trainer">
-                <div className="blitz-complete">
-                    <p className="blitz-card-kicker">
-                        {t.syncKicker}
-                    </p>
-
-                    <h2>
-                        {t.loadingTitle}
-                    </h2>
-
-                    <p>
-                        {t.loadingText}
-                    </p>
-                </div>
-            </section>
-        )
-    }
-
-
-    if (loadError) {
-        return (
-            <section className="blitz-trainer">
-                <div className="blitz-complete">
-                    <p className="blitz-card-kicker">
-                        {t.syncErrorKicker}
-                    </p>
-
-                    <h2>
-                        {t.loadErrorTitle}
-                    </h2>
-
-                    <p>
-                        {loadError}
-                    </p>
-
-                    <button
-                        className="btn blitz-button"
-                        onClick={() => {
-                            window.location.reload()
-                        }}
-                        type="button"
-                    >
-                        {t.retry}
-                    </button>
-                </div>
-            </section>
-        )
-    }
-
-
-    const saveErrorNotice = saveError
-        ? (
-            <p
-                className="blitz-save-error"
-                role="alert"
-            >
-                {saveError}
-            </p>
-        )
-        : null
-
-
-    /*
-     * Обычно колода не заканчивается: когда
-     * всё выучено, идут проверки. Сюда попадаем,
-     * только если в выборе совсем нет карточек.
-     */
-    if (!currentCard) {
-        return (
-            <section className="blitz-trainer">
-                {categoryPicker}
-
-                {saveErrorNotice}
-
-                <div className="blitz-complete">
-                    <h2>
-                        {t.emptyTitle}
-                    </h2>
-
-                    <p>
-                        {t.emptyText}
-                    </p>
-                </div>
-            </section>
-        )
-    }
-
-
-    const currentStreak =
-        deck.progress[currentCard.id]
-            ?.streak ?? 0
-
-    /*
-     * Статус виден только вместе с ответом:
-     * до него серия или «проверка»
-     * были бы подсказкой.
-     */
-    const cardStatus = (
-        <p className="blitz-card-status">
-            {isCheck
-                ? t.checkStatus
-                : t.streak(
-                    currentStreak,
-                    REQUIRED_STREAK,
-                )}
-        </p>
-    )
-
+    const difficulty = useBlitzDifficultyButton()
+    const isReady = !isProgressLoading && !loadError
 
     return (
-        <section className="blitz-trainer">
-            {categoryPicker}
+        <TrainerScreen
+            difficulty={difficulty}
+            isReady={isReady}
+            learned={learnedActiveCount}
+            queueLength={deck.queue.length}
+            renderDeck={(close) => (
+                <BlitzDeck
+                    choice={{ categories, levels }}
+                    onChange={changeDeck}
+                    onClose={close}
+                    onReset={restartDeck}
+                    onShuffle={reshuffleRemaining}
+                    queueLength={deck.queue.length}
+                />
+            )}
+            saveError={saveError}
+            section="blitz"
+            title={t.title}
+            total={activeCardIds.length}
+        >
+            {isReady && currentCard ? (
+                <StudyCard
+                    answer={(
+                        <>
+                            <BlitzCardFront
+                                card={currentCard}
+                                hidesGiven={hidesGiven}
+                            />
 
-            <div className="blitz-toolbar">
-                <div className="blitz-stat">
-                    <span>{t.remaining}</span>
-                    <strong>
-                        {deck.queue.length}
-                    </strong>
+                            <BlitzCardAnswer
+                                card={currentCard}
+                                hidesGiven={hidesGiven}
+                                isCheck={isCheck}
+                                key={currentCard.id}
+                                streak={
+                                    deck.progress[currentCard.id]?.streak ?? 0
+                                }
+                            />
+                        </>
+                    )}
+                    isAnswerVisible={isAnswerVisible}
+                    onAnswer={answerCurrent}
+                    onReveal={() => setIsAnswerVisible(true)}
+                    question={(
+                        <BlitzCardFront
+                            card={currentCard}
+                            hidesGiven={hidesGiven}
+                        />
+                    )}
+                />
+            ) : isReady ? (
+                <TrainerNotice>
+                    <h2>{t.empty}</h2>
+                </TrainerNotice>
+            ) : (
+                <TrainerStatus error={loadError} />
+            )}
+        </TrainerScreen>
+    )
+}
+
+
+/*
+ * Лицевая сторона: раздел в плашке и один вопрос. В сложном
+ * режиме «Дано» появляется только в ответе. Когда ответ
+ * открыт, она стоит на месте, а формула появляется под ней.
+ */
+function BlitzCardFront({
+    card,
+    hidesGiven,
+}: {
+    card: BlitzStudyCard
+    hidesGiven: boolean
+}) {
+    const t = useText(text)
+    const language = useLanguage()
+
+    return (
+        <header className="blitz-front">
+            <p className="blitz-category">
+                {blitzCategoryName(card.category, language)}
+            </p>
+
+            <h2 className="blitz-question">
+                <MathText text={card.ask} />
+            </h2>
+
+            {card.given && !hidesGiven ? (
+                <div className="blitz-given">
+                    <p>{t.given}</p>
+                    <BlitzGiven items={card.given} />
                 </div>
+            ) : null}
+        </header>
+    )
+}
 
-                <div className="blitz-stat">
-                    <span>{t.learned}</span>
-                    <strong>
-                        {learnedActiveCount}
-                    </strong>
+
+function BlitzGiven({ items }: { items: readonly string[] }) {
+    return (
+        <ul>
+            {items.map((item) => (
+                <li key={item}><MathText text={item} /></li>
+            ))}
+        </ul>
+    )
+}
+
+
+function BlitzCardAnswer({
+    card,
+    hidesGiven,
+    streak,
+    isCheck,
+}: {
+    card: BlitzStudyCard
+    hidesGiven: boolean
+    streak: number
+    isCheck: boolean
+}) {
+    const ref = useRef<HTMLDivElement | null>(null)
+
+    // На маленьком экране формула может оказаться ниже края.
+    useLayoutEffect(() => {
+        ref.current?.scrollIntoView({ block: 'nearest' })
+    }, [])
+
+    return (
+        <div className="blitz-answer" ref={ref}>
+            <MathFormula tex={card.tex} />
+
+            {card.given && hidesGiven ? (
+                <div className="blitz-given">
+                    <BlitzGiven items={card.given} />
                 </div>
+            ) : null}
 
-                <div className="blitz-stat">
-                    <span>{t.inDeck}</span>
-                    <strong>
-                        {activeCardCount}
-                    </strong>
-                </div>
-
-                <div className="blitz-toolbar-actions">
-                    <button
-                        className="btn"
-                        disabled={
-                            deck.queue.length === 0
-                        }
-                        onClick={
-                            reshuffleRemaining
-                        }
-                        type="button"
-                    >
-                        {t.shuffle}
-                    </button>
-
-                    <button
-                        className="btn"
-                        onClick={restartDeck}
-                        type="button"
-                    >
-                        {t.restart}
-                    </button>
-                </div>
-            </div>
-
-            {saveErrorNotice}
-
-            {deck.queue.length === 0 ? (
-                <p className="blitz-deck-learned">
-                    {t.allLearned}
+            {card.note ? (
+                <p className="blitz-formula-note">
+                    <MathText text={card.note} />
                 </p>
             ) : null}
 
-            <p className="blitz-instructions">
-                <span>
-                    <kbd>{t.spaceKey}</kbd>
-                    {t.revealHint}
-                </span>
+            {card.details ? (
+                <ul className="blitz-formula-details">
+                    {card.details.map((detail) => (
+                        <li key={detail}><MathText text={detail} /></li>
+                    ))}
+                </ul>
+            ) : null}
 
-                <span>
-                    <kbd>←</kbd>
-                    {t.dontKnowHint}
-                </span>
-
-                <span>
-                    <kbd>→</kbd>
-                    {t.knowHint}
-                </span>
-
-                <span>
-                    {t.swipeHint}
-                </span>
-            </p>
-
-            <article
-                aria-label={
-                    isAnswerVisible
-                        ? t.cardAnswerLabel
-                        : t.reveal
-                }
-                ref={cardRef}
-                {...controls.cardProps}
-            >
-                {!isAnswerVisible ? (
-                    <div className="blitz-question">
-                        <p className="blitz-card-kicker">
-                            {blitzCategoryName(currentCard.category, language)}
-                        </p>
-
-                        <h2>
-                            {currentCard.title}
-                        </h2>
-
-                        {currentCard.label ? (
-                            <p className="blitz-card-target">
-                                <span>{t.whichFormula}</span>
-                                {' '}
-                                {currentCard.label}
-                            </p>
-                        ) : null}
-
-                        <button
-                            className="btn btn--primary blitz-button blitz-button--primary"
-                            onClick={controls.reveal}
-                            type="button"
-                        >
-                            {t.reveal}
-                        </button>
-                    </div>
-                ) : (
-                    <div className="blitz-answer">
-                        <header className="blitz-answer-header">
-                            <p className="blitz-card-kicker">
-                                {blitzCategoryName(currentCard.category, language)}
-                            </p>
-
-                            {cardStatus}
-
-                            <h2>
-                                {currentCard.title}
-                            </h2>
-
-                            {currentCard.label ? (
-                                <p className="blitz-card-target blitz-card-target--answer">
-                                    <span>{t.whichFormula}</span>
-                                    {' '}
-                                    {currentCard.label}
-                                </p>
-                            ) : null}
-                        </header>
-
-                        <div className="blitz-formula-list">
-                            <div className="blitz-formula-panel">
-                                <MathFormula
-                                    tex={currentCard.tex}
-                                />
-                            </div>
-                        </div>
-
-                        {currentCard.note ? (
-                            <p className="blitz-formula-note">
-                                {currentCard.note}
-                            </p>
-                        ) : null}
-
-                        {currentCard.details ? (
-                            <ul className="blitz-formula-details">
-                                {currentCard.details.map(
-                                    (detail) => (
-                                        <li key={detail}>
-                                            {detail}
-                                        </li>
-                                    ),
-                                )}
-                            </ul>
-                        ) : null}
-
-                        <div className="blitz-answer-actions">
-                            <button
-                                className="btn btn--danger blitz-button blitz-button--wrong"
-                                onClick={() => {
-                                    controls.answer(false)
-                                }}
-                                type="button"
-                            >
-                                {t.dontKnow}
-                            </button>
-
-                            <button
-                                className="btn btn--success blitz-button blitz-button--correct"
-                                onClick={() => {
-                                    controls.answer(true)
-                                }}
-                                type="button"
-                            >
-                                {t.know}
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </article>
-        </section>
+            <StreakPips isCheck={isCheck} streak={streak} />
+        </div>
     )
 }
 

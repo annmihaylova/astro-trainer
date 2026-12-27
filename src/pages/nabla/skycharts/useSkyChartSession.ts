@@ -27,11 +27,6 @@ export type TaskAnswerOfKind<TKind extends SkyChartTaskAnswer['kind']> = Extract
     { kind: TKind }
 >
 
-export function firstChartParameters(session: SkyChartSessionState | null) {
-    return session?.exercise.charts[0]?.parameters
-        ?? DEFAULT_VISIBLE_PARAMETERS
-}
-
 export function activeChartOf(session: SkyChartSessionState | null) {
     if (!session) {
         return null
@@ -146,6 +141,17 @@ export function useSkyChartSession() {
         })
     }
 
+    // Готовый ответ целиком: отметки, отмена последнего действия.
+    function replaceAnswer(taskId: string, answer: SkyChartTaskAnswer) {
+        setSession((currentSession) => (
+            currentSession
+            && !isTaskLocked(currentSession, taskId)
+            && currentSession.answersByTaskId[taskId]?.kind === answer.kind
+                ? replaceTaskAnswer(currentSession, taskId, answer)
+                : currentSession
+        ))
+    }
+
     function activateTask(taskId: string) {
         setSession((currentSession) => (
             currentSession
@@ -154,43 +160,37 @@ export function useSkyChartSession() {
         ))
     }
 
-    // Проверка одного задания (астеризмов) показывает эталон,
-    // поэтому задание блокируется до нового упражнения.
-    function lockTask(taskId: string) {
+    /*
+     * Проверка показывает правильный ответ, поэтому задание больше
+     * не меняется. Когда проверены все, сессия закончена и результат
+     * сохраняется. Сам он выводится из сессии и переживает
+     * перезагрузку страницы.
+     */
+    function checkTasks(taskIds: readonly string[]) {
+        const now = new Date().toISOString()
+
         setSession((currentSession) => {
-            if (
-                !currentSession
-                || isTaskLocked(currentSession, taskId)
-            ) {
+            if (!currentSession || currentSession.checkedAt) {
                 return currentSession
             }
 
+            const lockedTaskIds = [...new Set([
+                ...(currentSession.lockedTaskIds ?? []),
+                ...taskIds,
+            ])]
+            const isFinished = currentSession.exercise.tasks.every(
+                ({ id }) => lockedTaskIds.includes(id),
+            )
+
             return {
                 ...currentSession,
-                lockedTaskIds: [
-                    ...(currentSession.lockedTaskIds ?? []),
-                    taskId,
-                ],
-                updatedAt: new Date().toISOString(),
+                lockedTaskIds,
+                updatedAt: now,
+                ...(isFinished
+                    ? { checkedAt: now, checkedByUserId: user?.id }
+                    : {}),
             }
         })
-    }
-
-    // Общая проверка фиксирует все ответы. Сам результат выводится
-    // из сессии, поэтому он восстанавливается после перезагрузки.
-    function markChecked() {
-        const checkedAt = new Date().toISOString()
-
-        setSession((currentSession) => (
-            currentSession && !currentSession.checkedAt
-                ? {
-                    ...currentSession,
-                    checkedAt,
-                    checkedByUserId: user?.id,
-                    updatedAt: checkedAt,
-                }
-                : currentSession
-        ))
     }
 
     // Пока шёл запрос, карту могли сменить, поэтому отметка
@@ -212,9 +212,9 @@ export function useSkyChartSession() {
         ensureInitialSession,
         startExercise,
         updateTaskAnswer,
+        replaceAnswer,
         activateTask,
-        lockTask,
-        markChecked,
+        checkTasks,
         markResultSaved,
     }
 }

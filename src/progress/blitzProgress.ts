@@ -8,11 +8,11 @@ import {
     defaultBlitzLevels,
 } from '../data/blitzFormulas'
 import type {
+    BlitzFront,
     BlitzLevel,
 } from '../data/blitzFormulas'
 import type { Language } from '../i18n/language'
 import { localizeBlitzFormula } from '../i18n/localizedData'
-import { defineText } from '../i18n/text'
 import {
     buildDeckOverview,
     indexProgressItems,
@@ -25,23 +25,11 @@ import type {
 } from './spacedRepetition'
 
 
-const text = defineText({
-    ru: {
-        mainFormula: 'Основная',
-    },
-    en: {
-        mainFormula: 'Main',
-    },
-})
-
-
-export type BlitzStudyCard = {
+export type BlitzStudyCard = BlitzFront & {
     id: string
     sourceId: string
     category: string
     level: BlitzLevel
-    title: string
-    label?: string
     tex: string
     note?: string
     details?: string[]
@@ -120,6 +108,7 @@ export const blitzStudyCards:
 
                 return formula.formulas.map(
                     (formulaLine, index) => ({
+                        ...formulaLine,
                         id:
                             lineIds[index],
                         sourceId:
@@ -128,22 +117,6 @@ export const blitzStudyCards:
                             formula.category,
                         level:
                             formula.level,
-                        title:
-                            formula.title,
-                        /*
-                         * В теме несколько формул, а у этой
-                         * нет подписи — значит, она главная.
-                         * Иначе непонятно, что вспоминать.
-                         */
-                        label:
-                            formulaLine.label
-                            ?? (
-                                formula.formulas.length > 1
-                                    ? text.ru.mainFormula
-                                    : undefined
-                            ),
-                        tex:
-                            formulaLine.tex,
                         note:
                             formula.note,
                         details:
@@ -189,15 +162,7 @@ export function localizeBlitzStudyCard(
 
     return {
         ...card,
-        title:
-            localized.title,
-        label:
-            localized.formulas[lineIndex]?.label
-            ?? (
-                formula.formulas.length > 1
-                    ? text[language].mainFormula
-                    : undefined
-            ),
+        ...localized.formulas[lineIndex],
         note:
             localized.note,
         details:
@@ -460,18 +425,21 @@ const allBlitzLevels: readonly BlitzLevel[] =
     )
 
 
+// null — выбора ещё не было или он испорчен.
 function readLevels(
     key: string,
-): BlitzLevel[] {
+): BlitzLevel[] | null {
     try {
-        const raw =
-            window.localStorage.getItem(key)
+        const parsed = JSON.parse(
+            window.localStorage.getItem(key) ?? 'null',
+        ) as { selected?: unknown, known?: unknown } | null
 
-        if (!raw) {
-            return [...defaultBlitzLevels]
+        if (parsed === null) {
+            return null
         }
 
-        const parsed: unknown = JSON.parse(raw)
+        const selected = toStringArray(parsed.selected)
+        const known = toStringArray(parsed.known)
 
         /*
          * Формат как у разделов: { selected, known }.
@@ -479,35 +447,13 @@ function readLevels(
          * включаются автоматически; неизвестные
          * значения отбрасываются.
          */
-        const isObject =
-            parsed !== null
-            && typeof parsed === 'object'
-            && !Array.isArray(parsed)
-
-        if (!isObject) {
-            return [...defaultBlitzLevels]
-        }
-
-        const selected = toStringArray(
-            (parsed as { selected?: unknown }).selected,
+        return allBlitzLevels.filter(
+            (level) =>
+                selected.includes(level)
+                || !known.includes(level),
         )
-
-        const known = toStringArray(
-            (parsed as { known?: unknown }).known,
-        )
-
-        const levels =
-            allBlitzLevels.filter(
-                (level) =>
-                    selected.includes(level)
-                    || !known.includes(level),
-            )
-
-        return levels.length > 0
-            ? levels
-            : [...defaultBlitzLevels]
     } catch {
-        return [...defaultBlitzLevels]
+        return null
     }
 }
 
@@ -535,7 +481,10 @@ function writeLevels(
 
 export function loadBlitzLevels():
     BlitzLevel[] {
-    return readLevels(LEVELS_STORAGE_KEY)
+    const levels = readLevels(LEVELS_STORAGE_KEY)
+
+    // пустой колоды не бывает
+    return levels?.length ? levels : [...defaultBlitzLevels]
 }
 
 
@@ -546,9 +495,10 @@ export function saveBlitzLevels(
 }
 
 
+// Пустой выбор — весь список.
 export function loadBlitzListLevels():
     BlitzLevel[] {
-    return readLevels(LIST_LEVELS_STORAGE_KEY)
+    return readLevels(LIST_LEVELS_STORAGE_KEY) ?? []
 }
 
 

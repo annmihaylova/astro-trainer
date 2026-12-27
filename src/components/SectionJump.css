@@ -1,0 +1,27 @@
+.section-jump {
+    display: none;
+}
+
+.section-jump select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 0;
+    /* отодвигает стрелку от скругления */
+    border-right: 12px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--glass-strong);
+    box-shadow: var(--menu-shadow);
+    color: var(--text);
+    font: inherit;
+}
+
+@media (max-width: 860px) {
+    .section-jump {
+        position: sticky;
+        top: var(--header-height);
+        z-index: 10;
+        display: block;
+        padding: var(--space-2) 0;
+    }
+}

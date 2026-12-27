@@ -1,35 +1,13 @@
-import FlashcardTrainer from '../../components/FlashcardTrainer'
+import { useEffect } from 'react'
+
 import StarsTrainer from '../../components/StarsTrainer'
-import {
-    defineText,
-    useText,
-} from '../../i18n/text'
-
-
-const text = defineText({
-    ru: {
-        title: 'Звёзды',
-    },
-    en: {
-        title: 'Stars',
-    },
-})
+import { rememberTraining } from '../../progress/lastTraining'
 
 
 function StarsPage() {
-    const t = useText(text)
+    useEffect(() => rememberTraining('stars'), [])
 
-    return (
-        <section className="nabla-content-page">
-            <div className="nabla-intro">
-                <h2>{t.title}</h2>
-            </div>
-
-            <FlashcardTrainer kind="stars">
-                <StarsTrainer />
-            </FlashcardTrainer>
-        </section>
-    )
+    return <StarsTrainer />
 }
 
 

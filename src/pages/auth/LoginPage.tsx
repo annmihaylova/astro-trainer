@@ -16,11 +16,8 @@ import './AuthPage.css'
 
 const text = defineText({
     ru: {
-        serverUnavailable: 'Не удалось связаться с сервером',
+        serverUnavailable: 'Нет связи. Проверьте интернет.',
         title: 'Вход в аккаунт',
-        lead:
-            'Войдите, чтобы продолжить обучение '
-            + 'и открыть сохранённый прогресс.',
         login: 'Логин',
         password: 'Пароль',
         submitting: 'Входим...',
@@ -29,11 +26,8 @@ const text = defineText({
         register: 'Нет аккаунта? Создать',
     },
     en: {
-        serverUnavailable: 'Could not reach the server',
+        serverUnavailable: 'No connection. Check your internet.',
         title: 'Sign in',
-        lead:
-            'Sign in to continue studying '
-            + 'and pick up your saved progress.',
         login: 'Username',
         password: 'Password',
         submitting: 'Signing in...',
@@ -45,6 +39,8 @@ const text = defineText({
 
 type LoginLocationState = {
     returnPath?: string
+    // только что сменили пароль
+    login?: string
 }
 
 function LoginPage() {
@@ -60,7 +56,7 @@ function LoginPage() {
         locationState?.returnPath ?? '/'
 
     const [loginValue, setLoginValue] =
-        useState('')
+        useState(locationState?.login ?? '')
 
     const [password, setPassword] =
         useState('')
@@ -118,10 +114,6 @@ function LoginPage() {
                     </p>
 
                     <h1>{t.title}</h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
                 <form
@@ -133,6 +125,7 @@ function LoginPage() {
 
                         <input
                             autoComplete="username"
+                            autoFocus={!locationState?.login}
                             maxLength={32}
                             minLength={3}
                             name="login"
@@ -141,7 +134,6 @@ function LoginPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="login"
                             required
                             type="text"
                             value={loginValue}
@@ -153,6 +145,7 @@ function LoginPage() {
 
                         <input
                             autoComplete="current-password"
+                            autoFocus={Boolean(locationState?.login)}
                             maxLength={128}
                             name="password"
                             onChange={(event) =>
@@ -189,6 +182,7 @@ function LoginPage() {
                 <div className="auth-links">
                     <Link
                         className="auth-back-link"
+                        state={location.state}
                         to="/forgot-password"
                     >
                         {t.forgot}
@@ -196,6 +190,7 @@ function LoginPage() {
 
                     <Link
                         className="auth-back-link"
+                        state={location.state}
                         to="/register"
                     >
                         {t.register}

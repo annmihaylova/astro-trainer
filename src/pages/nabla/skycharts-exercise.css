@@ -1,434 +1,411 @@
 /*
- * Скайчарты: генератор, переключатель заданий, списки целей,
- * редактор звезды и итог проверки.
+ * Скайчарты: переключатель заданий, пункты плитками,
+ * отметки на карте и итог проверки.
  */
 
-.skychart-generator-toggle {
-    width: 100%;
+/* Задания: активное раскрыто прямо под своей строкой. */
+.skychart-tasks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.skychart-generator-settings {
-    margin-top: var(--space-4);
-}
-
-
-/* Переключатель заданий. */
-.skychart-task-switcher {
-    display: grid;
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border);
+.skychart-tasks > li:not(:last-child) {
+    border-bottom: 1px solid var(--border);
 }
 
 .skychart-task-button {
     display: grid;
-    grid-template-columns: 20px 1fr;
-    gap: var(--space-2);
     width: 100%;
-    padding: var(--space-2) var(--space-3);
+    min-height: 48px;
+    padding: var(--space-2) var(--space-4);
+    grid-template-columns: 16px 1fr auto;
     align-items: baseline;
-    border-left: 2px solid transparent;
-    background: transparent;
+    align-content: center;
+    gap: var(--space-2);
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     text-align: left;
-    transition:
-        color 120ms ease,
-        background-color 120ms ease;
+    transition: color 120ms ease;
+}
+
+.skychart-tasks > li:first-child .skychart-task-button {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .skychart-task-button > span:first-child {
     color: var(--text-faint);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
 }
 
-.skychart-task-button:hover {
-    background: var(--surface-raised);
+.skychart-task-button:hover,
+.skychart-task-button--active {
     color: var(--text);
 }
 
-.skychart-task-button--active,
-.skychart-task-button--active:hover {
-    border-left-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--text);
+/* Строка стоит вплотную к краю прокрутки: рамка — внутри. */
+.skychart-task-button:focus-visible {
+    outline-offset: -3px;
+}
+
+.skychart-task-button--active {
+    font-weight: 600;
 }
 
 .skychart-task-button--active > span:first-child {
-    color: var(--text-muted);
+    color: var(--star);
+}
+
+.skychart-task-score {
+    color: var(--text-faint);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.skychart-task-score--done {
+    color: var(--text);
+}
+
+.skychart-task-score--correct {
+    color: var(--success-text);
+}
+
+.skychart-task-score--incorrect {
+    color: var(--danger-text);
 }
 
 
 /* Панель активного задания. */
-.skychart-task-fieldset {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.skychart-task-fieldset:disabled button,
-.skychart-task-fieldset:disabled input,
-.skychart-task-fieldset:disabled select,
-.skychart-task-fieldset:disabled label {
-    cursor: not-allowed;
-}
-
-.skychart-task-panel,
-.skychart-drawing-panel {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border);
-}
-
 .skychart-task-panel {
     display: grid;
+    padding: 0 var(--space-4) var(--space-4);
     gap: var(--space-3);
 }
 
 .skychart-task-panel > strong {
     color: var(--text);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    line-height: 1.45;
-}
-
-
-/* Списки целей: строки, разделённые линией. */
-.skychart-target-list,
-.skychart-simple-target-grid,
-.skychart-star-status-list {
-    display: grid;
-    max-height: 320px;
-    overflow-y: auto;
-    border-block: 1px solid var(--border);
-}
-
-.skychart-target-row,
-.skychart-star-status-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-2);
-    padding-right: var(--space-1);
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-}
-
-.skychart-target-row:last-child,
-.skychart-star-status-row:last-child {
-    border-bottom: 0;
-}
-
-.skychart-target-button,
-.skychart-star-status-main {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: var(--space-2);
-    min-width: 0;
-    min-height: 40px;
-    padding: var(--space-2);
-    align-items: center;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    text-align: left;
-    transition: background-color 120ms ease;
-}
-
-.skychart-target-button > span:first-child,
-.skychart-star-status-main > span:first-child {
-    color: var(--text);
-    font-weight: 500;
-}
-
-.skychart-target-button:hover {
-    background: var(--surface-raised);
-}
-
-.skychart-target-button--active,
-.skychart-target-button--active:hover {
-    background: var(--accent-soft);
-}
-
-.skychart-target-row:has(.skychart-target-button--active) {
-    background: var(--accent-soft);
-}
-
-.skychart-target-row .skychart-target-button--active {
-    background: transparent;
-}
-
-/* Список линий для пересечений с границей — без кнопки «Нет на карте». */
-.skychart-simple-target-grid .skychart-target-button {
-    grid-template-columns: minmax(0, 1fr) auto;
-    border-bottom: 1px solid var(--border);
-}
-
-.skychart-simple-target-grid .skychart-target-button:last-child {
-    border-bottom: 0;
-}
-
-.skychart-target-status {
-    justify-self: end;
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-}
-
-.skychart-target-status--marked {
-    color: var(--success-text);
-}
-
-.skychart-star-status-main {
-    grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.skychart-star-status-main:disabled {
-    cursor: default;
-}
-
-.skychart-star-status-main:not(:disabled):hover {
-    background: var(--surface-raised);
-}
-
-.btn.skychart-absent-button {
-    min-height: 30px;
-    padding: var(--space-1) var(--space-2);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-}
-
-.btn.skychart-absent-button--active,
-.btn.skychart-absent-button--active:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-}
-
-
-/* Редактор выбранной звезды. */
-.skychart-star-editor {
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-raised);
-}
-
-.skychart-star-editor-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.skychart-star-editor-header strong {
-    color: var(--text);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     font-weight: 600;
 }
 
-.skychart-star-editor-header .btn {
-    min-height: 30px;
-    padding: var(--space-1) var(--space-3);
+.skychart-target-name {
+    display: flex;
+    /* самое длинное название — две строки: ничего не прыгает */
+    min-height: 2.7em;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--text);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.35;
 }
 
-.skychart-star-editor label {
-    display: grid;
-    gap: var(--space-1);
-    min-width: 0;
+.skychart-target-name--done {
+    justify-content: flex-start;
+    color: var(--success-text);
+    font-weight: 500;
 }
 
-.skychart-star-editor label > span {
+.skychart-target-chips {
+    /* от неё считается offsetLeft плиток */
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Пункт задания. Плитку можно унести на карту. */
+.skychart-chip {
+    display: inline-flex;
+    min-width: 42px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 var(--space-3);
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: var(--text-base);
+    white-space: nowrap;
+    cursor: grab;
+    /* вверх и вниз листается панель, вбок плитку несут на карту */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.skychart-chip:hover {
+    background: var(--fill-hover);
+}
+
+.skychart-chip--done {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
     color: var(--text-muted);
-    font-size: var(--text-sm);
 }
 
-.skychart-star-editor select,
-.skychart-star-editor input {
-    width: 100%;
-    min-width: 0;
+.skychart-chip--absent > span:first-child {
+    text-decoration: line-through;
 }
 
-.skychart-bayer-editor {
+.skychart-chip[aria-current],
+.skychart-chip[aria-current]:hover {
+    background: var(--primary);
+    box-shadow: none;
+    color: var(--on-star);
+}
+
+.skychart-chip--correct {
+    box-shadow: inset 0 0 0 1px currentColor;
+    color: var(--success-text);
+}
+
+.skychart-chip--partial {
+    box-shadow: inset 0 0 0 1px currentColor;
+    color: var(--accent);
+}
+
+.skychart-chip--incorrect {
+    box-shadow: inset 0 0 0 1px currentColor;
+    color: var(--danger-text);
+}
+
+/* После проверки цвет говорит об итоге, а выбор — рамка толще. */
+.skychart-chip--correct[aria-current],
+.skychart-chip--partial[aria-current],
+.skychart-chip--incorrect[aria-current] {
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.skychart-chip--correct[aria-current],
+.skychart-chip--correct[aria-current]:hover {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+.skychart-chip--partial[aria-current],
+.skychart-chip--partial[aria-current]:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.skychart-chip--incorrect[aria-current],
+.skychart-chip--incorrect[aria-current]:hover {
+    background: var(--danger-soft);
+    color: var(--danger-text);
+}
+
+/* Плитка у курсора, пока её несут к карте. */
+.skychart-chip--flying {
+    position: fixed;
+    z-index: 100;
+    background: var(--primary);
+    box-shadow: var(--menu-shadow);
+    color: var(--on-star);
+    opacity: 0.92;
+    pointer-events: none;
+    transform: translate(-50%, -120%);
+}
+
+.skychart-chip-dots {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.skychart-chip-dots i {
+    width: 6px;
+    height: 6px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
+
+.skychart-chip-dots .is-on {
+    background: currentColor;
+}
+
+.skychart-target-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.skychart-target-actions .btn {
+    flex: 1;
+}
+
+.skychart-absent-button kbd {
+    border-color: currentColor;
+    background: none;
+    color: inherit;
+    opacity: 0.6;
+}
+
+@media (hover: none) {
+    .skychart-absent-button kbd {
+        display: none;
+    }
+}
+
+.btn.skychart-absent-button[aria-pressed="true"],
+.btn.skychart-absent-button[aria-pressed="true"]:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Обозначение звезды: α Ori. */
+.skychart-bayer {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
 }
 
-.skychart-star-instruction {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
+.skychart-bayer select,
+.skychart-bayer input {
+    width: 100%;
+    min-width: 0;
 }
 
+/*
+ * Отметки ответов на карте. Цвет линий --mark-ink, под буквами
+ * цвет карты --mark-paper: на тёмном небе они меняются местами.
+ */
+.sky-chart-area {
+    --mark-ink: #111111;
+    --mark-paper: #ffffff;
+    --mark-correct: #1f8a4c;
+    --mark-partial: #4e63c9;
+    --mark-incorrect: #cf4040;
+    --mark-reference: #148a52;
+}
 
-/* Отметки ответов на карте (рисуются для белой карты). */
-.sky-chart-svg--point-selection {
-    cursor: crosshair;
+.sky-chart-area--dark {
+    --mark-ink: #e6ebff;
+    --mark-paper: #0a1024;
+    --mark-correct: #7fe0a8;
+    --mark-partial: #a9bcff;
+    --mark-incorrect: #ff9187;
+    --mark-reference: #7fe0a8;
 }
 
 .sky-chart-answer-marker {
-    color: #111111;
+    --ink: var(--mark-ink);
+
     pointer-events: none;
+    transition: opacity 160ms ease;
 }
 
-.sky-chart-answer-marker line,
+.sky-chart-answer-marker--correct {
+    --ink: var(--mark-correct);
+}
+
+.sky-chart-answer-marker--partial {
+    --ink: var(--mark-partial);
+}
+
+.sky-chart-answer-marker--incorrect {
+    --ink: var(--mark-incorrect);
+}
+
+.sky-chart-answer-marker--reference {
+    --ink: var(--mark-reference);
+}
+
 .sky-chart-answer-marker path,
 .sky-chart-answer-marker circle {
-    fill: #ffffff;
-    stroke: #111111;
+    fill: var(--mark-paper);
+    stroke: var(--ink);
     stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sky-chart-answer-marker .sky-chart-answer-marker-ring {
+    fill: none;
 }
 
 .sky-chart-answer-marker-label {
-    fill: #111111;
+    fill: var(--ink);
     font-family: inherit;
     font-size: 16px;
     font-weight: 650;
     paint-order: stroke;
-    stroke: #ffffff;
+    stroke: var(--mark-paper);
     stroke-width: 4px;
     stroke-linejoin: round;
-}
-
-.sky-chart-answer-marker {
-    transition: opacity 160ms ease;
 }
 
 .sky-chart-answer-marker--inactive {
     opacity: 0.28;
 }
 
+/* Тень будущей отметки под курсором и место, откуда её унесли. */
+.sky-chart-answer-marker--ghost {
+    opacity: 0.55;
+    transition: none;
+}
 
-/* Общая проверка и итог. */
+.sky-chart-answer-marker--moved {
+    opacity: 0.25;
+}
+
+.sky-chart-tolerance {
+    fill: none;
+    stroke: var(--mark-reference);
+    stroke-dasharray: 7 6;
+    stroke-width: 1.5;
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+
+/* Проверка и итог: всегда на виду внизу панели. */
 .skychart-global-check {
     display: grid;
-    gap: var(--space-3);
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
+    flex-shrink: 0;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
     border-top: 1px solid var(--border);
 }
 
-.skychart-global-check > .btn {
-    width: 100%;
+.skychart-check-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+}
+
+.skychart-check-buttons .btn {
+    padding-inline: var(--space-2);
+    white-space: nowrap;
 }
 
 .skychart-global-result {
-    display: grid;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
 }
 
-.skychart-global-result-summary {
-    display: grid;
-    gap: 2px;
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--border);
-}
-
-.skychart-global-result-summary > span {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
-.skychart-global-result-summary > strong {
-    color: var(--text);
+.skychart-global-result > strong {
     font-size: var(--text-2xl);
     font-weight: 600;
-    line-height: 1.15;
-}
-
-.skychart-global-result-row {
-    display: grid;
-    /* Ширина счёта постоянная, чтобы полоски были одной длины. */
-    grid-template-columns: minmax(0, 1fr) 4rem;
-    column-gap: var(--space-3);
-    row-gap: var(--space-1);
-    width: 100%;
-    padding: var(--space-2);
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-    transition: background-color 120ms ease;
-}
-
-.skychart-global-result-row:hover {
-    background: var(--surface-raised);
-}
-
-.skychart-global-result-row--active,
-.skychart-global-result-row--active:hover {
-    background: var(--accent-soft);
-}
-
-.skychart-global-result-title {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--text);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.skychart-global-result-score {
-    color: var(--text-muted);
-    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
-    text-align: right;
-    white-space: nowrap;
+    line-height: 1.1;
 }
 
-.skychart-global-result-bar {
-    display: block;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: var(--bar-track);
-}
-
-.skychart-global-result-bar > span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-}
-
-.skychart-global-result-row > strong {
-    min-width: 3.5ch;
-    color: var(--text);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-
-.skychart-global-result-row--correct > strong {
-    color: var(--success-text);
-}
-
-.skychart-global-result-row--correct .skychart-global-result-bar > span {
-    background: var(--success-text);
-}
-
-.skychart-global-result-row--incorrect > strong {
-    color: var(--danger-text);
-}
-
-.skychart-global-result-note {
-    margin: var(--space-2) 0 0;
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-}
 
 /* Результат не удалось сохранить в аккаунт. */
 .skychart-save-notice {
     display: grid;
     justify-items: start;
     gap: var(--space-2);
-    margin-top: var(--space-3);
+    padding: 0 var(--space-4) var(--space-4);
     color: var(--text-muted);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1.4;
 }
 
@@ -465,23 +442,9 @@
     grid-column: 1 / -1;
     min-width: 0;
     color: var(--text-muted);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1.35;
     overflow-wrap: anywhere;
-}
-
-/* В строках со списком подсказка встаёт под кнопками. */
-.skychart-target-row > .skychart-item-correction,
-.skychart-star-status-row > .skychart-item-correction {
-    margin-top: calc(-1 * var(--space-1));
-    padding: 0 var(--space-2) var(--space-2);
-}
-
-.skychart-target-count {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-variant-numeric: tabular-nums;
 }
 
 .skychart-field-label {
@@ -491,23 +454,12 @@
     gap: var(--space-2);
 }
 
-/* Короткое правило проверки внутри панели задания. */
-.skychart-task-note {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    line-height: 1.4;
-}
-
 .skychart-constellation-results {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: var(--space-1) var(--space-2);
-    max-height: 200px;
-    margin: var(--space-2) 0 0;
-    padding: var(--space-2) 0 0;
-    overflow-y: auto;
-    border-top: 1px solid var(--border);
+    margin: 0;
+    padding: 0;
     list-style: none;
 }
 
@@ -516,7 +468,7 @@
     min-width: 0;
     align-items: center;
     gap: var(--space-1);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
 }
 
 .skychart-constellation-results li > span:last-child {
@@ -528,99 +480,199 @@
 }
 
 
-/* Пояснения: задание зафиксировано, данные грузятся или не загрузились. */
+/* Данные грузятся или не загрузились. */
 .skychart-lock-note {
-    margin: var(--space-3) 0 0;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
     color: var(--text-muted);
     font-size: var(--text-sm);
     line-height: 1.45;
 }
 
 .skychart-lock-note--error {
-    border-color: var(--danger-border);
-    background: var(--danger-soft);
     color: var(--danger-text);
 }
 
 
-/* Комплект «как на квале» в PDF — под картой. */
-.skychart-print {
+/* Комплект «как на квале» в PDF. */
+.skychart-print-body {
     display: flex;
-    width: 100%;
-    margin-top: var(--space-5);
     flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
     align-items: flex-end;
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border);
-}
-
-.skychart-print h3,
-.skychart-print > p {
-    width: 100%;
-    margin: 0;
-}
-
-.skychart-print h3 {
-    font-size: var(--text-base);
-    font-weight: 600;
-}
-
-.skychart-print > p {
-    margin-top: calc(-1 * var(--space-2));
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.5;
+    gap: var(--space-3) var(--space-5);
 }
 
 .skychart-print-number,
 .skychart-print-actions {
     display: flex;
-    gap: var(--space-2);
     align-items: flex-end;
-}
-
-.skychart-print-actions {
-    margin-left: auto;
+    gap: var(--space-2);
 }
 
 .skychart-print-number label {
     display: grid;
     gap: var(--space-1);
     color: var(--text-muted);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
 }
 
 .skychart-print-number input {
     width: 104px;
-    height: 38px;
-    min-height: 0;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
-    color: var(--text);
-    font: inherit;
+    min-height: 44px;
+    /* мельче 16 пикселей Safari приближает страницу */
     font-size: var(--text-base);
     font-variant-numeric: tabular-nums;
 }
 
-.skychart-print > .skychart-print-error {
-    margin-top: 0;
+.skychart-print-error {
+    width: 100%;
+    font-size: var(--text-sm);
     color: var(--danger-text);
 }
 
-@media (max-width: 560px) {
-    .skychart-print-actions {
-        width: 100%;
-        margin-left: 0;
+/* Телефон: задания — строка вкладок, она листается вбок. */
+.skychart-task-strip {
+    display: flex;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.skychart-task-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.skychart-task-strip .skychart-task-button {
+    display: flex;
+    width: auto;
+    min-height: 48px;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 0 var(--space-3);
+    white-space: nowrap;
+}
+
+.skychart-task-strip .skychart-task-button--active {
+    box-shadow: inset 0 -2px var(--star);
+}
+
+@media (max-width: 920px) {
+    .skychart-active-task {
+        padding-top: var(--space-3);
+    }
+}
+
+/* Стоймя карта над панелью: плитки — лента, на карту их несут вверх. */
+@media (max-width: 920px) and (orientation: portrait) {
+    /* название и кнопка в одной строке */
+    .skychart-targets {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
     }
 
-    .skychart-print-actions .btn {
-        flex: 1;
+    .skychart-targets > * {
+        grid-column: 1 / -1;
+    }
+
+    .skychart-targets > .skychart-target-name {
+        min-height: 44px;
+        grid-column: 1;
+        line-height: 1.25;
+    }
+
+    .skychart-targets > .skychart-target-actions {
+        grid-row: 1;
+        grid-column: 2;
+    }
+
+    .skychart-targets > .skychart-item-correction {
+        grid-row: 2;
+    }
+
+    .skychart-target-chips {
+        min-width: 0;
+        flex-wrap: nowrap;
+        margin-inline: calc(-1 * var(--space-4));
+        padding-inline: var(--space-4);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .skychart-target-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .skychart-chip {
+        flex-shrink: 0;
+        touch-action: pan-x;
+    }
+
+    .skychart-global-check {
+        padding-block: var(--space-2);
+    }
+}
+
+/*
+ * Низкий экран стоймя: поля звезды и плитки по очереди занимают
+ * одно место. Поставили звезду — видны поля, «Дальше» возвращает
+ * плитки.
+ */
+@media (max-width: 920px) and (max-height: 720px) and (orientation: portrait) {
+    .skychart-task-strip .skychart-task-button {
+        min-height: 40px;
+    }
+
+    .skychart-active-task {
+        padding-top: var(--space-2);
+    }
+
+    .skychart-task-panel {
+        padding-bottom: var(--space-2);
+        gap: var(--space-2);
+    }
+
+    .skychart-global-check {
+        padding-block: var(--space-1);
+    }
+
+    /* итог и новая карта в одну строку */
+    .skychart-global-check:has(.skychart-global-result) {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+    }
+
+    .skychart-global-result > span {
+        display: none;
+    }
+
+    .skychart-global-result > strong {
+        font-size: var(--text-lg);
+    }
+
+    .skychart-bayer:has(:disabled),
+    .skychart-bayer:not(:has(:disabled)) ~ .skychart-target-chips {
+        display: none;
+    }
+}
+
+/* Телефон боком: место только для самого нужного. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .skychart-global-check {
+        padding-inline: var(--space-3);
+    }
+
+    .skychart-target-name {
+        min-height: 1.35em;
+    }
+}
+
+/* Палец крупнее курсора и на планшете шире 920px. */
+@media (max-width: 920px), (hover: none) {
+    .skychart-task-panel .btn,
+    .skychart-chip,
+    .skychart-bayer select,
+    .skychart-bayer input {
+        min-height: 44px;
     }
 }

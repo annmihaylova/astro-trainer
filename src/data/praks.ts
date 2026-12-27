@@ -12,14 +12,14 @@ import { currentText, defineText } from '../i18n/text'
 
 const text = defineText({
     ru: {
-        index: 'Не удалось загрузить список задач',
-        solution: 'Не удалось загрузить решение',
-        cheatsheet: 'Не удалось загрузить шпаргалку',
+        index: 'Задачи не загрузились.',
+        solution: 'Решение не загрузилось.',
+        cheatsheet: 'Шпаргалка не загрузилась.',
     },
     en: {
-        index: 'Could not load the list of problems',
-        solution: 'Could not load the solution',
-        cheatsheet: 'Could not load the cheat sheet',
+        index: 'The problems did not load.',
+        solution: 'The solution did not load.',
+        cheatsheet: 'The cheat sheet did not load.',
     },
 })
 
@@ -33,14 +33,48 @@ export type PrakTask = {
     originalTitle?: string
     // HTML с формулами (span.nb-math)
     gist: string
+    // Официальный PDF, сразу на странице задачи (#page=N)
     statementUrl: string
     // null, если у задачи нет своих файлов
     dataUrl: string | null
+    // файлы самой задачи: архив общий на всю серию
+    dataFiles: string[]
+    // сколько весит архив, если он больше 5 МБ
+    dataMegabytes: number
     extraLinks: {
         title: string
         url: string
     }[]
     files: string[]
+}
+
+
+/*
+ * astroedu.ru не разрешает читать свои файлы с других сайтов,
+ * поэтому они приходят через наш адрес /statements
+ * (vercel.json и vite.config.ts). Копии на сайте не хранятся.
+ */
+function throughSite(url: string): string {
+    return url.replace(
+        'https://astroedu.ru/assets/problems/hq/',
+        '/statements/',
+    )
+}
+
+
+// PDF всей серии: свою задачу в нём находит statementPdf.ts.
+export function statementFileUrl(task: PrakTask): string {
+    return throughSite(task.statementUrl.split('#')[0])
+}
+
+
+// Архивы, которые нужны тетрадке задачи.
+export function dataArchiveUrls(task: PrakTask): string[] {
+    return [
+        ...(task.dataUrl ? [throughSite(task.dataUrl)] : []),
+        // полосы пропускания Gaia лежат отдельно, на сайте ESA
+        ...(task.id === 'Q25S1_D3' ? ['/gaia-passbands.zip'] : []),
+    ]
 }
 
 
@@ -108,47 +142,52 @@ export function prakFileUrl(
 }
 
 
+// Причина ученику не поможет, поэтому говорим только, что не пришло.
+async function loadJson<T>(url: string, errorMessage: string): Promise<T> {
+    const response = await fetch(url).catch(() => null)
+
+    if (!response?.ok) {
+        throw new Error(errorMessage)
+    }
+
+    return response.json()
+}
+
+
+// Новые туры первыми: так они идут и в списке, и в «дальше».
 export async function loadPrakIndex(
     language: Language,
 ): Promise<PrakTask[]> {
-    const response = await fetch(praksRoot(language) + 'index.json')
+    const tasks = await loadJson<PrakTask[]>(
+        praksRoot(language) + 'index.json',
+        currentText(text).index,
+    )
+    const series = [...new Set(tasks.map((task) => task.series))].reverse()
 
-    if (!response.ok) {
-        throw new Error(currentText(text).index)
-    }
-
-    return response.json()
+    return series.flatMap(
+        (name) => tasks.filter((task) => task.series === name),
+    )
 }
 
 
-export async function loadPrakSolution(
+export function loadPrakSolution(
     taskId: string,
     language: Language,
 ): Promise<PrakSolution> {
-    const response = await fetch(
+    return loadJson(
         prakFileUrl(taskId, 'solution.json', language),
+        currentText(text).solution,
     )
-
-    if (!response.ok) {
-        throw new Error(currentText(text).solution)
-    }
-
-    return response.json()
 }
 
 
-export async function loadCheatsheet(
+export function loadCheatsheet(
     language: Language,
 ): Promise<{
     sections: CheatSection[]
 }> {
-    const response = await fetch(
+    return loadJson(
         prakFileUrl('cheatsheet', 'cheatsheet.json', language),
+        currentText(text).cheatsheet,
     )
-
-    if (!response.ok) {
-        throw new Error(currentText(text).cheatsheet)
-    }
-
-    return response.json()
 }

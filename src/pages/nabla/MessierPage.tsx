@@ -1,35 +1,13 @@
-import FlashcardTrainer from '../../components/FlashcardTrainer'
+import { useEffect } from 'react'
+
 import MessierTrainer from '../../components/MessierTrainer'
-import {
-    defineText,
-    useText,
-} from '../../i18n/text'
-
-
-const text = defineText({
-    ru: {
-        title: 'Объекты Мессье',
-    },
-    en: {
-        title: 'Messier objects',
-    },
-})
+import { rememberTraining } from '../../progress/lastTraining'
 
 
 function MessierPage() {
-    const t = useText(text)
+    useEffect(() => rememberTraining('messier'), [])
 
-    return (
-        <section className="nabla-content-page">
-            <div className="nabla-intro">
-                <h2>{t.title}</h2>
-            </div>
-
-            <FlashcardTrainer kind="messier">
-                <MessierTrainer />
-            </FlashcardTrainer>
-        </section>
-    )
+    return <MessierTrainer />
 }
 
 

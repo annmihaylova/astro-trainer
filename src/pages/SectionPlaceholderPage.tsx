@@ -1,52 +1,24 @@
-import { Link } from 'react-router'
-
 import { defineText, useText } from '../i18n/text'
+import '../components/StudyRows.css'
 
 
 const text = defineText({
-    ru: {
-        inProgress: 'Раздел пока в работе.',
-        home: 'На главную',
-    },
-    en: {
-        inProgress: 'This section is still in progress.',
-        home: 'Back to home',
-    },
+    ru: { soon: 'Скоро' },
+    en: { soon: 'Coming soon' },
 })
 
 
-type SectionPlaceholderPageProps = {
-    title: string
-    description: string
-}
-
-
-function SectionPlaceholderPage({
-    title,
-    description,
-}: SectionPlaceholderPageProps) {
+// Раздел, который ещё не готов.
+function SectionPlaceholderPage({ title }: { title: string }) {
     const t = useText(text)
 
     return (
-        <main className="page">
-            <div className="placeholder">
+        <main className="page round-page">
+            <header>
                 <h1>{title}</h1>
+            </header>
 
-                <p className="page-lead">
-                    {description}
-                </p>
-
-                <p className="page-lead">
-                    {t.inProgress}
-                </p>
-
-                <Link
-                    className="btn"
-                    to="/"
-                >
-                    {t.home}
-                </Link>
-            </div>
+            <p className="page-lead">{t.soon}</p>
         </main>
     )
 }

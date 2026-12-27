@@ -1,20 +1,31 @@
 import './skycharts.css'
 import './skycharts-exercise.css'
 
-import { useMemo, useState } from 'react'
+import { Printer, ListChecks, MapPlus } from 'lucide-react'
+import {
+    Fragment,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react'
+import BarButton from '../../components/BarButton'
+import ConfirmDialog from '../../components/ConfirmDialog'
+import type { Question } from '../../components/ConfirmDialog'
+import FullScreen from '../../components/FullScreen'
 import { stars as starDeck } from '../../data/stars'
 import SkyChartSvg from '../../features/skycharts/SkyChartSvg'
 import type {
+    SkyChartHandle,
     SkyChartMarker,
+    SkyChartPlace,
+    SkyChartPlacing,
 } from '../../features/skycharts/SkyChartSvg'
 import {
     buildSkyChartAnswerMarkers,
 } from '../../features/skycharts/answerLayers'
-import SkyChartStarTaskPanel from '../../features/skycharts/SkyChartStarTaskPanel'
-import {
-    TaskItemCorrection,
-    TaskItemMark,
-} from '../../features/skycharts/TaskItemResult'
+import { isDesignationComplete } from '../../features/skycharts/bayer'
 import {
     normalizeConstellationId,
     projectEvaluatedConstellationBoundaries,
@@ -25,10 +36,6 @@ import type {
 import { projectSkyChart } from '../../features/skycharts/astronomy'
 import {
     buildSkyChartLineId,
-    evaluateSkyChart,
-} from '../../features/skycharts/evaluateSkyChart'
-import type {
-    SkyChartEvaluation,
 } from '../../features/skycharts/evaluateSkyChart'
 import {
     evaluateSkyChartExercise,
@@ -42,115 +49,136 @@ import {
     SKY_CHART_TASK_TITLES,
 } from '../../features/skycharts/exercise'
 import type {
-    ChartPoint,
     OrientationAnswer,
-    ReferencePointId,
     SkyChartExerciseTask,
-    StarMarkerAnswer,
+    SkyChartTaskAnswer,
 } from '../../features/skycharts/exercise'
-import {
-    BOUNDARY_CROSSING_GROUPS,
-    REFERENCE_POINT_LABELS,
-    REFERENCE_POINT_NAMES,
-} from '../../features/skycharts/exerciseLabels'
 import {
     buildNamedCatalogStarIds,
     chooseSelectableStars,
 } from '../../features/skycharts/selectableStars'
 import type {
+    BoundStellariumReference,
+} from '../../features/skycharts/stellariumReference'
+import type {
     ProjectedStar,
     SkyChartLine,
-    SkyChartMode,
     SkyChartParameters,
 } from '../../features/skycharts/types'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useLanguage } from '../../i18n/language'
+import LoadError from '../../components/LoadError'
 import { defineText } from '../../i18n/text'
-import AsterismPanel from './skycharts/AsterismPanel'
-import ExerciseResults from './skycharts/ExerciseResults'
-import GeneratorForm from './skycharts/GeneratorForm'
-import OrientationPanel from './skycharts/OrientationPanel'
-import PointTargetList from './skycharts/PointTargetList'
-import PrintVariantPanel from './skycharts/PrintVariantPanel'
-import ResultSaveNotice from './skycharts/ResultSaveNotice'
-import ToolSwitch from './skycharts/ToolSwitch'
+import { rememberTraining } from '../../progress/lastTraining'
+import { describeSkyChart } from '../../progress/skyChartResults'
 import {
-    defaultPointTargetId,
-    isPointTargetValid,
-    newMarkerId,
+    moveMarker,
     patchStarMarker,
-    toggleMessierAbsent,
-    toggleReferenceAbsent,
-    toggleStarAbsent,
-    upsertBoundaryMarker,
-    upsertMessierMarker,
-    upsertReferenceMarker,
+    placeTarget,
+    toggleTargetAbsent,
     withoutMarker,
+    withoutTarget,
 } from './skycharts/answerUpdates'
-import type { StarMarkerPatch } from './skycharts/answerUpdates'
+import type { PointAnswer } from './skycharts/answerUpdates'
+import AsterismResult from './skycharts/AsterismResult'
+import BayerFields from './skycharts/BayerFields'
 import {
-    DEFAULT_FIELD_PARAMETERS,
     DEFAULT_VISIBLE_PARAMETERS,
     normalizeParameters,
     randomGenerationMode,
     randomParameters,
 } from './skycharts/chartParameters'
+import ChartTools from './skycharts/ChartTools'
+import CheckBar from './skycharts/CheckBar'
+import NewChartDialog from './skycharts/NewChartDialog'
+import OrientationPanel from './skycharts/OrientationPanel'
+import {
+    buildPointTargets,
+    isPointAnswer,
+    isTargetDone,
+    nextTargetId,
+    targetStyle,
+} from './skycharts/pointTargets'
+import PrintVariantDialog from './skycharts/PrintVariantDialog'
+import ResultSaveNotice from './skycharts/ResultSaveNotice'
+import TargetPicker from './skycharts/TargetPicker'
+import { countAnswered } from './skycharts/taskProgress'
+import { useChartSky } from './skycharts/useChartSky'
+import { usePrintVariant } from './skycharts/usePrintVariant'
 import { useSkyChartData } from './skycharts/useSkyChartData'
+import { useSkyChartDifficulty } from './skycharts/useSkyChartDifficulty'
 import { useSkyChartResultSave } from './skycharts/useSkyChartResultSave'
 import {
     activeChartOf,
-    firstChartParameters,
     useSkyChartSession,
 } from './skycharts/useSkyChartSession'
 
 const text = defineText({
     ru: {
         title: 'Скайчарты',
-        mark: 'Отметка',
-        referenceHint: 'Выберите точку и отметьте её на карте',
-        referenceEraseHint: 'Нажмите или проведите по отметке, которую хотите стереть',
-        boundaryHint: 'Выберите линию и поставьте две точки на границе карты',
-        boundaryEraseHint: 'Нажмите или проведите по точке, которую хотите стереть',
-        pairOrder: 'Порядок двух точек в паре не учитывается.',
-        messierHint: 'Выберите объект и отметьте его положение треугольником',
-        messierEraseHint: 'Нажмите или проведите по объекту, который хотите стереть',
-        hideGenerator: 'Скрыть параметры генератора',
-        showGenerator: 'Параметры генератора',
-        exerciseLocked: 'Упражнение проверено, ответы зафиксированы.',
-        taskLocked: 'Задание проверено, ответ зафиксирован.',
-        tryAgain: 'Чтобы решать заново, постройте новую карту.',
-        loading: 'Загружаем каталог, эталон и задания…',
-        hint: 'Переключайте задания слева. Всё уже нанесённое остаётся '
-            + 'на общей карте: активный слой показывается полностью, '
-            + 'остальные полупрозрачно. Ластик удаляет только '
-            + 'отметки текущего задания и не меняет ответ на '
-            + '«нет на карте».',
+        askNewChart: {
+            title: 'Построить новую карту?',
+            note: 'Ответы на этой карте пропадут.',
+            action: 'Построить',
+        },
+        askCheckAll: {
+            title: 'Проверить всё?',
+            note: 'Есть задания без ответа.',
+            action: 'Проверить',
+        },
+        tasks: 'Задания',
+        newChart: 'Новая карта',
+        print: 'Вариант для печати',
+        started: 'начато',
+        loading: 'Загрузка…',
+        loadFailed: 'Карта не загрузилась.',
     },
     en: {
         title: 'Sky charts',
-        mark: 'Mark',
-        referenceHint: 'Choose a point and mark it on the chart',
-        referenceEraseHint: 'Click or swipe over the mark you want to erase',
-        boundaryHint: 'Choose a line and place two points on the chart boundary',
-        boundaryEraseHint: 'Click or swipe over the point you want to erase',
-        pairOrder: 'The order of the two points in a pair does not matter.',
-        messierHint: 'Choose an object and mark its position with a triangle',
-        messierEraseHint: 'Click or swipe over the object you want to erase',
-        hideGenerator: 'Hide generator settings',
-        showGenerator: 'Generator settings',
-        exerciseLocked: 'The exercise has been checked and the answers are locked.',
-        taskLocked: 'The task has been checked and the answer is locked.',
-        tryAgain: 'To solve it again, build a new chart.',
-        loading: 'Loading the catalog, reference data and tasks…',
-        hint: 'Switch between tasks on the left. Everything you have already '
-            + 'drawn stays on the shared chart: the active layer is shown in '
-            + 'full and the others are semi-transparent. The eraser removes '
-            + 'only the marks of the current task and does not change '
-            + '“Not on the chart” answers.',
+        askNewChart: {
+            title: 'Build a new chart?',
+            note: 'The answers on this one will be lost.',
+            action: 'Build',
+        },
+        askCheckAll: {
+            title: 'Check everything?',
+            note: 'Some tasks have no answer.',
+            action: 'Check',
+        },
+        tasks: 'Tasks',
+        newChart: 'New chart',
+        print: 'Printable variant',
+        started: 'started',
+        loading: 'Loading…',
+        loadFailed: 'The chart did not load.',
     },
 })
 
 const EMPTY_LINES: readonly SkyChartLine[] = []
 const EMPTY_STAR_IDS: ReadonlySet<string> = new Set<string>()
+const MAX_UNDO_STEPS = 100
+const ACTIVE_TASK_ID = 'skychart-active-task'
+
+// Палец закрывает место под собой: отметка идёт чуть выше.
+const FINGER_LIFT_PX = 44
+
+type AnswerHistory = {
+    exerciseId: string
+    // Ответы до каждого изменения, последний — в конце.
+    steps: readonly {
+        taskId: string
+        answer: SkyChartTaskAnswer
+        // пункт, который меняли: после отмены он снова текущий
+        targetId: string | null
+        // звезда, у которой набирали обозначение: весь набор — один шаг
+        designatedMarkerId?: string
+    }[]
+}
+
+// Баллы с половинками: 8, 2.5.
+function formatScore(value: number) {
+    return String(Math.round(value * 100) / 100)
+}
 
 function SkyChartsPage() {
     const language = useLanguage()
@@ -160,31 +188,40 @@ function SkyChartsPage() {
         ensureInitialSession,
         startExercise,
         updateTaskAnswer,
+        replaceAnswer,
         activateTask,
-        lockTask,
-        markChecked,
+        checkTasks,
         markResultSaved,
     } = useSkyChartSession()
     const {
         boundReference,
-        catalogError,
-        stellariumError,
         constellationBoundaries,
-        boundariesError,
+        hasFailed,
     } = useSkyChartData(ensureInitialSession)
-    const [draftParameters, setDraftParameters] = (
-        useState<SkyChartParameters>(() => firstChartParameters(session))
-    )
     const [selectedStarId, setSelectedStarId] = useState<string | null>(null)
     const [eraseMode, setEraseMode] = useState(false)
-    const [continuousDrawing, setContinuousDrawing] = useState(true)
-    const [selectedPointTargetId, setSelectedPointTargetId] = (
+    const [history, setHistory] = useState<AnswerHistory | null>(null)
+    const [showReference, setShowReference] = useState(true)
+    // null — пункт выбирается сам: первый, на который нет ответа.
+    const [selectedTargetId, setSelectedTargetId] = (
         useState<string | null>(null)
     )
-    const [editingStarMarkerId, setEditingStarMarkerId] = (
-        useState<string | null>(null)
+    const [openDialog, setOpenDialog] = (
+        useState<'newChart' | 'print' | null>(null)
     )
-    const [generatorOpen, setGeneratorOpen] = useState(session === null)
+    const [question, setQuestion] = useState<
+        Question & { onConfirm: () => void } | null
+    >(null)
+    const print = usePrintVariant(boundReference)
+    // Панель заданий можно убрать, чтобы осталась одна карта.
+    const [isPanelOpen, setIsPanelOpen] = useState(true)
+    // На телефоне задания — строка вкладок, а не список.
+    const isCompact = useMediaQuery('(max-width: 920px)')
+    const chartRef = useRef<SkyChartHandle | null>(null)
+    const scrollRef = useRef<HTMLDivElement | null>(null)
+    const activeTaskButtonRef = useRef<HTMLButtonElement | null>(null)
+
+    useEffect(() => rememberTraining('skycharts'), [])
 
     const chartCatalog = useMemo(
         () => boundReference?.catalog ?? [],
@@ -235,6 +272,19 @@ function SkyChartsPage() {
         ],
     )
 
+    // Без этих звёзд задания не решить: на настоящем небе они
+    // тускнеют, но не пропадают.
+    const requiredStarIds = useMemo(
+        () => new Set([...requiredAsterismStarIds, ...namedCatalogStarIds]),
+        [namedCatalogStarIds, requiredAsterismStarIds],
+    )
+    const chartSky = useChartSky(
+        session?.exercise.id,
+        chartParameters,
+        projectedStars,
+        requiredStarIds,
+    )
+
     const activeTask = useMemo(() => (
         session?.exercise.tasks.find(
             (task) => task.id === session.activeTaskId,
@@ -253,15 +303,6 @@ function SkyChartsPage() {
             ? isTaskLocked(session, activeTask.id)
             : false
     )
-
-    // Выбранная цель (точка, линия, объект Мессье) должна относиться
-    // к активному заданию. Если нет — берём первую цель задания.
-    const activePointTargetId = isPointTargetValid(
-        activeTask,
-        selectedPointTargetId,
-    )
-        ? selectedPointTargetId
-        : defaultPointTargetId(activeTask)
 
     const asterismTask = useMemo(() => (
         session?.exercise.tasks.find((task) => task.kind === 'asterisms')
@@ -283,12 +324,15 @@ function SkyChartsPage() {
             : false
     )
 
-    // Результат общей проверки выводится из зафиксированной сессии,
-    // поэтому он восстанавливается и после перезагрузки страницы.
+    // Результат проверки выводится из сессии, поэтому он
+    // восстанавливается и после перезагрузки страницы. Считается
+    // всё сразу, а показываются только проверенные задания.
+    const hasCheckedTasks = exerciseChecked
+        || Boolean(session?.lockedTaskIds?.length)
     const exerciseEvaluation = useMemo<
         SkyChartExerciseEvaluationResult | null
     >(() => {
-        if (!session?.checkedAt || !boundReference) {
+        if (!session || !hasCheckedTasks || !boundReference) {
             return null
         }
 
@@ -298,7 +342,7 @@ function SkyChartsPage() {
             boundReference.constellations,
             language,
         )
-    }, [boundReference, chartCatalog, language, session])
+    }, [boundReference, chartCatalog, hasCheckedTasks, language, session])
 
     // Итог проверки сохраняется в аккаунт для истории в профиле.
     const resultSave = useSkyChartResultSave(
@@ -307,33 +351,38 @@ function SkyChartsPage() {
         markResultSaved,
     )
 
-    // Отметки ✓ / ½ / ✗ у строк списка активного задания.
     const activeTaskResults = useMemo(
-        () => taskItemEvaluations(exerciseEvaluation, activeTask?.id),
-        [activeTask?.id, exerciseEvaluation],
+        () => (activeTaskLocked
+            ? taskItemEvaluations(exerciseEvaluation, activeTask?.id)
+            : null),
+        [activeTask?.id, activeTaskLocked, exerciseEvaluation],
     )
 
-    const evaluation = useMemo<SkyChartEvaluation | null>(() => {
-        if (exerciseEvaluation) {
-            return exerciseEvaluation.asterismEvaluation
-        }
+    const evaluation = asterismLocked
+        ? exerciseEvaluation?.asterismEvaluation ?? null
+        : null
 
-        if (!asterismLocked || !boundReference) {
-            return null
-        }
-
-        return evaluateSkyChart(
-            projectedStars,
-            boundReference.constellations,
-            lines,
-        )
-    }, [
-        asterismLocked,
-        boundReference,
-        exerciseEvaluation,
-        lines,
-        projectedStars,
-    ])
+    const pointTargets = useMemo(
+        () => buildPointTargets(
+            activeTask,
+            activeAnswer,
+            starDeckById,
+            language,
+        ),
+        [activeAnswer, activeTask, language, starDeckById],
+    )
+    const selectedTarget = pointTargets.find(
+        ({ id }) => id === selectedTargetId,
+    )
+    // После проверки сначала показываем ошибку.
+    const automaticTargetId = activeTaskResults
+        ? (pointTargets.find(({ id }) => (
+            activeTaskResults.get(id)?.status !== 'correct'
+        )) ?? pointTargets[0])?.id
+        : pointTargets.find((target) => !isTargetDone(target))?.id
+    const activeTarget = selectedTarget
+        ?? pointTargets.find(({ id }) => id === automaticTargetId)
+        ?? null
 
     const constellationStatuses = useMemo<
         ReadonlyMap<string, ConstellationEvaluationStatus>
@@ -390,38 +439,44 @@ function SkyChartsPage() {
         starDeckById,
     ])
 
-    function resetTaskUiState(task: SkyChartExerciseTask | null) {
+    function resetTaskUiState() {
         setSelectedStarId(null)
         setEraseMode(false)
-        setEditingStarMarkerId(null)
-        setSelectedPointTargetId(defaultPointTargetId(task))
+        setShowReference(true)
+        setSelectedTargetId(null)
     }
 
     function startNewExercise(
         parameters: SkyChartParameters,
         random: boolean,
     ) {
+        const hasAnswers = session?.exercise.tasks.some((task) => (
+            countAnswered(task, session.answersByTaskId[task.id]).done > 0
+        ))
+
         if (!boundReference) {
             return
         }
 
-        const firstTask = startExercise(
-            boundReference,
-            parameters,
-            random ? randomGenerationMode(parameters) : 'manual',
-        )
+        function build(reference: BoundStellariumReference) {
+            startExercise(
+                reference,
+                parameters,
+                random ? randomGenerationMode(parameters) : 'manual',
+            )
 
-        setDraftParameters(parameters)
-        resetTaskUiState(firstTask)
-        setGeneratorOpen(false)
-    }
+            resetTaskUiState()
+            setOpenDialog(null)
+        }
 
-    function changeMode(mode: SkyChartMode) {
-        setDraftParameters(
-            mode === 'visible-hemisphere'
-                ? DEFAULT_VISIBLE_PARAMETERS
-                : DEFAULT_FIELD_PARAMETERS,
-        )
+        if (hasAnswers && !exerciseChecked) {
+            setQuestion({
+                ...t.askNewChart,
+                onConfirm: () => build(boundReference),
+            })
+        } else {
+            build(boundReference)
+        }
     }
 
     function activateExerciseTask(task: SkyChartExerciseTask) {
@@ -430,326 +485,312 @@ function SkyChartsPage() {
         }
 
         activateTask(task.id)
-        resetTaskUiState(task)
+        resetTaskUiState()
     }
 
-    function activateTaskById(taskId: string) {
-        const task = session?.exercise.tasks.find(
-            (currentTask) => currentTask.id === taskId,
-        )
+    const historySteps = history?.exerciseId === session?.exercise.id
+        ? history?.steps ?? []
+        : []
 
-        if (task) {
-            activateExerciseTask(task)
-        }
-    }
-
-    function selectPointTarget(targetId: string) {
-        setSelectedPointTargetId(targetId)
-        setEraseMode(false)
-    }
-
-    function enableEraser() {
-        setEraseMode(true)
-        setSelectedStarId(null)
-    }
-
-    function updateAsterismLines(
-        update: (
-            currentLines: readonly SkyChartLine[],
-        ) => readonly SkyChartLine[],
+    // Каждое изменение ответа, даже «Стереть всё», можно отменить.
+    function changeAnswer(
+        nextAnswer: SkyChartTaskAnswer,
+        targetId: string | null = null,
+        designatedMarkerId?: string,
     ) {
-        if (!asterismTask) {
-            return
-        }
-
-        updateTaskAnswer(asterismTask.id, 'asterisms', (answer) => {
-            const nextLines = update(answer.lines)
-
-            return nextLines === answer.lines
-                ? answer
-                : {
-                    ...answer,
-                    lines: nextLines,
-                }
-        })
-    }
-
-    function handleStarSelect(star: ProjectedStar) {
-        if (!activeTask || !activeAnswer || activeTaskLocked) {
-            return
-        }
-
-        if (activeTask.kind === 'asterisms') {
-            if (!selectedStarId) {
-                setSelectedStarId(star.id)
-                return
-            }
-
-            if (selectedStarId === star.id) {
-                setSelectedStarId(null)
-                return
-            }
-
-            const startStarId = selectedStarId
-            const lineId = buildSkyChartLineId(startStarId, star.id)
-
-            updateAsterismLines((currentLines) => (
-                currentLines.some((line) => line.id === lineId)
-                    ? currentLines
-                    : [
-                        ...currentLines,
-                        {
-                            id: lineId,
-                            startStarId,
-                            endStarId: star.id,
-                        },
-                    ]
-            ))
-
-            setSelectedStarId(continuousDrawing ? star.id : null)
-            return
-        }
-
         if (
-            activeTask.kind !== 'stars'
-            || activeAnswer.kind !== 'stars'
+            !session
+            || !activeTask
+            || !activeAnswer
+            || activeTaskLocked
+            || nextAnswer === activeAnswer
         ) {
             return
         }
 
-        const existingMarker = activeAnswer.markers.find(
-            (marker) => marker.catalogStarId === star.id,
-        )
+        const isSameInput = designatedMarkerId !== undefined
+            && historySteps.at(-1)?.designatedMarkerId === designatedMarkerId
 
-        if (existingMarker) {
-            setEditingStarMarkerId(existingMarker.id)
+        if (!isSameInput) {
+            setHistory({
+                exerciseId: session.exercise.id,
+                steps: [
+                    ...historySteps,
+                    {
+                        taskId: activeTask.id,
+                        answer: activeAnswer,
+                        targetId,
+                        designatedMarkerId,
+                    },
+                ].slice(-MAX_UNDO_STEPS),
+            })
+        }
+
+        replaceAnswer(activeTask.id, nextAnswer)
+    }
+
+    // Последнее изменение открытого задания, другие не трогаем.
+    const lastStepIndex = historySteps.findLastIndex(
+        ({ taskId }) => taskId === activeTask?.id,
+    )
+
+    function undoLastChange() {
+        const step = historySteps[lastStepIndex]
+
+        setSelectedStarId(null)
+
+        if (!session || !activeTask || activeTaskLocked) {
+            return
+        }
+
+        if (step) {
+            setHistory({
+                exerciseId: session.exercise.id,
+                steps: historySteps.filter((current) => current !== step),
+            })
+            replaceAnswer(activeTask.id, step.answer)
+            setSelectedTargetId(step.targetId)
+        } else if (
+            activeAnswer?.kind === 'asterisms'
+            && activeAnswer.lines.length > 0
+        ) {
+            // После перезагрузки страницы истории нет: снимаем
+            // линии по одной.
+            replaceAnswer(activeTask.id, {
+                ...activeAnswer,
+                lines: activeAnswer.lines.slice(0, -1),
+            })
+        }
+    }
+
+    function changeAsterismLines(nextLines: readonly SkyChartLine[]) {
+        if (activeAnswer?.kind === 'asterisms') {
+            changeAnswer({ ...activeAnswer, lines: nextLines })
+        }
+    }
+
+    // Соединяет звёзды по порядку. Уже проведённые линии не повторяются.
+    function addStarChain(starIds: readonly string[]) {
+        const linesById = new Map(lines.map((line) => [line.id, line]))
+
+        for (const [index, endStarId] of starIds.entries()) {
+            const startStarId = starIds[index - 1]
+
+            if (startStarId && startStarId !== endStarId) {
+                const id = buildSkyChartLineId(startStarId, endStarId)
+
+                if (!linesById.has(id)) {
+                    linesById.set(id, { id, startStarId, endStarId })
+                }
+            }
+        }
+
+        if (linesById.size > lines.length) {
+            changeAsterismLines([...linesById.values()])
+        }
+    }
+
+    function handleStarChain(starIds: readonly string[]) {
+        addStarChain(starIds)
+        setSelectedStarId(null)
+    }
+
+    function handleStarSelect(star: ProjectedStar) {
+        if (!selectedStarId) {
             setSelectedStarId(star.id)
             return
         }
 
-        const marker: StarMarkerAnswer = {
-            id: newMarkerId('star'),
-            catalogStarId: star.id,
-            selectedStarId: '',
-            selectedDesignation: '',
+        if (selectedStarId === star.id) {
+            setSelectedStarId(null)
+            return
         }
 
-        updateTaskAnswer(activeTask.id, 'stars', (answer) => (
-            answer.markers.some(
-                (currentMarker) => currentMarker.catalogStarId === star.id,
-            )
-                ? answer
-                : {
-                    ...answer,
-                    markers: [...answer.markers, marker],
-                }
-        ))
-        setEditingStarMarkerId(marker.id)
+        addStarChain([selectedStarId, star.id])
         setSelectedStarId(star.id)
     }
 
     function handleLineErase(line: SkyChartLine) {
-        updateAsterismLines((currentLines) => (
-            currentLines.some((currentLine) => currentLine.id === line.id)
-                ? currentLines.filter(
-                    (currentLine) => currentLine.id !== line.id,
-                )
-                : currentLines
-        ))
+        changeAsterismLines(lines.filter(({ id }) => id !== line.id))
     }
 
-    function undoLastLine() {
-        updateAsterismLines((currentLines) => currentLines.slice(0, -1))
-        setSelectedStarId(null)
+    // Отвеченный пункт сменяется следующим без ответа.
+    function selectNextTarget(answer: PointAnswer, fromId: string) {
+        const targets = buildPointTargets(
+            activeTask,
+            answer,
+            starDeckById,
+            language,
+        )
+        const from = targets.find(({ id }) => id === fromId)
+
+        setSelectedTargetId(
+            from && !isTargetDone(from) ? fromId : nextTargetId(targets, fromId),
+        )
     }
 
-    function resetDrawing() {
-        updateAsterismLines(() => [])
-        setSelectedStarId(null)
-    }
-
-    // Проверка астеризмов показывает эталонные линии, поэтому
-    // после неё задание блокируется до нового упражнения.
-    function checkDrawing() {
-        if (!boundReference || !asterismTask) {
+    function placeMark(place: SkyChartPlace, targetId = activeTarget?.id) {
+        if (!targetId || !isPointAnswer(activeAnswer)) {
             return
         }
 
-        lockTask(asterismTask.id)
-        setSelectedStarId(null)
-        setEraseMode(false)
+        if (activeAnswer.kind !== 'stars') {
+            const nextAnswer = placeTarget(activeAnswer, targetId, place)
+
+            changeAnswer(nextAnswer, targetId)
+            selectNextTarget(nextAnswer, targetId)
+            return
+        }
+
+        const owner = activeAnswer.markers.find((marker) => (
+            marker.catalogStarId === place.starId && marker.selectedStarId
+        ))
+
+        // Звезда уже подписана: открываем её.
+        if (owner) {
+            setSelectedTargetId(owner.selectedStarId)
+            return
+        }
+
+        // У звезды остаётся обозначение, поэтому дальше не идём.
+        changeAnswer(placeTarget(activeAnswer, targetId, place), targetId)
+        setSelectedTargetId(targetId)
     }
 
-    function checkAllAnswers() {
+    function handleMarkerMove(marker: SkyChartMarker, place: SkyChartPlace) {
+        if (isPointAnswer(activeAnswer)) {
+            changeAnswer(
+                moveMarker(activeAnswer, marker.id, place),
+                marker.targetId,
+            )
+        }
+    }
+
+    // Убранный пункт снова текущий: его можно сразу поставить заново.
+    function handleMarkerRemove(marker: SkyChartMarker) {
+        if (isPointAnswer(activeAnswer)) {
+            changeAnswer(
+                withoutMarker(activeAnswer, marker.id),
+                marker.targetId,
+            )
+            setSelectedTargetId(marker.targetId ?? null)
+        }
+    }
+
+    function removeActiveTarget() {
+        if (activeTarget && isPointAnswer(activeAnswer)) {
+            changeAnswer(
+                withoutTarget(activeAnswer, activeTarget.id),
+                activeTarget.id,
+            )
+            setSelectedTargetId(activeTarget.id)
+        }
+    }
+
+    function toggleActiveAbsent() {
+        if (!activeTarget || !isPointAnswer(activeAnswer)) {
+            return
+        }
+
+        const nextAnswer = toggleTargetAbsent(activeAnswer, activeTarget.id)
+
+        changeAnswer(nextAnswer, activeTarget.id)
+        selectNextTarget(nextAnswer, activeTarget.id)
+    }
+
+    const activeStarMarker = activeAnswer?.kind === 'stars' && activeTarget
+        ? activeAnswer.markers.find(
+            (marker) => marker.selectedStarId === activeTarget.id,
+        ) ?? null
+        : null
+
+    function changeDesignation(
+        selectedDesignation: string,
+        // false — букву ещё листают стрелками
+        isFinal: boolean,
+    ) {
+        if (!activeStarMarker || activeAnswer?.kind !== 'stars') {
+            return
+        }
+
+        const nextAnswer = patchStarMarker(
+            activeAnswer,
+            activeStarMarker.id,
+            { selectedDesignation },
+        )
+
+        changeAnswer(
+            nextAnswer,
+            activeStarMarker.selectedStarId,
+            activeStarMarker.id,
+        )
+
+        // Дописали обозначение — к следующей звезде.
+        if (
+            isFinal
+            && isDesignationComplete(selectedDesignation)
+            && !isDesignationComplete(activeStarMarker.selectedDesignation)
+        ) {
+            goToNextTarget(nextAnswer)
+        }
+    }
+
+    function goToNextTarget(answer = activeAnswer) {
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur()
+        }
+
+        if (activeTarget && isPointAnswer(answer)) {
+            selectNextTarget(answer, activeTarget.id)
+        }
+    }
+
+    function checkActiveTask() {
+        if (activeTask && boundReference) {
+            checkTasks([activeTask.id])
+            resetTaskUiState()
+        }
+    }
+
+    function checkAllTasks() {
         if (!session || !boundReference || session.checkedAt) {
             return
         }
 
-        markChecked()
-        setSelectedStarId(null)
-        setEditingStarMarkerId(null)
-        setEraseMode(false)
-    }
-
-    function handleChartPointSelect(point: ChartPoint) {
-        if (
-            !activeTask
-            || !activePointTargetId
-            || activeTaskLocked
-        ) {
-            return
-        }
-
-        const targetId = activePointTargetId
-
-        if (activeTask.kind === 'reference-points') {
-            updateTaskAnswer(activeTask.id, 'reference-points', (answer) => (
-                upsertReferenceMarker(
-                    answer,
-                    targetId as ReferencePointId,
-                    point,
-                )
-            ))
-            return
-        }
-
-        if (activeTask.kind === 'boundary-crossings') {
-            const group = BOUNDARY_CROSSING_GROUPS.find(
-                (currentGroup) => currentGroup.id === targetId,
+        const hasUnanswered = session.exercise.tasks.some((task) => {
+            const { isComplete } = countAnswered(
+                task,
+                session.answersByTaskId[task.id],
             )
 
-            if (!group) {
-                return
-            }
+            return !isTaskLocked(session, task.id) && !isComplete
+        })
 
-            updateTaskAnswer(activeTask.id, 'boundary-crossings', (answer) => {
-                const freeTargetId = group.targetIds.find(
-                    (currentTargetId) => (
-                        !answer.markers.some(
-                            (marker) => marker.targetId === currentTargetId,
-                        )
-                    ),
-                )
+        const taskIds = session.exercise.tasks.map(({ id }) => id)
 
-                return freeTargetId
-                    ? upsertBoundaryMarker(answer, freeTargetId, point)
-                    : answer
-            })
-            return
+        function check() {
+            checkTasks(taskIds)
+            resetTaskUiState()
         }
 
-        if (activeTask.kind === 'messier') {
-            const messierNumber = Number(targetId)
-
-            if (Number.isFinite(messierNumber)) {
-                updateTaskAnswer(activeTask.id, 'messier', (answer) => (
-                    upsertMessierMarker(answer, messierNumber, point)
-                ))
-            }
+        if (hasUnanswered) {
+            setQuestion({ ...t.askCheckAll, onConfirm: check })
+        } else {
+            check()
         }
     }
 
-    function handleMarkerErase(marker: SkyChartMarker) {
-        if (!activeTask || activeTaskLocked) {
-            return
+    function openNextTask() {
+        const tasks = session?.exercise.tasks ?? []
+        const index = tasks.findIndex((task) => task === activeTask)
+        const nextTask = [
+            ...tasks.slice(index + 1),
+            ...tasks.slice(0, index),
+        ].find((task) => session && !isTaskLocked(session, task.id))
+
+        if (nextTask) {
+            activateExerciseTask(nextTask)
         }
-
-        const kind = activeTask.kind
-
-        if (
-            kind === 'reference-points'
-            || kind === 'boundary-crossings'
-            || kind === 'messier'
-        ) {
-            updateTaskAnswer(activeTask.id, kind, (answer) => (
-                withoutMarker(answer, marker.id)
-            ))
-        }
-    }
-
-    function handleReferenceAbsentToggle(pointId: ReferencePointId) {
-        if (activeTask?.kind !== 'reference-points') {
-            return
-        }
-
-        updateTaskAnswer(activeTask.id, 'reference-points', (answer) => (
-            toggleReferenceAbsent(answer, pointId)
-        ))
-    }
-
-    function handleMessierAbsentToggle(messierNumber: number) {
-        if (activeTask?.kind !== 'messier') {
-            return
-        }
-
-        updateTaskAnswer(activeTask.id, 'messier', (answer) => (
-            toggleMessierAbsent(answer, messierNumber)
-        ))
-    }
-
-    function handleStarAbsentToggle(starId: string) {
-        if (
-            activeTask?.kind !== 'stars'
-            || activeAnswer?.kind !== 'stars'
-            || activeTaskLocked
-        ) {
-            return
-        }
-
-        const isAbsent = activeAnswer.absentStarIds.includes(starId)
-        const markerForStar = activeAnswer.markers.find(
-            (marker) => marker.selectedStarId === starId,
-        )
-
-        updateTaskAnswer(activeTask.id, 'stars', (answer) => (
-            toggleStarAbsent(answer, starId)
-        ))
-
-        if (
-            !isAbsent
-            && markerForStar?.id === editingStarMarkerId
-        ) {
-            setEditingStarMarkerId(null)
-            setSelectedStarId(null)
-        }
-    }
-
-    function updateEditingStarMarker(patch: StarMarkerPatch) {
-        if (
-            activeTask?.kind !== 'stars'
-            || !editingStarMarkerId
-        ) {
-            return
-        }
-
-        const markerId = editingStarMarkerId
-
-        updateTaskAnswer(activeTask.id, 'stars', (answer) => (
-            patchStarMarker(answer, markerId, patch)
-        ))
-    }
-
-    function deleteEditingStarMarker() {
-        if (
-            activeTask?.kind !== 'stars'
-            || !editingStarMarkerId
-            || activeTaskLocked
-        ) {
-            return
-        }
-
-        const markerId = editingStarMarkerId
-
-        updateTaskAnswer(activeTask.id, 'stars', (answer) => (
-            withoutMarker(answer, markerId)
-        ))
-        setEditingStarMarkerId(null)
-        setSelectedStarId(null)
-    }
-
-    function finishEditingStarMarker() {
-        setEditingStarMarkerId(null)
-        setSelectedStarId(null)
     }
 
     function updateOrientation(
@@ -765,386 +806,547 @@ function SkyChartsPage() {
         }))
     }
 
-    const chartEraseMode = eraseMode && !activeTaskLocked
-    const pointSelectionEnabled = !chartEraseMode && !activeTaskLocked && (
-        activeTask?.kind === 'reference-points'
-        || activeTask?.kind === 'boundary-crossings'
-        || activeTask?.kind === 'messier'
-    )
-    const starSelectionEnabled = !chartEraseMode && !activeTaskLocked && (
+    // Мышь не оставляет фокус на кнопке: иначе Пробел нажмёт её ещё раз
+    // вместо «нет на карте».
+    useEffect(() => {
+        function handleClick(event: MouseEvent) {
+            const button = event.target instanceof Element
+                ? event.target.closest('button')
+                : null
+
+            if (event.detail > 0 && button && !button.closest('dialog')) {
+                button.blur()
+            }
+        }
+
+        window.addEventListener('click', handleClick)
+
+        return () => window.removeEventListener('click', handleClick)
+    }, [])
+
+    const drawingAsterisms = (
         activeTask?.kind === 'asterisms'
-        || activeTask?.kind === 'stars'
-    )
-    const markerEraseEnabled = chartEraseMode && (
-        activeTask?.kind === 'reference-points'
-        || activeTask?.kind === 'boundary-crossings'
-        || activeTask?.kind === 'messier'
+        && !activeTaskLocked
     )
 
-    function renderPointTaskHeader(drawHint: string, eraseHint: string) {
-        return (
-            <>
-                <strong>{eraseMode ? eraseHint : drawHint}</strong>
-                <ToolSwitch
-                    eraseMode={eraseMode}
-                    drawLabel={t.mark}
-                    onDraw={() => setEraseMode(false)}
-                    onErase={enableEraser}
-                />
-            </>
-        )
-    }
+    const placesPoints = !activeTaskLocked && isPointAnswer(activeAnswer)
+
+    useEffect(() => {
+        if (!drawingAsterisms && !placesPoints) {
+            return
+        }
+
+        function handleKeyDown(event: KeyboardEvent) {
+            const target = event.target instanceof Element
+                ? event.target
+                : null
+
+            // Открыто окно или меню: клавиши сейчас его.
+            if (document.querySelector('dialog[open], [data-own-keys]')) {
+                return
+            }
+
+            if (event.key === 'Escape') {
+                setSelectedStarId(null)
+            } else if (
+                event.code === 'KeyZ'
+                && (event.metaKey || event.ctrlKey)
+                && !event.shiftKey
+                // В поле ввода отменяется набранный текст, а не рисунок.
+                && !target?.matches('input:not([type="checkbox"])')
+            ) {
+                event.preventDefault()
+                undoLastChange()
+            } else if (
+                event.code === 'Space'
+                && placesPoints
+                && !event.repeat
+                && activeTarget?.markerCount === 0
+                && !target?.closest('button, a, input, select')
+            ) {
+                event.preventDefault()
+                toggleActiveAbsent()
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown)
+
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    })
+
+    const exerciseId = session?.exercise.id
+    const activeTaskId = session?.activeTaskId
+
+    // Новое задание открывается с начала: на телефоне прокрутка
+    // у всех заданий общая, а в списке прежнее задание сворачивается.
+    useLayoutEffect(() => {
+        if (isCompact) {
+            scrollRef.current?.scrollTo(0, 0)
+        }
+
+        activeTaskButtonRef.current?.scrollIntoView({
+            block: 'nearest',
+            inline: 'center',
+        })
+    }, [activeTaskId, exerciseId, isCompact])
+
+    const chartEraseMode = eraseMode && drawingAsterisms
+    const pointStyle = isPointAnswer(activeAnswer)
+        ? targetStyle(activeAnswer.kind)
+        : null
+    const placing: SkyChartPlacing | null = (
+        placesPoints && pointStyle && activeTarget
+            ? {
+                label: activeTarget.label,
+                shape: pointStyle.shape,
+                labelPlacement: pointStyle.labelPlacement,
+            }
+            : null
+    )
+
+    const chartTools = drawingAsterisms || placesPoints ? (
+        <ChartTools
+            canUndo={lastStepIndex >= 0 || (
+                drawingAsterisms && lines.length > 0
+            )}
+            drawing={drawingAsterisms ? {
+                eraseMode,
+                onEraseModeChange: (nextEraseMode) => {
+                    setEraseMode(nextEraseMode)
+                    setSelectedStarId(null)
+                },
+                canClear: lines.length > 0,
+                onClear: () => {
+                    changeAsterismLines([])
+                    setSelectedStarId(null)
+                },
+            } : undefined}
+            onUndo={undoLastChange}
+        />
+    ) : null
 
     function renderTaskPanel() {
-        if (!activeTask || !activeAnswer) {
-            return null
-        }
-
         if (
-            activeTask.kind === 'reference-points'
-            && activeAnswer.kind === 'reference-points'
-        ) {
-            return (
-                <div className="skychart-task-panel">
-                    {renderPointTaskHeader(
-                        t.referenceHint,
-                        t.referenceEraseHint,
-                    )}
-                    <PointTargetList
-                        targets={activeTask.pointIds.map((pointId) => ({
-                            id: pointId,
-                            labels: [
-                                REFERENCE_POINT_LABELS[pointId],
-                                REFERENCE_POINT_NAMES[language][pointId],
-                            ],
-                            marked: activeAnswer.markers.some(
-                                (marker) => marker.targetId === pointId,
-                            ),
-                            absent: activeAnswer.absentPointIds.includes(
-                                pointId,
-                            ),
-                        }))}
-                        activeTargetId={activePointTargetId}
-                        results={activeTaskResults}
-                        onSelect={selectPointTarget}
-                        onToggleAbsent={(pointId) => (
-                            handleReferenceAbsentToggle(
-                                pointId as ReferencePointId,
-                            )
-                        )}
-                    />
-                </div>
-            )
-        }
-
-        if (
-            activeTask.kind === 'boundary-crossings'
-            && activeAnswer.kind === 'boundary-crossings'
-        ) {
-            return (
-                <div className="skychart-task-panel">
-                    {renderPointTaskHeader(
-                        t.boundaryHint,
-                        t.boundaryEraseHint,
-                    )}
-                    <div className="skychart-simple-target-grid">
-                        {BOUNDARY_CROSSING_GROUPS.map((group) => {
-                            const markedCount = group.targetIds.filter(
-                                (targetId) => activeAnswer.markers.some(
-                                    (marker) => marker.targetId === targetId,
-                                ),
-                            ).length
-                            const result = activeTaskResults?.get(group.id)
-
-                            return (
-                                <button
-                                    type="button"
-                                    key={group.id}
-                                    className={[
-                                        'skychart-target-button',
-                                        activePointTargetId === group.id
-                                            ? 'skychart-target-button--active'
-                                            : '',
-                                    ].filter(Boolean).join(' ')}
-                                    onClick={() => selectPointTarget(group.id)}
-                                >
-                                    <span>{group.label}</span>
-                                    <span className="skychart-target-count">
-                                        {markedCount} / 2
-                                        {result && (
-                                            <TaskItemMark status={result.status} />
-                                        )}
-                                    </span>
-                                    <TaskItemCorrection item={result} />
-                                </button>
-                            )
-                        })}
-                    </div>
-                    <p className="skychart-task-note">
-                        {t.pairOrder}
-                    </p>
-                </div>
-            )
-        }
-
-        if (
-            activeTask.kind === 'stars'
-            && activeAnswer.kind === 'stars'
-        ) {
-            return (
-                <SkyChartStarTaskPanel
-                    task={activeTask}
-                    answer={activeAnswer}
-                    starDeckById={starDeckById}
-                    editingMarkerId={editingStarMarkerId}
-                    results={activeTaskResults}
-                    onEditMarker={(marker) => {
-                        setEditingStarMarkerId(marker.id)
-                        setSelectedStarId(marker.catalogStarId)
-                    }}
-                    onToggleAbsent={handleStarAbsentToggle}
-                    onUpdateMarker={updateEditingStarMarker}
-                    onDeleteMarker={deleteEditingStarMarker}
-                    onFinishEditing={finishEditingStarMarker}
-                />
-            )
-        }
-
-        if (
-            activeTask.kind === 'messier'
-            && activeAnswer.kind === 'messier'
-        ) {
-            return (
-                <div className="skychart-task-panel">
-                    {renderPointTaskHeader(
-                        t.messierHint,
-                        t.messierEraseHint,
-                    )}
-                    <PointTargetList
-                        targets={activeTask.messierNumbers.map((number) => ({
-                            id: String(number),
-                            labels: [`M${number}`],
-                            marked: activeAnswer.markers.some(
-                                (marker) => marker.messierNumber === number,
-                            ),
-                            absent: activeAnswer.absentMessierNumbers.includes(
-                                number,
-                            ),
-                        }))}
-                        activeTargetId={activePointTargetId}
-                        results={activeTaskResults}
-                        onSelect={selectPointTarget}
-                        onToggleAbsent={(targetId) => (
-                            handleMessierAbsentToggle(Number(targetId))
-                        )}
-                    />
-                </div>
-            )
-        }
-
-        if (
-            activeTask.kind === 'asterisms'
-            && activeAnswer.kind === 'asterisms'
-        ) {
-            return (
-                <AsterismPanel
-                    eraseMode={eraseMode}
-                    hasSelectedStar={Boolean(selectedStarId)}
-                    lineCount={lines.length}
-                    continuousDrawing={continuousDrawing}
-                    canCheck={Boolean(boundReference)}
-                    evaluation={evaluation}
-                    onDraw={() => setEraseMode(false)}
-                    onErase={enableEraser}
-                    onContinuousDrawingChange={setContinuousDrawing}
-                    onUndo={undoLastLine}
-                    onFinishChain={() => setSelectedStarId(null)}
-                    onReset={resetDrawing}
-                    onCheck={checkDrawing}
-                />
-            )
-        }
-
-        if (
-            activeTask.kind === 'orientation'
-            && activeAnswer.kind === 'orientation'
+            activeTask?.kind === 'orientation'
+            && activeAnswer?.kind === 'orientation'
         ) {
             return (
                 <OrientationPanel
                     answer={activeAnswer}
+                    isLocked={activeTaskLocked}
                     results={activeTaskResults}
                     onChange={updateOrientation}
                 />
             )
         }
 
-        return null
+        if (activeTask?.kind === 'asterisms') {
+            return evaluation && (
+                <AsterismResult
+                    evaluation={evaluation}
+                    showReference={showReference}
+                    onShowReferenceChange={setShowReference}
+                />
+            )
+        }
+
+        if (!isPointAnswer(activeAnswer)) {
+            return null
+        }
+
+        return (
+            <TargetPicker
+                activeTarget={activeTarget}
+                drag={{
+                    onStart: setSelectedTargetId,
+                    onMove: (x, y, isTouch) => (
+                        chartRef.current?.hoverAt(
+                            x,
+                            isTouch ? y - FINGER_LIFT_PX : y,
+                        ) ?? false
+                    ),
+                    onEnd: (targetId, end) => {
+                        const place = end && chartRef.current?.placeAt(
+                            end.x,
+                            end.isTouch ? end.y - FINGER_LIFT_PX : end.y,
+                        )
+
+                        chartRef.current?.clearHover()
+
+                        if (place) {
+                            placeMark(place, targetId)
+                        }
+                    },
+                }}
+                onNext={activeAnswer.kind === 'stars'
+                    ? () => goToNextTarget()
+                    : undefined}
+                onRemove={removeActiveTarget}
+                onSelect={setSelectedTargetId}
+                onToggleAbsent={toggleActiveAbsent}
+                results={activeTaskResults}
+                targets={pointTargets}
+            >
+                {activeAnswer.kind === 'stars' ? (
+                    <BayerFields
+                        autoFocus={
+                            activeStarMarker?.selectedDesignation === ''
+                        }
+                        designation={
+                            activeStarMarker?.selectedDesignation ?? ''
+                        }
+                        disabled={activeTaskLocked || !activeStarMarker}
+                        onChange={changeDesignation}
+                        onSubmit={() => goToNextTarget()}
+                        starId={activeTarget?.id ?? null}
+                    />
+                ) : null}
+            </TargetPicker>
+        )
     }
 
+    function renderTaskScore(task: SkyChartExerciseTask) {
+        const result = session && isTaskLocked(session, task.id)
+            ? exerciseEvaluation?.tasks.find(
+                ({ taskId }) => taskId === task.id,
+            )
+            : undefined
+
+        if (result) {
+            return (
+                <span className={[
+                    'skychart-task-score',
+                    result.scorePercent === 100
+                        ? 'skychart-task-score--correct'
+                        : '',
+                    result.scorePercent === 0
+                        ? 'skychart-task-score--incorrect'
+                        : '',
+                ].filter(Boolean).join(' ')}>
+                    {formatScore(result.earnedScore)}
+                    {' / '}
+                    {formatScore(result.maxScore)}
+                </span>
+            )
+        }
+
+        const { done, total, isComplete } = countAnswered(
+            task,
+            session?.answersByTaskId[task.id],
+        )
+
+        if (total === null) {
+            return done > 0 && (
+                <span className="skychart-task-score">{t.started}</span>
+            )
+        }
+
+        return (
+            <span className={
+                isComplete
+                    ? 'skychart-task-score skychart-task-score--done'
+                    : 'skychart-task-score'
+            }>
+                {done} / {total}
+            </span>
+        )
+    }
+
+    function buildRandomChart(
+        limitingMagnitude = chartParameters.limitingMagnitude,
+    ) {
+        startNewExercise(
+            randomParameters({
+                // В сохранённой карте могли остаться значения вне пределов.
+                ...normalizeParameters(chartParameters),
+                limitingMagnitude,
+            }),
+            true,
+        )
+    }
+
+    const difficulty = useSkyChartDifficulty()
+
+    // Привычные фигуры целиком — вместо одних только пропущенных линий.
+    const referenceLines = useMemo(() => {
+        if (!showReference || !evaluation) {
+            return null
+        }
+
+        return [...new Map(
+            evaluation.constellations
+                .flatMap((constellation) => constellation.referenceLines)
+                .map((line) => [line.id, line]),
+        ).values()]
+    }, [evaluation, showReference])
+
+    const asterismsActive = activeTask?.kind === 'asterisms'
+    const hidesOrientation = session?.exercise.tasks.some((task) => (
+        task.kind === 'orientation' && !isTaskLocked(session, task.id)
+    ))
+
+    function renderTaskButton(task: SkyChartExerciseTask, index: number) {
+        const isActive = task.id === session?.activeTaskId
+
+        return (
+            <button
+                type="button"
+                ref={isActive ? activeTaskButtonRef : undefined}
+                className={
+                    isActive
+                        ? 'skychart-task-button skychart-task-button--active'
+                        : 'skychart-task-button'
+                }
+                aria-controls={isActive ? ACTIVE_TASK_ID : undefined}
+                // На телефоне это вкладки, в списке — раскрытая строка,
+                // которую нельзя свернуть.
+                aria-current={isCompact && isActive ? 'true' : undefined}
+                aria-expanded={isCompact ? undefined : isActive}
+                aria-disabled={!isCompact && isActive ? true : undefined}
+                onClick={() => activateExerciseTask(task)}
+            >
+                <span>{index + 1}</span>
+                <span>{SKY_CHART_TASK_TITLES[language][task.kind]}</span>
+                {renderTaskScore(task)}
+            </button>
+        )
+    }
+
+    const activeTaskContent = (
+        <div className="skychart-active-task" id={ACTIVE_TASK_ID}>
+            {renderTaskPanel()}
+        </div>
+    )
+
     return (
-        <section className="nabla-content-page">
-            <div className="nabla-intro">
-                <h2>{t.title}</h2>
-            </div>
-
-            <div className="skychart-workspace">
-                <aside className="skychart-controls">
-                    <button
-                        type="button"
-                        className="btn skychart-generator-toggle"
-                        aria-expanded={generatorOpen}
-                        onClick={() => setGeneratorOpen((open) => !open)}
-                    >
-                        {generatorOpen
-                            ? t.hideGenerator
-                            : t.showGenerator}
-                    </button>
-
-                    {generatorOpen && (
-                        <GeneratorForm
-                            parameters={draftParameters}
-                            onParametersChange={setDraftParameters}
-                            onModeChange={changeMode}
-                            onGenerate={() => startNewExercise(
-                                normalizeParameters(draftParameters),
-                                false,
-                            )}
-                            onGenerateRandom={() => startNewExercise(
-                                randomParameters(draftParameters),
-                                true,
-                            )}
-                            dataReady={Boolean(boundReference)}
-                            dataFailed={Boolean(catalogError || stellariumError)}
-                        />
+        <FullScreen
+            className={isPanelOpen
+                ? 'skychart skychart--with-panel'
+                : 'skychart'}
+            leading={session ? (
+                <button
+                    aria-expanded={isPanelOpen}
+                    className="skychart-panel-toggle"
+                    onClick={() => setIsPanelOpen(!isPanelOpen)}
+                    title={t.tasks}
+                    type="button"
+                >
+                    <ListChecks aria-hidden="true" size={18} />
+                    <span>{t.tasks}</span>
+                </button>
+            ) : null}
+            difficulty={session ? difficulty : undefined}
+            isDark={chartSky.look !== 'chart'}
+            note={activeTask
+                ? SKY_CHART_TASK_TITLES[language][activeTask.kind]
+                : undefined}
+            section="nabla"
+            title={t.title}
+            tools={session ? (
+                <>
+                    <BarButton
+                        icon={MapPlus}
+                        label={t.newChart}
+                        isLabelled
+                        onClick={() => setOpenDialog('newChart')}
+                        opensDialog
+                    />
+                    <BarButton
+                        icon={Printer}
+                        label={t.print}
+                        onClick={() => setOpenDialog('print')}
+                        opensDialog
+                    />
+                </>
+            ) : null}
+        >
+            {isPanelOpen ? (
+                <section
+                    aria-label={t.tasks}
+                    className="skychart-panel"
+                >
+                    {session && isCompact && (
+                        <div className="skychart-task-strip">
+                            {session.exercise.tasks.map((task, index) => (
+                                <Fragment key={task.id}>
+                                    {renderTaskButton(task, index)}
+                                </Fragment>
+                            ))}
+                        </div>
                     )}
 
                     {session && (
-                        <>
-                            <div className="skychart-task-switcher">
-                                {session.exercise.tasks.map((task, index) => (
-                                    <button
-                                        type="button"
-                                        key={task.id}
-                                        className={
-                                            task.id === session.activeTaskId
-                                                ? 'skychart-task-button skychart-task-button--active'
-                                                : 'skychart-task-button'
-                                        }
-                                        onClick={() => activateExerciseTask(task)}
-                                    >
-                                        <span>{index + 1}</span>
-                                        <span>
-                                            {SKY_CHART_TASK_TITLES[language][task.kind]}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
+                        <div className="skychart-scroll" ref={scrollRef}>
+                            {isCompact ? activeTaskContent : (
+                                <ol className="skychart-tasks">
+                                    {session.exercise.tasks.map((task, index) => (
+                                        <li key={task.id}>
+                                            {renderTaskButton(task, index)}
+                                            {task.id === session.activeTaskId
+                                                && activeTaskContent}
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
 
-                            {activeTaskLocked && (
-                                <p className="skychart-lock-note">
-                                    {exerciseChecked
-                                        ? t.exerciseLocked
-                                        : t.taskLocked}
-                                    {' '}
-                                    {t.tryAgain}
+                            {/* До проверки не показываем: это ответ
+                                на задание о широте и звёздном времени. */}
+                            {exerciseChecked && (
+                                <p className="skychart-description">
+                                    {describeSkyChart(chartParameters, language)}
                                 </p>
                             )}
 
-                            <fieldset
-                                className="skychart-task-fieldset"
-                                disabled={activeTaskLocked}
-                            >
-                                {renderTaskPanel()}
-                            </fieldset>
-
-                            <ExerciseResults
-                                checked={exerciseChecked}
-                                canCheck={Boolean(boundReference)}
-                                generatorOpen={generatorOpen}
-                                evaluation={exerciseEvaluation}
-                                activeTaskId={session.activeTaskId}
-                                onCheckAll={checkAllAnswers}
-                                onOpenGenerator={() => setGeneratorOpen(true)}
-                                onSelectTask={activateTaskById}
-                            />
                             <ResultSaveNotice {...resultSave} />
-                        </>
-                    )}
-                </aside>
-
-                <div className="skychart-preview">
-                    {catalogError || stellariumError || boundariesError ? (
-                        <div className="skychart-message skychart-message--error">
-                            {catalogError ?? stellariumError ?? boundariesError}
                         </div>
-                    ) : (
-                        chartCatalog.length === 0
-                        || !boundReference
-                        || constellationBoundaries.length === 0
-                        || !session
-                    ) ? (
-                        <div className="skychart-message">
-                            {t.loading}
-                        </div>
-                    ) : (
-                        <>
-                            <SkyChartSvg
-                                key={
-                                    `${session.exercise.id}:`
-                                    + (activeChart?.id ?? '')
-                                }
-                                stars={projectedStars}
-                                selectableStars={selectableStars}
-                                lines={lines}
-                                linesActive={
-                                    activeTask?.kind === 'asterisms'
-                                }
-                                selectedStarId={selectedStarId}
-                                onStarSelect={handleStarSelect}
-                                starSelectionEnabled={starSelectionEnabled}
-                                preferredStarIds={
-                                    activeTask?.kind === 'asterisms'
-                                        ? requiredAsterismStarIds
-                                        : undefined
-                                }
-                                pointSelectionEnabled={pointSelectionEnabled}
-                                onChartPointSelect={handleChartPointSelect}
-                                markers={answerMarkers}
-                                eraseMode={chartEraseMode}
-                                markerEraseEnabled={markerEraseEnabled}
-                                onMarkerErase={handleMarkerErase}
-                                onLineErase={handleLineErase}
-                                correctLineIds={
-                                    activeTask?.kind === 'asterisms'
-                                        ? evaluation?.correctLineIds
-                                        : undefined
-                                }
-                                extraLineIds={
-                                    activeTask?.kind === 'asterisms'
-                                        ? evaluation?.extraLineIds
-                                        : undefined
-                                }
-                                missingLines={
-                                    activeTask?.kind === 'asterisms'
-                                        ? evaluation?.missingLines
-                                        : undefined
-                                }
-                                constellationHighlights={
-                                    activeTask?.kind === 'asterisms'
-                                        ? constellationHighlights
-                                        : undefined
-                                }
-                            />
-                            <p className="skychart-hint">
-                                {t.hint}
-                            </p>
-                        </>
                     )}
 
-                    <PrintVariantPanel reference={boundReference} />
+                    {session && (
+                        <CheckBar
+                            canCheckAll={Boolean(boundReference)}
+                            canCheckTask={Boolean(
+                                boundReference
+                                && activeTask
+                                && activeAnswer
+                                && countAnswered(
+                                    activeTask,
+                                    activeAnswer,
+                                ).done > 0,
+                            )}
+                            isFinished={exerciseChecked}
+                            isTaskChecked={activeTaskLocked}
+                            onCheckAll={checkAllTasks}
+                            onCheckTask={checkActiveTask}
+                            onNewChart={() => buildRandomChart()}
+                            onNextTask={openNextTask}
+                            scorePercent={
+                                exerciseEvaluation?.scorePercent ?? null
+                            }
+                        />
+                    )}
+                </section>
+            ) : null}
+
+            {hasFailed ? (
+                <div className="skychart-message">
+                    <LoadError message={t.loadFailed} />
                 </div>
-            </div>
-        </section>
+            ) : (
+                chartCatalog.length === 0
+                || !boundReference
+                || constellationBoundaries.length === 0
+                || !session
+                || chartSky.isLoading
+            ) ? (
+                <div className="skychart-message">
+                    {t.loading}
+                </div>
+            ) : (
+                <SkyChartSvg
+                    key={
+                        `${session.exercise.id}:`
+                        + (activeChart?.id ?? '')
+                    }
+                    ref={chartRef}
+                    stars={projectedStars}
+                    selectableStars={selectableStars}
+                    sky={chartSky.sky}
+                    lines={lines}
+                    linesActive={asterismsActive}
+                    selectedStarId={selectedStarId}
+                    onStarSelect={
+                        drawingAsterisms ? handleStarSelect : undefined
+                    }
+                    onStarChain={
+                        drawingAsterisms && !chartEraseMode
+                            ? handleStarChain
+                            : undefined
+                    }
+                    onEmptyTap={() => setSelectedStarId(null)}
+                    onSegmentCancel={() => {
+                        setSelectedStarId(null)
+
+                        return selectedStarId !== null
+                    }}
+                    preferredStarIds={
+                        asterismsActive
+                            ? requiredAsterismStarIds
+                            : undefined
+                    }
+                    eraseMode={chartEraseMode}
+                    onLineErase={
+                        drawingAsterisms ? handleLineErase : undefined
+                    }
+                    placing={placing}
+                    snap={pointStyle?.snap}
+                    onPlace={placeMark}
+                    onMarkerSelect={(marker) => (
+                        setSelectedTargetId(marker.targetId ?? null)
+                    )}
+                    onMarkerMove={placesPoints ? handleMarkerMove : undefined}
+                    onMarkerRemove={
+                        placesPoints ? handleMarkerRemove : undefined
+                    }
+                    markers={answerMarkers}
+                    correctLineIds={
+                        asterismsActive
+                            ? evaluation?.correctLineIds
+                            : undefined
+                    }
+                    extraLineIds={
+                        asterismsActive
+                            ? evaluation?.extraLineIds
+                            : undefined
+                    }
+                    missingLines={
+                        asterismsActive
+                            ? referenceLines ?? evaluation?.missingLines
+                            : undefined
+                    }
+                    constellationHighlights={
+                        asterismsActive
+                            ? constellationHighlights
+                            : undefined
+                    }
+                    tools={chartTools}
+                />
+            )}
+
+            {openDialog === 'newChart' ? (
+                <NewChartDialog
+                    dataFailed={hasFailed}
+                    dataReady={Boolean(boundReference)}
+                    onClose={() => setOpenDialog(null)}
+                    onCustomChart={(parameters) => (
+                        startNewExercise(parameters, false)
+                    )}
+                    onRandomChart={buildRandomChart}
+                    // Широта и звёздное время — ответ на задание.
+                    parameters={hidesOrientation
+                        ? {
+                            ...DEFAULT_VISIBLE_PARAMETERS,
+                            limitingMagnitude:
+                                chartParameters.limitingMagnitude,
+                        }
+                        : chartParameters}
+                />
+            ) : null}
+
+            {openDialog === 'print' ? (
+                <PrintVariantDialog
+                    isReady={Boolean(boundReference)}
+                    onClose={() => setOpenDialog(null)}
+                    print={print}
+                />
+            ) : null}
+
+            {question ? (
+                <ConfirmDialog
+                    {...question}
+                    onClose={() => setQuestion(null)}
+                />
+            ) : null}
+        </FullScreen>
     )
 }
 

@@ -1,99 +1,176 @@
+/*
+ * Шапка без своего фона: название и три раздела-группы стоят прямо
+ * на странице, стекло только у капсулы разделов и кнопки аккаунта.
+ */
 .site-header {
     position: sticky;
     top: 0;
     z-index: 20;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg);
+    padding: 0 max(var(--space-5), env(safe-area-inset-right))
+        0 max(var(--space-5), env(safe-area-inset-left));
+}
+
+/* Мягкий край: страница тает, подъезжая под шапку. */
+.site-header::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -20px;
+    background: linear-gradient(var(--bg) 35%, transparent);
+    content: '';
+    pointer-events: none;
 }
 
 .site-header-inner {
-    display: flex;
-    max-width: var(--content-width);
-    min-height: 56px;
+    display: grid;
+    max-width: calc(var(--content-width) - 2 * var(--space-5));
+    height: var(--header-height);
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: var(--space-5);
+    gap: var(--space-4);
     margin: 0 auto;
-    padding: 0 var(--space-5);
+}
+
+/*
+ * Само стекло лежит под ссылками отдельным слоем: внутри
+ * стекла второе стекло уже ничего не размывает.
+ */
+.site-glass {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: var(--radius-pill);
 }
 
 .site-brand {
     display: flex;
-    flex-shrink: 0;
+    min-height: 44px;
     align-items: center;
+    justify-self: start;
     gap: var(--space-2);
-    color: var(--text);
-    font-size: var(--text-base);
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .site-brand-mark {
-    color: var(--accent);
-}
-
-.site-header-tools {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--space-3);
-    margin-left: auto;
+    color: var(--star);
 }
 
 .site-nav {
     display: flex;
-    flex: 1;
-    align-items: stretch;
-    gap: var(--space-1);
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.site-nav::-webkit-scrollbar {
-    display: none;
+    align-items: center;
+    padding: var(--space-1);
 }
 
 .site-nav-link {
     display: flex;
+    min-height: 40px;
     align-items: center;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius);
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 15px;
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
-    transition:
-        background-color 120ms ease,
-        color 120ms ease;
+    transition: color 200ms ease;
 }
 
-.site-nav-link:hover {
-    background: var(--surface);
+.site-nav-link:hover,
+.site-nav-link--active {
     color: var(--text);
 }
 
-.site-nav-link--active {
-    color: var(--accent);
+/* Иконки и «Главная» нужны только панели вкладок телефона. */
+.site-nav-link svg,
+.site-nav-link--home {
+    display: none;
 }
 
-.site-nav-link--active:hover {
-    color: var(--accent);
+@media (hover: none) {
+    .site-nav-link {
+        min-width: 44px;
+        min-height: 44px;
+        justify-content: center;
+    }
 }
 
-@media (max-width: 560px) {
+/* Телефон боком: капсула ниже, чтобы карточке осталось место. */
+@media (min-width: 641px) and (max-height: 500px) {
+    .site-nav {
+        padding-block: 1px;
+    }
+}
+
+
+/*
+ * Телефон: разделы — плавающая панель вкладок внизу, всегда на
+ * экране. Строка с названием и аккаунтом есть на главной и в профиле.
+ */
+@media (max-width: 640px) {
+    .site-header {
+        position: static;
+        padding: env(safe-area-inset-top) 0 0;
+    }
+
+    /* Тает и нижний край: текст не выглядывает из-под панели. */
+    .site-header::before {
+        position: fixed;
+        z-index: 19;
+        inset: auto 0 0;
+        height: calc(var(--tab-bar-height) + 20px);
+        background: linear-gradient(transparent, var(--bg) 70%);
+    }
+
     .site-header-inner {
-        gap: var(--space-3);
+        height: 56px;
         padding: 0 var(--space-4);
+        grid-template-columns: 1fr auto;
+    }
+
+    .site-header--tabs-only .site-header-inner {
+        height: 0;
+    }
+
+    .site-header--tabs-only .site-brand,
+    .site-header--tabs-only .account-menu {
+        display: none;
+    }
+
+    .account-menu-trigger {
+        width: 44px;
+        height: 44px;
+    }
+
+    .site-nav {
+        position: fixed;
+        right: max(var(--space-3), env(safe-area-inset-right));
+        bottom: var(--tab-bar-bottom);
+        left: max(var(--space-3), env(safe-area-inset-left));
+        z-index: 20;
+        height: 58px;
+        align-items: stretch;
+        padding: var(--space-1);
+        gap: 0;
     }
 
     .site-nav-link {
-        padding: var(--space-2);
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0;
+        gap: 2px;
+        font-size: var(--text-xs);
+        line-height: 1.2;
     }
-}
 
-@media (max-width: 380px) {
-    .site-brand span {
-        display: none;
+    .site-nav-link svg {
+        display: block;
+    }
+
+    .site-nav-link--active svg {
+        color: var(--accent);
     }
 }

@@ -383,7 +383,7 @@ export const messierObjects: readonly MessierObject[] = [
         "number": 42,
         "title": "M42 (Orion Nebula)",
         "constellation": "Orion",
-        "rightAscension": "05h 37m 17.30s",
+        "rightAscension": "05h 35m 17.30s",
         "declination": "-05° 23′ 28.00″",  
         "objectImage": "messier/m042-object.webp",
         "positionImage": "messier/m042-position.webp"

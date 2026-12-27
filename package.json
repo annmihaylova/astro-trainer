@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "check:asterisms": "node scripts/check-asterisms.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/golos-text": "^6.0.0",
     "jspdf": "^4.2.1",
     "katex": "^0.19.1",
     "lucide-react": "^1.93.0",

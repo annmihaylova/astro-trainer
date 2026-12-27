@@ -6,7 +6,6 @@ import type {
     MessierMarkerAnswer,
     ReferencePointId,
     ReferencePointsAnswer,
-    SkyChartExerciseTask,
     SkyChartSessionState,
     SkyChartTaskAnswer,
     StarMarkerAnswer,
@@ -15,6 +14,9 @@ import type {
 import {
     BOUNDARY_CROSSING_GROUPS,
 } from '../../../features/skycharts/exerciseLabels'
+import type {
+    SkyChartPlace,
+} from '../../../features/skycharts/SkyChartSvg'
 
 // Чистые функции изменения ответов. Страница применяет их через
 // функциональное обновление сессии.
@@ -33,51 +35,6 @@ export function newMarkerId(prefix: string) {
     }
 
     return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
-
-export function defaultPointTargetId(task: SkyChartExerciseTask | null) {
-    if (task?.kind === 'reference-points') {
-        return task.pointIds[0] ?? null
-    }
-
-    if (task?.kind === 'boundary-crossings') {
-        return BOUNDARY_CROSSING_GROUPS[0]?.id ?? null
-    }
-
-    if (task?.kind === 'messier') {
-        return task.messierNumbers[0] !== undefined
-            ? String(task.messierNumbers[0])
-            : null
-    }
-
-    return null
-}
-
-export function isPointTargetValid(
-    task: SkyChartExerciseTask | null,
-    targetId: string | null,
-) {
-    if (!task || targetId === null) {
-        return false
-    }
-
-    if (task.kind === 'reference-points') {
-        return task.pointIds.some((pointId) => pointId === targetId)
-    }
-
-    if (task.kind === 'boundary-crossings') {
-        return BOUNDARY_CROSSING_GROUPS.some(
-            (group) => group.id === targetId,
-        )
-    }
-
-    if (task.kind === 'messier') {
-        return task.messierNumbers.some(
-            (number) => String(number) === targetId,
-        )
-    }
-
-    return false
 }
 
 export function withoutMarker<
@@ -276,4 +233,199 @@ export function patchStarMarker(
             )
             : answer.absentStarIds,
     }
+}
+
+export type PointAnswer = (
+    | ReferencePointsAnswer
+    | BoundaryCrossingsAnswer
+    | StarsAnswer
+    | MessierAnswer
+)
+
+function toggled<TItem>(items: readonly TItem[], item: TItem) {
+    return items.includes(item)
+        ? items.filter((current) => current !== item)
+        : [...items, item]
+}
+
+// У линии две точки. Третье нажатие переносит ближайшую из них.
+function placeBoundaryPoint(
+    answer: BoundaryCrossingsAnswer,
+    groupId: string,
+    point: ChartPoint,
+): BoundaryCrossingsAnswer {
+    const group = BOUNDARY_CROSSING_GROUPS.find(({ id }) => id === groupId)
+
+    if (!group) {
+        return answer
+    }
+
+    const placed = answer.markers.filter(
+        ({ targetId }) => group.targetIds.includes(targetId),
+    )
+    const freeId = group.targetIds.find((targetId) => (
+        !placed.some((marker) => marker.targetId === targetId)
+    ))
+    const nearest = [...placed].sort((first, second) => (
+        Math.hypot(first.point.x - point.x, first.point.y - point.y)
+        - Math.hypot(second.point.x - point.x, second.point.y - point.y)
+    ))[0]
+
+    return {
+        ...upsertBoundaryMarker(
+            answer,
+            freeId ?? nearest.targetId,
+            point,
+        ),
+        absentGroupIds: answer.absentGroupIds?.filter(
+            (id) => id !== groupId,
+        ),
+    }
+}
+
+// Ставит отметку пункта или переносит уже стоящую.
+export function placeTarget(
+    answer: PointAnswer,
+    targetId: string,
+    { point, starId }: SkyChartPlace,
+): PointAnswer {
+    switch (answer.kind) {
+        case 'reference-points':
+            return upsertReferenceMarker(
+                answer,
+                targetId as ReferencePointId,
+                point,
+            )
+
+        case 'boundary-crossings':
+            return placeBoundaryPoint(answer, targetId, point)
+
+        case 'messier':
+            return upsertMessierMarker(answer, Number(targetId), point)
+
+        case 'stars': {
+            if (
+                !starId
+                || answer.markers.some((marker) => (
+                    marker.catalogStarId === starId
+                    && marker.selectedStarId
+                    && marker.selectedStarId !== targetId
+                ))
+            ) {
+                return answer
+            }
+
+            const current = answer.markers.find(
+                (marker) => marker.selectedStarId === targetId,
+            )
+
+            return {
+                ...answer,
+                markers: [
+                    ...answer.markers.filter((marker) => (
+                        marker !== current
+                        && marker.catalogStarId !== starId
+                    )),
+                    {
+                        id: current?.id ?? newMarkerId('star'),
+                        catalogStarId: starId,
+                        selectedStarId: targetId,
+                        selectedDesignation:
+                            current?.selectedDesignation ?? '',
+                    },
+                ],
+                absentStarIds: answer.absentStarIds.filter(
+                    (id) => id !== targetId,
+                ),
+            }
+        }
+    }
+}
+
+// Переносит готовую отметку: у линии их две, поэтому по id отметки.
+export function moveMarker(
+    answer: PointAnswer,
+    markerId: string,
+    { point, starId }: SkyChartPlace,
+): PointAnswer {
+    if (answer.kind === 'stars') {
+        const isTaken = !starId || answer.markers.some((marker) => (
+            marker.catalogStarId === starId
+        ))
+
+        return isTaken ? answer : {
+            ...answer,
+            markers: answer.markers.map((marker) => (
+                marker.id === markerId
+                    ? { ...marker, catalogStarId: starId }
+                    : marker
+            )),
+        }
+    }
+
+    const move = <TMarker extends { id: string, point: ChartPoint }>(
+        markers: readonly TMarker[],
+    ) => markers.map((marker) => (
+        marker.id === markerId ? { ...marker, point } : marker
+    ))
+
+    switch (answer.kind) {
+        case 'reference-points':
+            return { ...answer, markers: move(answer.markers) }
+
+        case 'boundary-crossings':
+            return { ...answer, markers: move(answer.markers) }
+
+        case 'messier':
+            return { ...answer, markers: move(answer.markers) }
+    }
+}
+
+// «Нет на карте». Отметка пункта при этом снимается.
+export function toggleTargetAbsent(
+    answer: PointAnswer,
+    targetId: string,
+): PointAnswer {
+    switch (answer.kind) {
+        case 'reference-points':
+            return toggleReferenceAbsent(answer, targetId as ReferencePointId)
+
+        case 'messier':
+            return toggleMessierAbsent(answer, Number(targetId))
+
+        case 'stars':
+            return toggleStarAbsent(answer, targetId)
+
+        case 'boundary-crossings':
+            return {
+                ...withoutTarget(answer, targetId),
+                absentGroupIds: toggled(
+                    answer.absentGroupIds ?? [],
+                    targetId,
+                ),
+            }
+    }
+}
+
+// Снимает все отметки пункта.
+export function withoutTarget<TAnswer extends PointAnswer>(
+    answer: TAnswer,
+    targetId: string,
+): TAnswer {
+    const group = BOUNDARY_CROSSING_GROUPS.find(({ id }) => id === targetId)
+    const markers = answer.kind === 'reference-points'
+        ? answer.markers.filter((marker) => marker.targetId !== targetId)
+        : answer.kind === 'boundary-crossings'
+            ? answer.markers.filter((marker) => (
+                !group?.targetIds.includes(marker.targetId)
+            ))
+            : answer.kind === 'messier'
+                ? answer.markers.filter((marker) => (
+                    String(marker.messierNumber) !== targetId
+                ))
+                : answer.markers.filter((marker) => (
+                    marker.selectedStarId !== targetId
+                ))
+
+    return { ...answer, markers }
 }

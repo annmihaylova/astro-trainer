@@ -423,11 +423,6 @@ export function buildCorrectAnswerMarkers({
     language,
 }: BuildCorrectAnswerMarkersOptions) {
     const markers: SkyChartMarker[] = []
-    const chartTasks = session.exercise.tasks.filter(
-        (task) => (
-            task.chartId === session.activeChartId
-        ),
-    )
     const visibleCatalog = [
         ...projectedStarsById.values(),
     ]
@@ -437,7 +432,8 @@ export function buildCorrectAnswerMarkers({
         )
     )
 
-    for (const task of chartTasks) {
+    // Только открытое задание: эталоны всех сразу закрыли бы карту.
+    for (const task of [activeTask]) {
         const chart = session.exercise.charts.find(
             (currentChart) => (
                 currentChart.id === task.chartId
@@ -448,7 +444,7 @@ export function buildCorrectAnswerMarkers({
             continue
         }
 
-        const active = task.id === activeTask.id
+        const active = true
         const parameters = chart.parameters
 
         if (task.kind === 'reference-points') {

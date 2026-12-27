@@ -1,12 +1,16 @@
+import type { ReactNode } from 'react'
+
 import type {
     TheoryFigure,
     TheoryTopic,
 } from '../data/theoryTopic'
 import MathFormula from './MathFormula'
 import MathText from './MathText'
+import SectionJump from './SectionJump'
 import TheorySkyChart from './TheorySkyChart'
-import './TheoryTopicList.css'
+import { useSectionScroll } from '../hooks/useSectionScroll'
 import { defineText, useText } from '../i18n/text'
+import './TheoryTopicList.css'
 
 
 const text = defineText({
@@ -17,153 +21,156 @@ const text = defineText({
 
 type TheoryTopicListProps = {
     topics: readonly TheoryTopic[]
-    // Раздел задаёт цвет номеров.
-    section: 'nabla' | 'blitz'
     contentsLabel: string
+    // то, что идёт после тем
+    children?: ReactNode
 }
 
 
 /*
- * Список тем теории: оглавление и карточки.
+ * Список тем теории: оглавление и темы.
  * У каждой темы — когда она нужна, короткая
  * выжимка, рисунки, таблица, формулы и один
  * разобранный пример (раскрывается по нажатию).
  */
 function TheoryTopicList({
     topics,
-    section,
     contentsLabel,
+    children,
 }: TheoryTopicListProps) {
     const t = useText(text)
+    const sections = topics.map(({ id, title }) => ({
+        id: 'topic-' + id,
+        title,
+    }))
+    const { activeId, scrollTo } = useSectionScroll(
+        sections.map(({ id }) => id),
+    )
 
     return (
-        <div
-            className={
-                'theory-topics theory-topics--' + section
-            }
-        >
+        <div className="theory-topics">
             <nav
                 aria-label={contentsLabel}
                 className="theory-contents"
             >
-                {topics.map((topic, index) => (
+                {sections.map(({ id, title }) => (
                     <a
-                        href={'#topic-' + topic.id}
-                        key={topic.id}
+                        aria-current={
+                            activeId === id ? 'location' : undefined
+                        }
+                        href={'#' + id}
+                        key={id}
                         onClick={(event) => {
                             event.preventDefault()
-                            document
-                                .getElementById(
-                                    'topic-' + topic.id,
-                                )
-                                ?.scrollIntoView({
-                                    behavior: 'smooth',
-                                    block: 'start',
-                                })
+                            scrollTo(id)
                         }}
                     >
-                        <span>{index + 1}</span>
-                        {topic.title}
+                        {title}
                     </a>
                 ))}
             </nav>
 
-            {topics.map((topic, index) => (
-                <article
-                    className="theory-topic"
-                    id={'topic-' + topic.id}
-                    key={topic.id}
-                >
-                    <header className="theory-topic-header">
-                        <span className="theory-topic-number">
-                            {index + 1}
-                        </span>
+            <SectionJump
+                activeId={activeId}
+                label={contentsLabel}
+                onJump={scrollTo}
+                sections={sections}
+            />
 
-                        <div>
-                            <h3>{topic.title}</h3>
+            <div className="theory-list">
+                {topics.map((topic) => (
+                    <article
+                        className="theory-topic"
+                        id={'topic-' + topic.id}
+                        key={topic.id}
+                    >
+                        <header className="theory-topic-header">
+                            <h2>{topic.title}</h2>
                             <p>{topic.summary}</p>
-                        </div>
-                    </header>
+                        </header>
 
-                    <ul className="theory-topic-rules">
-                        {topic.rules.map((rule) => (
-                            <li key={rule}>
-                                <MathText text={rule} />
-                            </li>
-                        ))}
-                    </ul>
+                        <ul className="theory-topic-rules">
+                            {topic.rules.map((rule) => (
+                                <li key={rule}>
+                                    <MathText text={rule} />
+                                </li>
+                            ))}
+                        </ul>
 
-                    {topic.figures && (
-                        <TopicFigures figures={topic.figures} />
-                    )}
+                        {topic.figures && (
+                            <TopicFigures figures={topic.figures} />
+                        )}
 
-                    {topic.table && (
-                        <div className="theory-topic-table">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        {topic.table.head.map(
-                                            (cell) => (
-                                                <th
-                                                    key={cell}
-                                                    scope="col"
-                                                >
-                                                    {cell}
-                                                </th>
-                                            ),
-                                        )}
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {topic.table.rows.map((row) => (
-                                        <tr key={row[0]}>
-                                            {row.map(
-                                                (cell, cellIndex) => (
-                                                    <td key={cellIndex}>
+                        {topic.table && (
+                            <div className="theory-topic-table">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            {topic.table.head.map(
+                                                (cell) => (
+                                                    <th
+                                                        key={cell}
+                                                        scope="col"
+                                                    >
                                                         {cell}
-                                                    </td>
+                                                    </th>
                                                 ),
                                             )}
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+                                    </thead>
 
-                    {topic.formulas.length > 0 && (
-                        <div className="theory-topic-formulas">
-                            {topic.formulas.map((formula) => (
-                                <div
-                                    className="theory-topic-formula"
-                                    key={formula.tex}
-                                >
-                                    {formula.label && (
-                                        <span>{formula.label}</span>
-                                    )}
+                                    <tbody>
+                                        {topic.table.rows.map((row) => (
+                                            <tr key={row[0]}>
+                                                {row.map(
+                                                    (cell, cellIndex) => (
+                                                        <td key={cellIndex}>
+                                                            {cell}
+                                                        </td>
+                                                    ),
+                                                )}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
 
-                                    <MathFormula tex={formula.tex} />
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                        {topic.formulas.length > 0 && (
+                            <div className="theory-topic-formulas">
+                                {topic.formulas.map((formula) => (
+                                    <div
+                                        className="theory-topic-formula"
+                                        key={formula.tex}
+                                    >
+                                        {formula.label && (
+                                            <span>{formula.label}</span>
+                                        )}
 
-                    <details className="theory-topic-example">
-                        <summary>{t.example}</summary>
+                                        <MathFormula tex={formula.tex} />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
 
-                        <p className="theory-topic-task">
-                            <MathText text={topic.example.task} />
-                        </p>
+                        <details className="theory-topic-example">
+                            <summary>{t.example}</summary>
 
-                        {topic.example.solution.map((step) => (
-                            <p key={step}>
-                                <MathText text={step} />
+                            <p className="theory-topic-task">
+                                <MathText text={topic.example.task} />
                             </p>
-                        ))}
-                    </details>
-                </article>
-            ))}
+
+                            {topic.example.solution.map((step) => (
+                                <p key={step}>
+                                    <MathText text={step} />
+                                </p>
+                            ))}
+                        </details>
+                    </article>
+                ))}
+
+                {children}
+            </div>
         </div>
     )
 }

@@ -1,6 +1,5 @@
 import {
     useEffect,
-    useRef,
     useState,
 } from 'react'
 
@@ -19,9 +18,11 @@ import {
 import { constellationLabel } from '../data/constellationNames'
 import { messierObjects } from '../data/messierObjects'
 import type { MessierObject } from '../data/messierObjects'
-import { useFlashcardControls } from '../hooks/useFlashcardControls'
+import { parseAngle } from '../features/skycharts/parseAngle'
+import { getCardSeed } from '../features/skymap/cardSeed'
+import SkyMap from '../features/skymap/SkyMap'
+import { useSkyView } from '../features/skymap/useSkyView'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
-import { useTouchLayout } from '../hooks/useTouchLayout'
 import { useLanguage } from '../i18n/language'
 import {
     currentText,
@@ -38,12 +39,10 @@ import {
 import {
     applyTwoSidedAnswer,
     buildQueue,
-    getAnsweredProgress,
     getNextCheck,
     isCardLearned,
     migrateLegacyDirections,
     progressMapToServerItems,
-    REQUIRED_STREAK,
     restoreQueue,
     serverItemsToProgressMap,
     shuffle,
@@ -55,7 +54,13 @@ import type {
     ProgressMap,
     PromptKind,
 } from '../progress/spacedRepetition'
-import './MessierTrainer.css'
+import StreakPips from './trainer/StreakPips'
+import StudyCard from './trainer/StudyCard'
+import DeckDialog from './trainer/DeckDialog'
+import { useSkyDifficulty } from './trainer/useSkyDifficulty'
+import TrainerScreen from './trainer/TrainerScreen'
+import TrainerStatus from './trainer/TrainerStatus'
+import './trainer/trainer.css'
 
 
 type LegacyCardProgress = {
@@ -84,103 +89,28 @@ const LEGACY_STORAGE_KEY =
 
 const text = defineText({
     ru: {
-        accountUnknown: 'Не удалось определить аккаунт.',
-        signInRequired: 'Необходимо войти в аккаунт.',
+        title: 'Мессье',
+        signInRequired: 'Войдите снова.',
         resetConfirm: 'Сбросить весь прогресс по объектам Мессье?',
-        syncKicker: 'Синхронизация',
-        loadingTitle: 'Загружаем прогресс',
-        loadingBody: 'Получаем карточки и очередь из вашего аккаунта.',
-        syncError: 'Ошибка синхронизации',
-        loadFailed: 'Не удалось загрузить прогресс',
-        retry: 'Попробовать снова',
-        allLearned:
-            'Все объекты выучены, дальше идут проверки:'
-            + ' после ответа «Не знаю» объект вернётся'
-            + ' в очередь.',
-        inQueue: 'Объектов в очереди',
-        learnedObjects: 'Выучено объектов',
-        objectStreak: 'Серия объекта',
-        shuffle: 'Перемешать',
-        resetProgress: 'Сбросить прогресс',
-        trainingNote: (streak: number) =>
-            'Направления чередуются автоматически.'
-            + ` Объект считается выученным после серии из ${streak}`
-            + ' правильных ответов подряд, а потом иногда'
-            + ' возвращается на проверку.',
-        saveError: 'Ошибка сохранения:',
-        nameHint:
-            'Вспомните внешний вид объекта и его положение'
-            + ' на карте неба.',
+        namePrompt: 'Как он выглядит и где находится?',
         whichObject: 'Какой это объект Мессье?',
         positionPromptAlt: 'Положение объекта Мессье на карте неба',
-        noPositionMapHint: 'Карта положения отсутствует.',
-        showAnswer: 'Показать ответ',
-        objectImageCaption: 'Изображение объекта',
         objectAlt: (title: string) => `Объект ${title}`,
-        noPhoto: 'Фотография отсутствует',
-        positionCaption: 'Положение на карте неба',
         positionAlt: (title: string) =>
             `Положение ${title} на карте неба`,
-        noPositionMap: 'Карта положения отсутствует',
         constellation: 'Созвездие',
-        rightAscension: 'Прямое восхождение',
-        declination: 'Склонение',
-        dontKnow: 'Не знаю',
-        dontKnowHint: 'Серия обнулится',
-        know: 'Знаю',
-        streakHint: (streak: number, required: number) =>
-            `Серия станет ${streak}/${required}`,
-        staysLearnedHint: 'Объект останется выученным',
     },
     en: {
-        accountUnknown: 'Could not identify your account.',
-        signInRequired: 'You need to sign in.',
-        resetConfirm: 'Reset all your progress on Messier objects?',
-        syncKicker: 'Syncing',
-        loadingTitle: 'Loading your progress',
-        loadingBody: 'Fetching your cards and queue from your account.',
-        syncError: 'Sync error',
-        loadFailed: 'Could not load your progress',
-        retry: 'Try again',
-        allLearned:
-            'You have learned every object.'
-            + ' Now come the checks: if you answer'
-            + ' “I don\'t know”, the object goes back'
-            + ' into the queue.',
-        inQueue: 'Objects in queue',
-        learnedObjects: 'Objects learned',
-        objectStreak: 'Object streak',
-        shuffle: 'Shuffle',
-        resetProgress: 'Reset progress',
-        trainingNote: (streak: number) =>
-            'Directions alternate automatically.'
-            + ` An object counts as learned after ${streak}`
-            + ' correct answers in a row and then comes back'
-            + ' for a check from time to time.',
-        saveError: 'Could not save progress:',
-        nameHint:
-            'Recall what the object looks like and where it is'
-            + ' on the sky map.',
+        title: 'Messier',
+        signInRequired: 'Please sign in again.',
+        resetConfirm: 'Reset all progress on Messier objects?',
+        namePrompt: 'What does it look like, and where is it?',
         whichObject: 'Which Messier object is this?',
-        positionPromptAlt: 'Position of the Messier object on the sky map',
-        noPositionMapHint: 'No position map for this object.',
-        showAnswer: 'Show answer',
-        objectImageCaption: 'Object image',
-        objectAlt: (title: string) => `Image of ${title}`,
-        noPhoto: 'No photo available',
-        positionCaption: 'Position on the sky map',
+        positionPromptAlt: 'Position of a Messier object on the sky map',
+        objectAlt: (title: string) => `Object ${title}`,
         positionAlt: (title: string) =>
             `Position of ${title} on the sky map`,
-        noPositionMap: 'No position map available',
         constellation: 'Constellation',
-        rightAscension: 'Right ascension',
-        declination: 'Declination',
-        dontKnow: 'I don\'t know',
-        dontKnowHint: 'The streak resets',
-        know: 'I know',
-        streakHint: (streak: number, required: number) =>
-            `The streak becomes ${streak}/${required}`,
-        staysLearnedHint: 'The object stays learned',
     },
 })
 
@@ -426,15 +356,9 @@ function getObjectImageUrls(
         return []
     }
 
-    return [
-        object.positionImage,
-        object.objectImage,
-    ]
-        .filter(
-            (path): path is string =>
-                Boolean(path),
-        )
-        .map(getAssetUrl)
+    return object.objectImage
+        ? [getAssetUrl(object.objectImage)]
+        : []
 }
 
 
@@ -444,12 +368,7 @@ function MessierTrainer() {
     const userId =
         user?.id ?? null
 
-    const isTouchLayout =
-        useTouchLayout()
-
     const t = useText(text)
-
-    const language = useLanguage()
 
     const [deck, setDeck] =
         useState<DeckState<ItemProgress>>({
@@ -525,7 +444,7 @@ function MessierTrainer() {
         async function loadAccountProgress() {
             if (userId === null) {
                 finishLoading(
-                    currentText(text).accountUnknown,
+                    currentText(text).signInRequired,
                 )
 
                 return
@@ -695,12 +614,6 @@ function MessierTrainer() {
         ).length
 
 
-    const hasCurrentCard =
-        !isProgressLoading
-        && !loadError
-        && currentObject !== undefined
-
-
     /*
      * Картинки текущей карточки и следующей
      * в очереди загружаются заранее.
@@ -768,41 +681,7 @@ function MessierTrainer() {
     }
 
 
-    const cardRef =
-        useRef<HTMLElement | null>(null)
-
-    const controls = useFlashcardControls({
-        cardRef,
-        cardClassName:
-            'messier-study-card',
-        classPrefix: 'flashcard',
-        canReveal:
-            hasCurrentCard
-            && !isAnswerVisible,
-        canAnswer:
-            hasCurrentCard
-            && isAnswerVisible,
-        onReveal: () => {
-            setIsAnswerVisible(true)
-        },
-        onAnswer: answerCurrentObject,
-        swipeEnabled: isTouchLayout,
-        keyboardScope: 'window',
-        animateSwipeCommit: true,
-        keepCardPosition: true,
-    })
-
-
     async function resetProgress() {
-        const shouldReset =
-            window.confirm(
-                t.resetConfirm,
-            )
-
-        if (!shouldReset) {
-            return
-        }
-
         const token =
             getAccessToken()
 
@@ -876,401 +755,151 @@ function MessierTrainer() {
     }
 
 
-    if (isProgressLoading) {
-        return (
-            <section className="messier-complete">
-                <p className="messier-card-kicker">
-                    {t.syncKicker}
-                </p>
-
-                <h3>
-                    {t.loadingTitle}
-                </h3>
-
-                <p>
-                    {t.loadingBody}
-                </p>
-            </section>
-        )
-    }
-
-
-    if (loadError) {
-        return (
-            <section className="messier-complete">
-                <p className="messier-card-kicker">
-                    {t.syncError}
-                </p>
-
-                <h3>
-                    {t.loadFailed}
-                </h3>
-
-                <p>
-                    {loadError}
-                </p>
-
-                <button
-                    className="
-                        btn
-                        messier-button
-                        messier-button--secondary
-                    "
-                    onClick={() => {
-                        window.location.reload()
-                    }}
-                    type="button"
-                >
-                    {t.retry}
-                </button>
-            </section>
-        )
-    }
-
-
-    /*
-     * Колода не заканчивается: когда всё
-     * выучено, идут проверки. Условие
-     * нужно только для типов.
-     */
-    if (
-        !currentObject
-        || !currentPromptKind
-    ) {
-        return null
-    }
-
-
-    const streakAfterCorrect =
-        getAnsweredProgress(
-            currentProgress,
-            true,
-        ).streak
-
-    const streakAfterWrong =
-        getAnsweredProgress(
-            currentProgress,
-            false,
-        ).streak
-
-    const objectImageUrl =
-        currentObject.objectImage
-            ? getAssetUrl(
-                  currentObject.objectImage,
-              )
-            : null
-
-    const positionImageUrl =
-        currentObject.positionImage
-            ? getAssetUrl(
-                  currentObject.positionImage,
-              )
-            : null
-
+    const isReady = !isProgressLoading && !loadError
+    const difficulty = useSkyDifficulty()
 
     return (
-        <section className="messier-trainer">
-            <div className="messier-toolbar">
-                <div className="messier-stat">
-                    <span>
-                        {t.inQueue}
-                    </span>
-
-                    <strong>
-                        {deck.queue.length}
-                    </strong>
-                </div>
-
-
-                <div className="messier-stat">
-                    <span>
-                        {t.learnedObjects}
-                    </span>
-
-                    <strong>
-                        {learnedObjectsCount}
-                        /{messierObjects.length}
-                    </strong>
-                </div>
-
-
-                <div className="messier-stat">
-                    <span>
-                        {t.objectStreak}
-                    </span>
-
-                    <strong>
-                        {/* До ответа серия была бы подсказкой. */}
-                        {isAnswerVisible
-                            ? `${currentProgress?.streak ?? 0}/${REQUIRED_STREAK}`
-                            : '–'}
-                    </strong>
-                </div>
+        <TrainerScreen
+            difficulty={difficulty}
+            isReady={isReady}
+            learned={learnedObjectsCount}
+            queueLength={deck.queue.length}
+            renderDeck={(close) => (
+                <DeckDialog
+                    onClose={close}
+                    onReset={() => void resetProgress()}
+                    onShuffle={reshuffleRemainingObjects}
+                    queueLength={deck.queue.length}
+                    resetTitle={t.resetConfirm}
+                />
+            )}
+            saveError={saveError}
+            section="nabla"
+            title={t.title}
+            total={messierObjects.length}
+        >
+            {isReady && currentObject && currentPromptKind ? (
+                <MessierCard
+                    isAnswerVisible={isAnswerVisible}
+                    isCheck={isCheck}
+                    object={currentObject}
+                    onAnswer={answerCurrentObject}
+                    onReveal={() => setIsAnswerVisible(true)}
+                    progress={currentProgress}
+                    promptKind={currentPromptKind}
+                />
+            ) : (
+                <TrainerStatus error={loadError} />
+            )}
+        </TrainerScreen>
+    )
+}
 
 
-                <div className="messier-toolbar-actions">
-                    <button
-                        className="btn"
-                        disabled={
-                            deck.queue.length === 0
-                        }
-                        onClick={
-                            reshuffleRemainingObjects
-                        }
-                        type="button"
-                    >
-                        {t.shuffle}
-                    </button>
+/*
+ * Карточка объекта. Вид карты зависит от числа ответов,
+ * поэтому при каждом повторе небо немного другое.
+ */
+function MessierCard({
+    object,
+    promptKind,
+    progress,
+    isCheck,
+    isAnswerVisible,
+    onReveal,
+    onAnswer,
+}: {
+    object: MessierObject
+    promptKind: PromptKind
+    progress: ItemProgress | undefined
+    isCheck: boolean
+    isAnswerVisible: boolean
+    onReveal: () => void
+    onAnswer: (knowsAnswer: boolean) => void
+}) {
+    const t = useText(text)
+    const language = useLanguage()
+    const view = useSkyView(
+        {
+            raDeg: parseAngle(object.rightAscension) * 15,
+            decDeg: parseAngle(object.declination),
+        },
+        getCardSeed(getProgressKey(object.number), progress),
+        promptKind === 'name',
+        isAnswerVisible,
+    )
 
-                    <button
-                        className="btn btn--danger"
-                        onClick={
-                            resetProgress
-                        }
-                        type="button"
-                    >
-                        {t.resetProgress}
-                    </button>
-                </div>
-            </div>
+    return (
+        <StudyCard
+            answer={(
+                <div className="sky-panel messier-answer">
+                    <header className="study-answer-header">
+                        <h2>{object.title}</h2>
 
+                        <StreakPips
+                            isCheck={isCheck}
+                            streak={progress?.streak ?? 0}
+                        />
+                    </header>
 
-            <p className="messier-training-note">
-                {t.trainingNote(REQUIRED_STREAK)}
-            </p>
+                    {object.objectImage ? (
+                        <img
+                            alt={t.objectAlt(object.title)}
+                            decoding="async"
+                            src={getAssetUrl(object.objectImage)}
+                        />
+                    ) : null}
 
-            {deck.queue.length === 0 ? (
-                <p className="messier-training-note">
-                    {t.allLearned}
-                </p>
-            ) : null}
-
-            {saveError ? (
-                <p className="messier-training-note messier-training-note--error">
-                    {t.saveError} {saveError}
-                </p>
-            ) : null}
-
-
-            <article
-                aria-live="polite"
-                ref={cardRef}
-                {...controls.cardProps}
-            >
-                {!isAnswerVisible ? (
-                    <div className="messier-question">
-                        {currentPromptKind
-                            === 'name' ? (
-                            <>
-                                <h3>
-                                    {currentObject.title}
-                                </h3>
-
-                                <p className="messier-question-hint">
-                                    {t.nameHint}
-                                </p>
-                            </>
-                        ) : (
-                            <>
-                                <p className="messier-question-title">
-                                    {t.whichObject}
-                                </p>
-
-                                {positionImageUrl ? (
-                                    <img
-                                        alt={t.positionPromptAlt}
-                                        className="
-                                            messier-position-prompt
-                                        "
-                                        decoding="async"
-                                        src={
-                                            positionImageUrl
-                                        }
-                                    />
-                                ) : (
-                                    <p className="messier-question-hint">
-                                        {t.noPositionMapHint}
-                                    </p>
+                    <dl className="study-facts">
+                        <div>
+                            <dt>{t.constellation}</dt>
+                            <dd>
+                                {constellationLabel(
+                                    object.constellation,
+                                    language,
                                 )}
-                            </>
-                        )}
-
-
-                        <button
-                            className="
-                                btn
-                                btn--primary
-                                messier-button
-                                messier-button--primary
-                            "
-                            onClick={controls.reveal}
-                            type="button"
-                        >
-                            {t.showAnswer}
-                        </button>
-                    </div>
-                ) : (
-                    <div className="messier-answer">
-                        <header className="messier-answer-header">
-                            <div>
-                                <h3>
-                                    {currentObject.title}
-                                </h3>
-                            </div>
-                        </header>
-
-
-                        <div className="messier-answer-content">
-                            <div className="messier-visuals">
-                                <figure className="messier-image-panel">
-                                    <figcaption>
-                                        {t.objectImageCaption}
-                                    </figcaption>
-
-                                    {objectImageUrl ? (
-                                        <img
-                                            alt={
-                                                t.objectAlt(currentObject.title)
-                                            }
-                                            decoding="async"
-                                            src={
-                                                objectImageUrl
-                                            }
-                                        />
-                                    ) : (
-                                        <div className="messier-missing-image">
-                                            {t.noPhoto}
-                                        </div>
-                                    )}
-                                </figure>
-
-
-                                <figure className="messier-image-panel">
-                                    <figcaption>
-                                        {t.positionCaption}
-                                    </figcaption>
-
-                                    {positionImageUrl ? (
-                                        <img
-                                            alt={
-                                                t.positionAlt(currentObject.title)
-                                            }
-                                            decoding="async"
-                                            src={
-                                                positionImageUrl
-                                            }
-                                        />
-                                    ) : (
-                                        <div className="messier-missing-image">
-                                            {t.noPositionMap}
-                                        </div>
-                                    )}
-                                </figure>
-                            </div>
-
-
-                            <dl className="messier-details">
-                                <div>
-                                    <dt>
-                                        {t.constellation}
-                                    </dt>
-
-                                    <dd>
-                                        {constellationLabel(
-                                            currentObject
-                                                .constellation,
-                                            language,
-                                        )}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt>
-                                        {t.rightAscension}
-                                    </dt>
-
-                                    <dd>
-                                        {
-                                            currentObject
-                                                .rightAscension
-                                        }
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt>
-                                        {t.declination}
-                                    </dt>
-
-                                    <dd>
-                                        {
-                                            currentObject
-                                                .declination
-                                        }
-                                    </dd>
-                                </div>
-                            </dl>
+                            </dd>
                         </div>
 
-
-                        <div className="messier-answer-actions">
-                            <button
-                                className="
-                                    btn
-                                    btn--danger
-                                    messier-button
-                                    messier-button--wrong
-                                "
-                                onClick={() =>
-                                    controls.answer(
-                                        false,
-                                    )
-                                }
-                                type="button"
-                            >
-                                {t.dontKnow}
-
-                                <span>
-                                    {isCheck
-                                        ? t.streakHint(
-                                              streakAfterWrong,
-                                              REQUIRED_STREAK,
-                                          )
-                                        : t.dontKnowHint}
-                                </span>
-                            </button>
-
-
-                            <button
-                                className="
-                                    btn
-                                    btn--success
-                                    messier-button
-                                    messier-button--correct
-                                "
-                                onClick={() =>
-                                    controls.answer(
-                                        true,
-                                    )
-                                }
-                                type="button"
-                            >
-                                {t.know}
-
-                                <span>
-                                    {isCheck
-                                        ? t.staysLearnedHint
-                                        : t.streakHint(
-                                              streakAfterCorrect,
-                                              REQUIRED_STREAK,
-                                          )}
-                                </span>
-                            </button>
+                        <div>
+                            <dt>α</dt>
+                            <dd>{object.rightAscension}</dd>
                         </div>
-                    </div>
-                )}
-            </article>
-        </section>
+
+                        <div>
+                            <dt>δ</dt>
+                            <dd>{object.declination}</dd>
+                        </div>
+                    </dl>
+                </div>
+            )}
+            backdrop={(
+                <SkyMap
+                    ariaLabel={isAnswerVisible
+                        ? t.positionAlt(object.title)
+                        : t.positionPromptAlt}
+                    canPanWithFinger={!isAnswerVisible}
+                    fallbackImage={object.positionImage
+                        ? getAssetUrl(object.positionImage)
+                        : null}
+                    isConcealed={promptKind === 'name' && !isAnswerVisible}
+                    kind="messier"
+                    view={view}
+                />
+            )}
+            isAnswerVisible={isAnswerVisible}
+            onAnswer={onAnswer}
+            onReveal={onReveal}
+            question={promptKind === 'name' ? (
+                <>
+                    <p className="study-term">{object.title}</p>
+                    <p className="study-prompt">{t.namePrompt}</p>
+                </>
+            ) : (
+                <p className="sky-panel sky-prompt">{t.whichObject}</p>
+            )}
+            scheme={view.look === 'chart' ? 'light' : 'dark'}
+        />
     )
 }
 

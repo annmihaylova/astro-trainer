@@ -7,6 +7,7 @@ import type {
     ReactNode,
 } from 'react'
 
+import { ApiError } from '../api/client'
 import {
     getCurrentUser,
     loginUser,
@@ -29,12 +30,18 @@ import { currentText, defineText } from '../i18n/text'
 
 const text = defineText({
     ru: {
-        signInRequired: 'Необходимо войти в аккаунт',
+        signInRequired: 'Войдите снова.',
     },
     en: {
-        signInRequired: 'Please sign in to your account',
+        signInRequired: 'Please sign in again.',
     },
 })
+
+
+// Обрыв связи — не повод выходить из аккаунта.
+function isSignedOut(error: unknown): boolean {
+    return error instanceof ApiError && error.status === 401
+}
 
 
 type AuthProviderProps = {
@@ -50,6 +57,9 @@ export function AuthProvider({
 
     const [isLoading, setIsLoading] =
         useState(true)
+
+    const [isUnavailable, setIsUnavailable] =
+        useState(false)
 
 
     useEffect(() => {
@@ -73,11 +83,11 @@ export function AuthProvider({
                 if (isActive) {
                     setUser(currentUser)
                 }
-            } catch {
-                clearAccessToken()
-
-                if (isActive) {
-                    setUser(null)
+            } catch (error) {
+                if (isSignedOut(error)) {
+                    clearAccessToken()
+                } else if (isActive) {
+                    setIsUnavailable(true)
                 }
             } finally {
                 if (isActive) {
@@ -108,8 +118,10 @@ export function AuthProvider({
 
                 setUser(currentUser)
             } catch (error) {
-                clearAccessToken()
-                setUser(null)
+                if (isSignedOut(error)) {
+                    clearAccessToken()
+                    setUser(null)
+                }
 
                 throw error
             }
@@ -183,6 +195,7 @@ export function AuthProvider({
             value={{
                 user,
                 isLoading,
+                isUnavailable,
                 login,
                 register,
                 refreshUser,

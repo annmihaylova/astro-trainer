@@ -1,0 +1,103 @@
+/*
+ * Строки занятий: на главной и на странице тура.
+ */
+.study-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.study-row {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    line-height: 24px;
+    text-decoration: none;
+}
+
+.study-row:hover {
+    background: var(--fill);
+}
+
+.study-row-title {
+    flex: 1;
+}
+
+.study-row-bar {
+    width: 88px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--bar-track);
+}
+
+.study-row-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--star-fill);
+}
+
+.study-row-note {
+    min-width: 76px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+@media (hover: none) {
+    .study-row {
+        min-height: 44px;
+    }
+}
+
+
+/*
+ * Страница тура: те же строки крупнее.
+ */
+.round-page {
+    max-width: 720px;
+}
+
+.round-page header {
+    margin-bottom: var(--space-4);
+}
+
+.round-page h1 {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.01em;
+}
+
+.round-difficulty {
+    margin-top: var(--space-6);
+}
+
+.round-difficulty h2 {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.round-page .study-row {
+    min-height: 60px;
+    gap: var(--space-4);
+}
+
+.round-page li + li {
+    border-top: 1px solid var(--border);
+}
+
+.round-page .study-row-title {
+    font-size: var(--text-lg);
+    font-weight: 500;
+}
+
+@media (max-width: 480px) {
+    .round-page .study-row-bar {
+        display: none;
+    }
+}

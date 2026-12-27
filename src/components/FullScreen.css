@@ -1,0 +1,145 @@
+/*
+ * Занятие на весь экран: карточки и скайчарт.
+ * Содержание лежит от края до края, управление — поверх него.
+ */
+html:has(.full-screen) {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+/* Нижней панели нет, место под неё не нужно. */
+html:has(.full-screen) body {
+    padding-bottom: 0;
+}
+
+#root:has(.full-screen) {
+    min-height: 0;
+}
+
+#root:has(.full-screen) .site-header {
+    display: none;
+}
+
+.full-screen {
+    --edge: var(--space-4);
+    --edge-top: max(var(--space-3), env(safe-area-inset-top));
+    --edge-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    --edge-left: max(var(--edge), env(safe-area-inset-left));
+    --edge-right: max(var(--edge), env(safe-area-inset-right));
+    /* сколько места сверху занимает строка с крестиком */
+    --bar-space: calc(var(--edge-top) + 44px + var(--space-3));
+
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.full-bar {
+    position: absolute;
+    top: var(--edge-top);
+    right: var(--edge-right);
+    left: var(--edge-left);
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text);
+    pointer-events: none;
+}
+
+.full-bar a,
+.full-bar button,
+.full-bar nav {
+    pointer-events: auto;
+}
+
+.full-bar-start,
+.full-bar-end {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.full-bar-end {
+    justify-content: flex-end;
+}
+
+.full-bar-button {
+    position: relative;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    padding: 0;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--text);
+}
+
+/* Подпись рядом со значком: сложность, колода, новая карта. */
+.full-bar-button--labelled {
+    display: flex;
+    width: auto;
+    min-width: 44px;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 0 14px;
+    border-radius: 22px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+@media (max-width: 1299px), (max-height: 500px) {
+    .full-bar-button--labelled:not(.full-bar-difficulty) {
+        padding: 0;
+    }
+
+    .full-bar-button--labelled:not(.full-bar-difficulty) > span {
+        display: none;
+    }
+}
+
+/* Та же капсула разделов, что в шапке, и на том же месте. */
+.full-bar-sections {
+    display: flex;
+    align-items: center;
+    padding: 2px;
+}
+
+/* Уже — разделы остаются в меню под названием. */
+@media (max-width: 1099px) {
+    .full-bar {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .full-bar-sections {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) {
+    .full-screen {
+        --edge: var(--space-3);
+        --edge-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    }
+}
+
+.full-screen[data-scheme="dark"] {
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* Сильное увеличение страницы: пусть лучше прокручивается. */
+@media (max-width: 479px) and (max-height: 400px) {
+    html:has(.full-screen) {
+        overflow: auto;
+    }
+
+    .full-screen {
+        height: 480px;
+    }
+}

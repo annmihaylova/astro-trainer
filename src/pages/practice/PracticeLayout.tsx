@@ -1,61 +1,41 @@
-import {
-    NavLink,
-    Outlet,
-} from 'react-router'
+import { Outlet } from 'react-router'
 
+import SectionTabs from '../../components/SectionTabs'
 import { defineText, useText } from '../../i18n/text'
+import { sectionText } from '../../siteSections'
 import './practice-page.css'
 
 
 const text = defineText({
     ru: {
-        tabs: 'Разделы практического тура',
-        solutions: 'Решения',
-        cheatsheet: 'Шпаргалка',
+        label: 'Разделы практического тура',
     },
     en: {
-        tabs: 'Practical round sections',
-        solutions: 'Solutions',
-        cheatsheet: 'Cheat sheet',
+        label: 'Practical round sections',
     },
 })
 
 
-function getTabClassName({
-    isActive,
-}: {
-    isActive: boolean
-}): string {
-    return isActive
-        ? 'section-tab section-tab--active'
-        : 'section-tab'
-}
-
-
 function PracticeLayout() {
     const t = useText(text)
+    const names = useText(sectionText)
 
     return (
         <main className="page">
-            <nav
-                aria-label={t.tabs}
-                className="section-tabs"
-            >
-                <NavLink
-                    className={getTabClassName}
-                    end
-                    to="/practice"
-                >
-                    {t.solutions}
-                </NavLink>
-
-                <NavLink
-                    className={getTabClassName}
-                    to="/practice/cheatsheet"
-                >
-                    {t.cheatsheet}
-                </NavLink>
-            </nav>
+            <SectionTabs
+                label={t.label}
+                tabs={[
+                    {
+                        title: names.places.tasks,
+                        path: '/practice',
+                        isIndex: true,
+                    },
+                    {
+                        title: names.places.cheatsheet,
+                        path: '/practice/cheatsheet',
+                    },
+                ]}
+            />
 
             <Outlet />
         </main>

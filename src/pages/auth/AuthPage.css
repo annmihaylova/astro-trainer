@@ -6,7 +6,7 @@
 
 .auth-page {
     display: grid;
-    min-height: 100vh;
+    min-height: 100svh;
     place-items: center;
     padding: var(--space-6) var(--space-4);
 }
@@ -15,9 +15,9 @@
     position: relative;
     width: min(100%, 440px);
     padding: var(--space-6);
-    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--surface);
+    background: var(--material);
+    box-shadow: var(--material-rim);
 }
 
 /*
@@ -26,7 +26,7 @@
  */
 .auth-language {
     position: absolute;
-    top: calc(var(--space-6) - 5px);
+    top: calc(var(--space-5) - 5px);
     right: var(--space-6);
 }
 
@@ -38,6 +38,7 @@
 }
 
 .auth-kicker {
+    margin-bottom: var(--space-2);
     color: var(--text-muted);
     font-size: var(--text-sm);
     font-weight: 600;
@@ -78,11 +79,6 @@
     width: 100%;
 }
 
-.auth-hint {
-    color: var(--text-faint);
-    font-size: var(--text-xs);
-}
-
 .auth-error {
     padding: var(--space-3);
     border: 1px solid var(--danger-border);
@@ -95,24 +91,22 @@
 .auth-submit {
     display: flex;
     width: 100%;
-    min-height: 42px;
+    min-height: 48px;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--on-accent);
+    padding-block: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    text-align: center;
+    color: var(--on-star);
     font-size: var(--text-base);
     font-weight: 600;
     text-decoration: none;
-    transition:
-        background-color 120ms ease,
-        border-color 120ms ease;
+    transition: background-color 140ms ease;
 }
 
 .auth-submit:hover:not(:disabled) {
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
+    background: var(--primary-hover);
 }
 
 .auth-submit:disabled {
@@ -237,5 +231,27 @@
 
     .auth-name-row {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (hover: none) {
+    .auth-back-link {
+        padding-block: 11px;
+    }
+
+    .auth-links {
+        gap: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    /* заголовок не заходит под переключатель языка */
+    .auth-kicker {
+        margin-bottom: var(--space-5);
+    }
+
+    .auth-submit--link {
+        width: 100%;
+        padding-inline: var(--space-3);
     }
 }

@@ -1,0 +1,11 @@
+.load-error {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    color: var(--text-muted);
+}
+
+.skychart-message .load-error,
+.notebook-message .load-error {
+    justify-items: center;
+}

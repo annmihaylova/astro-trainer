@@ -1,82 +1,354 @@
 /*
- * Скайчарты: раскладка страницы, боковая панель, генератор,
- * рисование созвездий и рамка вокруг карты.
+ * Скайчарт на весь экран: карта лежит от края до края, поверх
+ * неё панель заданий и инструменты. Оболочка — в FullScreen.css.
  * Цвета интерфейса — только из переменных темы (src/index.css).
- * Сама карта остаётся белым кругом с чёрными звёздами:
- * правила .sky-chart-* для SVG рассчитаны на белый фон.
+ * Сама карта — белый круг с чёрными звёздами, а в планетарии
+ * и на настоящем небе (.sky-chart-area--dark) тёмная.
  */
 
-.skychart-workspace {
-    display: grid;
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-    gap: var(--space-4);
-    align-items: start;
+/*
+ * Круг вписан в свободное место: слева панель, справа инструменты.
+ * Приближенная карта выходит за этот квадрат и занимает весь экран.
+ */
+.skychart {
+    --panel-width: 320px;
+    --tool-size: 44px;
+    --tools-width: calc(var(--tool-size) + 8px);
+    --gap: var(--space-4);
+
+    --chart-top: var(--space-3);
+    --chart-bottom: var(--space-3);
+    --chart-right: calc(var(--edge-right) + var(--tools-width) + var(--gap));
+    --chart-left: var(--chart-right);
+    --chart-size: min(
+        100vw - var(--chart-left) - var(--chart-right),
+        100dvh - var(--chart-top) - var(--chart-bottom)
+    );
+    --chart-x: calc(
+        (100vw + var(--chart-left) - var(--chart-right) - var(--chart-size))
+        / 2
+    );
+    --chart-y: calc(
+        (100dvh + var(--chart-top) - var(--chart-bottom) - var(--chart-size))
+        / 2
+    );
 }
 
-.skychart-controls {
-    min-width: 0;
-    padding: var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
+/* Сверху по центру стоят разделы сайта: круг начинается под ними. */
+@media (min-width: 1100px) {
+    .skychart {
+        --chart-top: var(--bar-space);
+    }
 }
 
-.skychart-controls h3 {
-    margin: 0 0 var(--space-3);
-    color: var(--text);
-    font-size: var(--text-base);
-    font-weight: 600;
+.skychart--with-panel {
+    --chart-left: calc(var(--edge-left) + var(--panel-width) + var(--gap));
+}
+
+/* Жесты принимает весь экран, а не только круг. */
+.sky-chart-area {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+    /* экран не прокручивается, все жесты достаются карте */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.sky-chart-area--zoomed {
+    cursor: grab;
+}
+
+.sky-chart-area--zoomed:active {
+    cursor: grabbing;
+}
+
+.sky-chart-area--erase {
+    cursor: cell;
+}
+
+.sky-chart-area--moving,
+.sky-chart-area--moving:active {
+    cursor: grabbing;
+}
+
+/* Под курсором уже видна сама отметка. */
+.sky-chart-area--placing {
+    cursor: crosshair;
+}
+
+.sky-chart-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.sky-chart-star {
+    fill: #000000;
+}
+
+.sky-chart-rim {
+    fill: none;
+    stroke: var(--mark-ink);
+    stroke-width: 1.5;
+}
+
+.sky-chart-area--dark .sky-chart-rim {
+    stroke: var(--border-strong);
+}
+
+.sky-chart-svg {
+    position: absolute;
+    top: var(--chart-y);
+    left: var(--chart-x);
+    width: var(--chart-size);
+    height: var(--chart-size);
+    overflow: visible;
 }
 
 
-/* Сегментированный переключатель: режим карты и инструмент. */
-.skychart-mode-switch,
-.skychart-tool-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
-}
-
-.skychart-mode-switch {
-    margin-bottom: var(--space-4);
-}
-
-.skychart-mode-button,
-.skychart-tool-button {
-    min-width: 0;
-    min-height: 32px;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
+/* Кнопка «Задания» прячет и возвращает панель. */
+.skychart-panel-toggle {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
     font-size: var(--text-sm);
     font-weight: 500;
-    transition:
-        color 120ms ease,
-        background-color 120ms ease;
 }
 
-.skychart-mode-button:hover,
-.skychart-tool-button:hover {
+/* На телефоне хватает значка: задание написано рядом. */
+@media (max-width: 760px), (max-height: 500px) {
+    .skychart-panel-toggle {
+        width: 44px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .skychart-panel-toggle span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* На телефоне рядом с названием помещаются только четыре кнопки. */
+@media (max-width: 760px) {
+    .skychart .full-bar-screen {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .skychart .full-bar,
+    .skychart .full-bar-start,
+    .skychart .full-bar-end {
+        gap: var(--space-1);
+    }
+
+    .skychart .place-button {
+        padding: 0 10px;
+    }
+}
+
+@media (max-width: 389px) {
+    .skychart .place-title {
+        font-size: 13px;
+    }
+
+    .skychart .place-title svg {
+        display: none;
+    }
+}
+
+/* Названию места нет: остаётся стрелка меню. */
+@media (max-width: 359px) {
+    /* семь инструментов под картой в одну строку */
+    .skychart {
+        --tool-size: 40px;
+    }
+
+    .skychart .sky-chart-tool-group {
+        padding-inline: 0;
+    }
+
+    .skychart .place-button {
+        width: 44px;
+        padding: 0;
+        justify-items: center;
+    }
+
+    .skychart .place-title {
+        width: 18px;
+        font-size: 0;
+    }
+
+    .skychart .place-title svg {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+
+    .skychart .place-note {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+    }
+}
+
+/* Кнопок здесь больше, капсуле разделов нужен экран пошире. */
+@media (max-width: 1239px) {
+    .skychart .full-bar {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .skychart .full-bar-sections {
+        display: none;
+    }
+}
+
+.skychart-panel-toggle[aria-expanded="true"] svg {
+    color: var(--accent);
+}
+
+.skychart-panel {
+    position: absolute;
+    top: var(--bar-space);
+    left: var(--edge-left);
+    z-index: 4;
+    display: flex;
+    width: var(--panel-width);
+    max-height: calc(100dvh - var(--bar-space) - var(--edge-bottom));
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: var(--glass-strong);
+    box-shadow: var(--menu-shadow);
+    overflow: hidden;
+}
+
+.skychart-scroll {
+    /* результаты проверки не сдвигают то, что уже видно */
+    overflow-anchor: none;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.skychart-description {
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+
+/*
+ * Инструменты у края круга: масштаб всегда на одном месте,
+ * рисование, ластик и отмена появляются рядом с ним.
+ */
+.sky-chart-tools {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--chart-x) + var(--chart-size) + var(--gap));
+    z-index: 3;
+}
+
+.sky-chart-tool-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--glass-strong);
+    box-shadow: var(--menu-shadow);
+}
+
+.sky-chart-task-tools {
+    position: absolute;
+    bottom: calc(100% + var(--space-2));
+}
+
+.sky-chart-tool {
+    display: grid;
+    width: var(--tool-size);
+    height: var(--tool-size);
+    padding: 0;
+    place-items: center;
+    border-radius: 50%;
     color: var(--text);
+    transition: background-color 140ms ease;
 }
 
-.skychart-mode-button--active,
-.skychart-tool-button--active {
-    background: var(--surface-raised);
-    color: var(--text);
+.sky-chart-tool:hover:not(:disabled) {
+    background: var(--fill);
 }
 
+.sky-chart-tool[aria-pressed="true"],
+.sky-chart-tool[aria-pressed="true"]:hover {
+    background: var(--primary);
+    color: var(--on-star);
+}
+
+.sky-chart-tool:disabled {
+    color: var(--text-faint);
+    opacity: 0.55;
+    cursor: default;
+}
+
+
+.skychart-segmented {
+    display: flex;
+    width: 100%;
+}
+
+.skychart-segmented button {
+    flex: 1;
+}
+
+
+/* Карта с заданными параметрами. */
+.skychart-generator {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+.skychart-generator-fields {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.skychart-generator .skychart-lock-note {
+    width: 100%;
+}
+
+
+.skychart-random-button {
+    width: 100%;
+    margin-top: var(--space-4);
+}
 
 /* Поля формы: сами поля берут общий стиль из index.css. */
 .skychart-field {
     display: grid;
     gap: var(--space-1);
-    margin-bottom: var(--space-3);
 }
 
 .skychart-field span {
@@ -88,31 +360,8 @@
     width: 100%;
 }
 
-.skychart-control-actions {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-}
 
-.skychart-control-actions .btn {
-    width: 100%;
-}
-
-
-/* Рисование линий созвездий. */
-.skychart-drawing-panel {
-    display: grid;
-    gap: var(--space-3);
-}
-
-.skychart-drawing-panel > strong {
-    color: var(--text);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    line-height: 1.45;
-}
-
-.skychart-chain-toggle {
+.skychart-check-option {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -121,94 +370,23 @@
     cursor: pointer;
 }
 
-.skychart-chain-toggle input {
-    width: 16px;
-    height: 16px;
+.skychart-check-option input {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
     margin: 0;
     accent-color: var(--accent);
 }
 
-.skychart-drawing-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
+
+.sky-chart-area {
+    --line-ink: #7252c7;
+    --line-reference: #2f4fb3;
 }
 
-.skychart-drawing-actions .btn {
-    min-width: 0;
-    padding-inline: var(--space-2);
-}
-
-.skychart-drawing-actions .skychart-check-button {
-    grid-column: 1 / -1;
-}
-
-.skychart-evaluation {
-    display: grid;
-    gap: var(--space-1);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border);
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
-.skychart-evaluation strong {
-    color: var(--text);
-    font-size: var(--text-base);
-    font-weight: 600;
-}
-
-.skychart-evaluation--perfect strong {
-    color: var(--success-text);
-}
-
-
-/* Область карты. */
-.skychart-preview {
-    display: flex;
-    min-width: 0;
-    min-height: 720px;
-    padding: var(--space-5);
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface-sunken);
-}
-
-.sky-chart-viewer {
-    position: relative;
-    width: min(100%, 780px);
-    aspect-ratio: 1;
-}
-
-.sky-chart-svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 50%;
-    background: #ffffff;
-    cursor: crosshair;
-    /* На исходном масштабе страницу можно прокручивать пальцем.
-       Щипок масштабирует саму карту, а не страницу. */
-    touch-action: pan-y;
-    user-select: none;
-}
-
-.sky-chart-svg--zoomed {
-    cursor: grab;
-    /* Приближенную карту двигает и масштабирует только она сама. */
-    touch-action: none;
-}
-
-.sky-chart-svg--zoomed:active {
-    cursor: grabbing;
-}
-
-.sky-chart-svg--erase-mode {
-    cursor: cell;
+.sky-chart-area--dark {
+    --line-ink: #b9a5ff;
+    --line-reference: #8fb0ff;
 }
 
 .sky-chart-constellation-highlight {
@@ -220,17 +398,17 @@
 }
 
 .sky-chart-constellation-highlight--correct {
-    fill: #36b36b;
-    stroke: #15924b;
+    fill: var(--mark-correct);
+    stroke: var(--mark-correct);
 }
 
 .sky-chart-constellation-highlight--incorrect {
-    fill: #d95a5a;
-    stroke: #bd3f3f;
+    fill: var(--mark-incorrect);
+    stroke: var(--mark-incorrect);
 }
 
 .sky-chart-constellation-line {
-    stroke: #7252c7;
+    stroke: var(--line-ink);
     stroke-width: 2.3;
     stroke-linecap: round;
     pointer-events: none;
@@ -241,110 +419,150 @@
 }
 
 .sky-chart-constellation-line--correct {
-    stroke: #1f9d55;
+    stroke: var(--mark-correct);
 }
 
 .sky-chart-constellation-line--extra {
-    stroke: #d94d4d;
+    stroke: var(--mark-incorrect);
 }
 
 .sky-chart-constellation-line--missing {
-    stroke: #d38b22;
+    stroke: var(--line-reference);
     stroke-width: 1.8;
     stroke-dasharray: 8 7;
     opacity: 0.82;
 }
 
+/* Штрих, который рисуют прямо сейчас, и линия до следующей звезды. */
+.sky-chart-stroke {
+    fill: none;
+    stroke: var(--line-ink);
+    stroke-width: 2.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.sky-chart-stroke--next {
+    stroke-dasharray: 5 6;
+    opacity: 0.6;
+}
+
+.sky-chart-hovered-star {
+    fill: none;
+    stroke: var(--line-ink);
+    stroke-width: 1.4;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
 .sky-chart-selected-star {
     fill: none;
-    stroke: #7252c7;
+    stroke: var(--line-ink);
     stroke-width: 2.4;
     pointer-events: none;
 }
 
 
-/* Кнопки масштаба: маленькие квадратные .btn в углу рамки. */
-.sky-chart-zoom-controls {
-    position: absolute;
-    z-index: 2;
-    top: 0;
-    right: 0;
-    display: flex;
-    gap: var(--space-1);
-}
-
-.sky-chart-zoom-controls button {
-    display: inline-flex;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font-size: var(--text-lg);
-    font-weight: 500;
-    line-height: 1;
-    transition:
-        background-color 120ms ease,
-        border-color 120ms ease;
-}
-
-.sky-chart-zoom-controls button:last-child {
-    font-size: var(--text-xs);
-}
-
-.sky-chart-zoom-controls button:hover:not(:disabled) {
-    border-color: var(--text-faint);
-    background: var(--surface-raised);
-}
-
-.sky-chart-zoom-controls button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.skychart-hint {
-    max-width: 640px;
-    margin: var(--space-4) 0 0;
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    text-align: center;
-}
-
 .skychart-message {
+    position: absolute;
+    inset: 0;
     display: grid;
-    min-height: 260px;
     place-items: center;
     color: var(--text-muted);
     font-size: var(--text-sm);
     text-align: center;
 }
 
-.skychart-message--error {
-    color: var(--danger-text);
-}
 
-
+/* Планшет и телефон боком: те же места, только теснее. */
 @media (max-width: 920px) {
-    .skychart-workspace {
-        grid-template-columns: 1fr;
-    }
-
-    .skychart-preview {
-        min-height: auto;
+    .skychart {
+        --panel-width: 260px;
+        --chart-top: var(--space-2);
+        --chart-bottom: var(--space-2);
+        --gap: var(--space-3);
     }
 }
 
-@media (max-width: 680px) {
-    .skychart-controls {
-        padding: var(--space-3);
+@media (max-width: 739px) {
+    .skychart {
+        --panel-width: 240px;
+    }
+}
+
+/* По высоте не помещаются: масштаб меняют щипок и колесо. */
+@media (max-height: 500px) {
+    .sky-chart-tool--zoom {
+        display: none;
     }
 
-    .skychart-preview {
-        padding: var(--space-3);
+    .sky-chart-tools {
+        top: auto;
+        bottom: var(--edge-bottom);
+    }
+}
+
+/*
+ * Стоймя: сверху карта, сразу под ней инструменты, снизу задания.
+ * Круг не меняет места, какое бы задание ни открыли.
+ */
+@media (max-width: 920px) and (orientation: portrait) {
+    .skychart {
+        --tools-space: calc(var(--tool-size) + 8px + 2 * var(--space-2));
+        --chart-left: var(--space-2);
+        --chart-right: var(--space-2);
+        --chart-top: var(--bar-space);
+        --chart-bottom: calc(var(--tools-space) + var(--edge-bottom));
+    }
+
+    .skychart--with-panel {
+        --chart-size: min(
+            100vw - 2 * var(--space-2),
+            100dvh - var(--bar-space) - var(--tools-space)
+                - max(212px, 30dvh)
+        );
+        --chart-y: var(--bar-space);
+    }
+
+    .sky-chart-tools {
+        top: auto;
+        right: var(--edge-right);
+        bottom: var(--edge-bottom);
+        left: var(--edge-left);
+        display: flex;
+        justify-content: space-between;
+        /* между группами остаётся карта */
+        pointer-events: none;
+    }
+
+    .skychart--with-panel .sky-chart-tools {
+        top: calc(var(--chart-y) + var(--chart-size) + var(--space-2));
+        bottom: auto;
+    }
+
+    .sky-chart-tool-group {
+        flex-direction: row;
+        pointer-events: auto;
+    }
+
+    .sky-chart-task-tools {
+        position: relative;
+        bottom: auto;
+    }
+
+    .sky-chart-zoom-tools {
+        margin-left: auto;
+    }
+
+    .skychart-panel {
+        top: auto;
+        right: var(--edge-right);
+        bottom: var(--edge-bottom);
+        width: auto;
+        max-height: calc(
+            100dvh - var(--bar-space) - var(--chart-size)
+            - var(--tools-space) - var(--edge-bottom)
+        );
     }
 }

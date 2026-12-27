@@ -5,7 +5,7 @@ import {
     useLanguage,
 } from '../i18n/language'
 import type { Language } from '../i18n/language'
-import './LanguageSwitch.css'
+import Glide from './Glide'
 
 
 const OPTIONS: readonly {
@@ -44,23 +44,18 @@ function LanguageSwitch() {
     }
 
     return (
-        <div
+        <Glide
             aria-label={
                 language === 'en'
                     ? 'Language'
                     : 'Язык'
             }
-            className="language-switch"
+            className="segmented"
             role="group"
         >
             {OPTIONS.map((option) => (
                 <button
                     aria-pressed={option.language === language}
-                    className={
-                        option.language === language
-                            ? 'language-switch-option language-switch-option--active'
-                            : 'language-switch-option'
-                    }
                     disabled={isSwitching}
                     key={option.language}
                     lang={option.language}
@@ -73,7 +68,7 @@ function LanguageSwitch() {
                     {option.label}
                 </button>
             ))}
-        </div>
+        </Glide>
     )
 }
 

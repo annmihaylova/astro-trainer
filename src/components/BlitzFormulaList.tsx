@@ -1,9 +1,5 @@
-import {
-    useEffect,
-    useMemo,
-    useState,
-} from 'react'
-import { ArrowUp } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
 
 import {
     blitzFormulaCategories,
@@ -11,12 +7,14 @@ import {
     blitzLevels,
 } from '../data/blitzFormulas'
 import type {
+    BlitzFormula,
     BlitzLevel,
 } from '../data/blitzFormulas'
 import {
     loadBlitzListLevels,
     saveBlitzListLevels,
 } from '../progress/blitzProgress'
+import { useSectionScroll } from '../hooks/useSectionScroll'
 import { useLanguage } from '../i18n/language'
 import {
     blitzCategoryName,
@@ -30,23 +28,25 @@ import {
 } from '../i18n/text'
 import type { Language } from '../i18n/language'
 import MathFormula from './MathFormula'
+import MathText from './MathText'
+import SectionJump from './SectionJump'
 import './BlitzFormulaTrainer.css'
 
 
 const text = defineText({
     ru: {
-        level: 'Уровень',
-        chooseLevel: 'Выберите хотя бы один уровень.',
+        level: 'Формулы',
+        search: 'Найти формулу',
+        nothingFound: 'Ничего не нашлось.',
         sectionsNav: 'Разделы списка формул',
         section: 'Раздел',
-        allSections: 'Все разделы',
     },
     en: {
-        level: 'Level',
-        chooseLevel: 'Choose at least one level.',
+        level: 'Formulas',
+        search: 'Find a formula',
+        nothingFound: 'Nothing found.',
         sectionsNav: 'Formula list sections',
         section: 'Section',
-        allSections: 'All sections',
     },
 })
 
@@ -70,6 +70,31 @@ function formatFormulaCount(
 }
 
 
+function normalize(value: string): string {
+    return value.toLowerCase().replaceAll('ё', 'е')
+}
+
+
+/*
+ * Поиск по названиям темы и формул и по вопросам.
+ */
+function matchesQuery(
+    formula: BlitzFormula,
+    query: string,
+): boolean {
+    const text = normalize([
+        formula.title,
+        ...formula.formulas.flatMap(
+            (line) => [line.name, line.ask],
+        ),
+    ].join(' '))
+
+    return normalize(query)
+        .split(/\s+/)
+        .every((word) => text.includes(word))
+}
+
+
 function BlitzFormulaList() {
     const t = useText(text)
     const language = useLanguage()
@@ -85,6 +110,13 @@ function BlitzFormulaList() {
     ] = useState<BlitzLevel[]>(
         loadBlitzListLevels,
     )
+
+    const [query, setQuery] = useState('')
+
+    // Поиск идёт по всем формулам, уровни помогают листать список.
+    const shownLevels = query.trim() || selectedLevels.length === 0
+        ? null
+        : selectedLevels
 
     /*
      * Разделы с формулами выбранных уровней.
@@ -105,8 +137,14 @@ function BlitzFormulaList() {
                                 (formula) =>
                                     formula.category
                                     === category
-                                    && selectedLevels.includes(
-                                        formula.level,
+                                    && (
+                                        shownLevels?.includes(
+                                            formula.level,
+                                        ) ?? true
+                                    )
+                                    && matchesQuery(
+                                        formula,
+                                        query,
                                     ),
                             ),
                     }),
@@ -127,117 +165,12 @@ function BlitzFormulaList() {
                             ),
                     }),
                 ),
-            [blitzFormulas, selectedLevels],
+            [blitzFormulas, query, shownLevels],
         )
 
-    /*
-     * Раздел, который сейчас на экране: его
-     * показывает панель «Раздел» при прокрутке.
-     */
-    const [
-        activeAnchor,
-        setActiveAnchor,
-    ] = useState('')
-
-    useEffect(
-        () => {
-            let frame = 0
-
-            function updateActiveSection() {
-                frame = 0
-
-                /*
-                 * Раздел считается текущим, когда его
-                 * начало ушло под шапку и панель
-                 * (примерно 140 px от верха окна).
-                 */
-                let current = sections[0]?.anchor ?? ''
-
-                for (const section of sections) {
-                    const element =
-                        document.getElementById(
-                            section.anchor,
-                        )
-
-                    if (
-                        element
-                        && element.getBoundingClientRect().top
-                            <= 140
-                    ) {
-                        current = section.anchor
-                    }
-                }
-
-                setActiveAnchor(current)
-            }
-
-            function handleScroll() {
-                if (frame === 0) {
-                    frame = window.requestAnimationFrame(
-                        updateActiveSection,
-                    )
-                }
-            }
-
-            updateActiveSection()
-            window.addEventListener(
-                'scroll',
-                handleScroll,
-                { passive: true },
-            )
-
-            return () => {
-                window.removeEventListener(
-                    'scroll',
-                    handleScroll,
-                )
-
-                if (frame !== 0) {
-                    window.cancelAnimationFrame(frame)
-                }
-            }
-        },
-        [sections],
+    const { activeId, scrollTo } = useSectionScroll(
+        sections.map(({ anchor }) => anchor),
     )
-
-
-    function scrollToSection(
-        anchor: string,
-    ) {
-        const element =
-            document.getElementById(anchor)
-
-        if (!element) {
-            return
-        }
-
-        element.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-        })
-        window.history.replaceState(
-            null,
-            '',
-            '#' + anchor,
-        )
-    }
-
-
-    function scrollToSectionList() {
-        document
-            .getElementById(
-                'blitz-catalog-navigation',
-            )
-            ?.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start',
-            })
-        window.history.replaceState(
-            null,
-            '',
-            window.location.pathname,
-        )
-    }
 
     const levelCounts =
         useMemo(
@@ -283,160 +216,90 @@ function BlitzFormulaList() {
                 )
 
         setSelectedLevels(nextLevels)
-
-        /*
-         * Пустой выбор не сохраняем: после
-         * перезагрузки вернутся уровни
-         * по умолчанию, как у разделов.
-         */
-        if (nextLevels.length > 0) {
-            saveBlitzListLevels(nextLevels)
-        }
+        saveBlitzListLevels(nextLevels)
     }
 
 
     return (
         <section className="blitz-catalog">
             <div className="blitz-catalog-filter">
-                <p
-                    className="blitz-deck-picker-label"
-                    id="blitz-catalog-levels-label"
-                >
-                    {t.level}
-                </p>
+                <label className="search-field">
+                    <Search
+                        aria-hidden="true"
+                        size={18}
+                    />
+
+                    <input
+                        aria-label={t.search}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder={t.search}
+                        type="search"
+                        value={query}
+                    />
+                </label>
 
                 <div
-                    aria-labelledby="blitz-catalog-levels-label"
-                    className="blitz-category-options blitz-level-options"
+                    aria-label={t.level}
+                    className="blitz-catalog-levels"
                     role="group"
                 >
-                    {levels.map(
-                        (level) => {
-                            const selected =
-                                selectedLevels.includes(
-                                    level.value,
-                                )
-
-                            return (
-                                <button
-                                    aria-pressed={selected}
-                                    className={
-                                        selected
-                                            ? (
-                                                'blitz-category-option '
-                                                + 'blitz-category-option--active'
-                                            )
-                                            : 'blitz-category-option'
-                                    }
-                                    key={level.value}
-                                    onClick={() => {
-                                        toggleLevel(
-                                            level.value,
-                                        )
-                                    }}
-                                    type="button"
-                                >
-                                    <span className="blitz-level-option-text">
-                                        {level.label}
-
-                                        <small>
-                                            {level.hint}
-                                        </small>
-                                    </span>
-
-                                    <strong>
-                                        {
-                                            levelCounts.get(
-                                                level.value,
-                                            ) ?? 0
-                                        }
-                                    </strong>
-                                </button>
-                            )
-                        },
-                    )}
+                    {levels.map((level) => (
+                        <button
+                            aria-pressed={selectedLevels.includes(level.value)}
+                            className="chip"
+                            key={level.value}
+                            onClick={() => toggleLevel(level.value)}
+                            type="button"
+                        >
+                            {level.label}
+                            {' '}
+                            <span>{levelCounts.get(level.value) ?? 0}</span>
+                        </button>
+                    ))}
                 </div>
             </div>
 
             {sections.length === 0 ? (
                 <p className="blitz-catalog-empty">
-                    {t.chooseLevel}
+                    {t.nothingFound}
                 </p>
-            ) : (
-                <>
-                    <nav
-                        aria-label={t.sectionsNav}
-                        className="blitz-catalog-navigation"
-                        id="blitz-catalog-navigation"
+            ) : null}
+
+            <nav
+                aria-label={t.sectionsNav}
+                className="blitz-catalog-navigation"
+            >
+                {sections.map(({ category, anchor, lineCount }) => (
+                    <a
+                        aria-current={
+                            activeId === anchor
+                                ? 'location'
+                                : undefined
+                        }
+                        href={'#' + anchor}
+                        key={category}
+                        onClick={(event) => {
+                            event.preventDefault()
+                            scrollTo(anchor)
+                        }}
                     >
-                        {sections.map(
-                            ({ category, anchor, lineCount }) => (
-                                <a
-                                    href={'#' + anchor}
-                                    key={category}
-                                    onClick={(event) => {
-                                        event.preventDefault()
-                                        scrollToSection(anchor)
-                                    }}
-                                >
-                                    <span>
-                                        {blitzCategoryName(category, language)}
-                                    </span>
+                        <span>{blitzCategoryName(category, language)}</span>
+                        <small>{lineCount}</small>
+                    </a>
+                ))}
+            </nav>
 
-                                    <small>
-                                        {lineCount}
-                                    </small>
-                                </a>
-                            ),
-                        )}
-                    </nav>
-
-                    {/*
-                      * Панель прилипает под шапкой сайта:
-                      * с неё можно перейти в любой раздел,
-                      * не прокручивая список наверх.
-                      */}
-                    <div className="blitz-catalog-jump">
-                        <label className="blitz-catalog-jump-select">
-                            <span>
-                                {t.section}
-                            </span>
-
-                            <select
-                                onChange={(event) => {
-                                    scrollToSection(
-                                        event.target.value,
-                                    )
-                                }}
-                                value={activeAnchor}
-                            >
-                                {sections.map(
-                                    ({ category, anchor }) => (
-                                        <option
-                                            key={anchor}
-                                            value={anchor}
-                                        >
-                                            {blitzCategoryName(category, language)}
-                                        </option>
-                                    ),
-                                )}
-                            </select>
-                        </label>
-
-                        <button
-                            className="blitz-catalog-jump-top"
-                            onClick={scrollToSectionList}
-                            type="button"
-                        >
-                            <ArrowUp
-                                aria-hidden="true"
-                                size={16}
-                            />
-                            {t.allSections}
-                        </button>
-                    </div>
-                </>
-            )}
+            {sections.length > 0 ? (
+                <SectionJump
+                    activeId={activeId}
+                    label={t.section}
+                    onJump={scrollTo}
+                    sections={sections.map(({ category, anchor }) => ({
+                        id: anchor,
+                        title: blitzCategoryName(category, language),
+                    }))}
+                />
+            ) : null}
 
             <div className="blitz-catalog-sections">
                 {sections.map(
@@ -484,7 +347,7 @@ function BlitzFormulaList() {
                                                     </p>
                                                 </header>
 
-                                                <div className="blitz-formula-list blitz-formula-list--catalog">
+                                                <div className="blitz-formula-list">
                                                     {formula.formulas.map(
                                                         (
                                                             formulaLine,
@@ -498,11 +361,10 @@ function BlitzFormulaList() {
                                                                     + index
                                                                 }
                                                             >
-                                                                {formulaLine.label ? (
+                                                                {/* у темы с одной формулой имя повторяет заголовок */}
+                                                                {formula.formulas.length > 1 ? (
                                                                     <p className="blitz-formula-label">
-                                                                        {
-                                                                            formulaLine.label
-                                                                        }
+                                                                        <MathText text={formulaLine.name} />
                                                                     </p>
                                                                 ) : null}
 
@@ -518,7 +380,7 @@ function BlitzFormulaList() {
 
                                                 {formula.note ? (
                                                     <p className="blitz-formula-note">
-                                                        {formula.note}
+                                                        <MathText text={formula.note} />
                                                     </p>
                                                 ) : null}
 
@@ -527,7 +389,7 @@ function BlitzFormulaList() {
                                                         {formula.details.map(
                                                             (detail) => (
                                                                 <li key={detail}>
-                                                                    {detail}
+                                                                    <MathText text={detail} />
                                                                 </li>
                                                             ),
                                                         )}

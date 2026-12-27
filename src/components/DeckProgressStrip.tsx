@@ -7,11 +7,9 @@ import './DeckProgressStrip.css'
 
 const text = defineText({
     ru: {
-        totalObjects: 'Всего объектов',
         learned: 'Выучено',
         inProgress: 'В процессе',
         notStarted: 'Не начато',
-        fullyLearned: 'полностью выучено',
         of: 'из',
         summary: (
             title: string,
@@ -25,11 +23,9 @@ const text = defineText({
             + `не начато ${notStarted} из ${total}`,
     },
     en: {
-        totalObjects: 'Total objects',
         learned: 'Learned',
         inProgress: 'In progress',
         notStarted: 'Not started',
-        fullyLearned: 'fully learned',
         of: 'of',
         summary: (
             title: string,
@@ -54,7 +50,6 @@ type DeckProgressStripProps = {
     requiredStreak: number
     inProgressStreakCounts:
         readonly number[]
-    totalLabel?: string
 }
 
 
@@ -91,7 +86,7 @@ function getInProgressColor(
 
     return (
         'color-mix(in srgb, '
-        + `var(--accent) ${accentPercentage}%, `
+        + `var(--progress) ${accentPercentage}%, `
         + 'var(--bar-track))'
     )
 }
@@ -150,16 +145,8 @@ function DeckProgressStrip({
     notStarted,
     requiredStreak,
     inProgressStreakCounts,
-    totalLabel,
 }: DeckProgressStripProps) {
     const t = useText(text)
-
-    const learnedPercentage =
-        total === 0
-            ? 0
-            : Math.round(
-                  learned / total * 100,
-              )
 
     const sections: ProgressSection[] = [
         {
@@ -183,19 +170,8 @@ function DeckProgressStrip({
     return (
         <article className="deck-progress-card">
             <header className="deck-progress-heading">
-                <div>
-                    <h3>{title}</h3>
-                </div>
-
-                <div className="deck-progress-percentage">
-                    <strong>
-                        {learnedPercentage}%
-                    </strong>
-
-                    <span>
-                        {t.fullyLearned}
-                    </span>
-                </div>
+                <h3>{title}</h3>
+                <strong>{learned} {t.of} {total}</strong>
             </header>
 
             <div
@@ -219,6 +195,20 @@ function DeckProgressStrip({
                     const tooltip =
                         `${section.label}: `
                         + `${section.count} ${t.of} ${total}`
+
+                    // Подпись растёт к середине полосы, чтобы на
+                    // телефоне не выходить за край экрана.
+                    const cardsBefore =
+                        section.key === 'learned'
+                            ? 0
+                            : section.key === 'in-progress'
+                                ? learned
+                                : learned + inProgress
+
+                    const tooltipSide =
+                        (cardsBefore + section.count / 2) / total > 0.5
+                            ? 'right'
+                            : 'left'
 
                     return (
                         <span
@@ -246,7 +236,10 @@ function DeckProgressStrip({
                         >
                             <span
                                 aria-hidden="true"
-                                className="deck-progress-tooltip"
+                                className={
+                                    'deck-progress-tooltip '
+                                    + `deck-progress-tooltip--${tooltipSide}`
+                                }
                             >
                                 {section.label}:{' '}
                                 <strong>
@@ -300,10 +293,6 @@ function DeckProgressStrip({
                         <span>{t.notStarted}</span>
                         <strong>{notStarted}</strong>
                     </div>
-                </div>
-
-                <div className="deck-progress-total">
-                    {totalLabel ?? t.totalObjects}: {total}
                 </div>
             </div>
         </article>

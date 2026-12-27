@@ -23,8 +23,8 @@ import type {
  *   (только пальцем или стилусом и только
  *   на обратной стороне);
  * - вертикальный жест, начатый на карточке,
- *   целиком отдаётся браузеру, чтобы страница
- *   прокручивалась (Chrome на Android).
+ *   целиком отдаётся браузеру: длинный ответ
+ *   прокручивается внутри карточки.
  */
 
 
@@ -44,7 +44,6 @@ type FlashcardControlsOptions = {
      * Префикс классов и CSS-переменных:
      * `${prefix}-swipe-left`, `${prefix}-swipe-right`,
      * `${prefix}-is-dragging`,
-     * `${prefix}-swipe-committing`,
      * `--${prefix}-swipe-x`,
      * `--${prefix}-swipe-rotation`.
      */
@@ -56,29 +55,10 @@ type FlashcardControlsOptions = {
     onAnswer: (knowsAnswer: boolean) => void
 
     /*
-     * Свайпы включены. По умолчанию true.
-     */
-    swipeEnabled?: boolean
-
-    /*
-     * 'window' — клавиши работают на всей
-     * странице, 'card' — только когда
-     * карточка в фокусе. По умолчанию 'card'.
-     */
-    keyboardScope?: 'window' | 'card'
-
-    /*
      * Карточка улетает за край экрана перед
      * ответом. По умолчанию false.
      */
     animateSwipeCommit?: boolean
-
-    /*
-     * После действия страница прокручивается
-     * так, чтобы верх карточки остался
-     * на месте. По умолчанию false.
-     */
-    keepCardPosition?: boolean
 }
 
 
@@ -142,6 +122,18 @@ function isInteractiveTarget(
 }
 
 
+// Поля, в которых стрелки двигают курсор.
+function isTextTarget(
+    target: EventTarget | null,
+): boolean {
+    return target instanceof Element
+        && Boolean(target.closest(
+            'input, textarea, select, '
+            + '[contenteditable="true"]',
+        ))
+}
+
+
 function getSwipeDirection(
     swipe: SwipeState,
 ): SwipeDirection | null {
@@ -181,10 +173,7 @@ export function useFlashcardControls(
         cardRef,
         cardClassName,
         classPrefix,
-        swipeEnabled = true,
-        keyboardScope = 'card',
         animateSwipeCommit = false,
-        keepCardPosition = false,
     } = options
 
     /*
@@ -263,55 +252,11 @@ export function useFlashcardControls(
     })
 
 
-    function preserveCardPosition(
-        topBeforeAction: number,
-    ) {
-        window.requestAnimationFrame(() => {
-            window.requestAnimationFrame(() => {
-                const card = cardRef.current
-
-                if (!card) {
-                    return
-                }
-
-                const pageShift =
-                    card.getBoundingClientRect().top
-                    - topBeforeAction
-
-                if (Math.abs(pageShift) > 1) {
-                    window.scrollBy({
-                        top: pageShift,
-                        left: 0,
-                        behavior: 'auto',
-                    })
-                }
-
-                const cardRectangle =
-                    card.getBoundingClientRect()
-
-                if (
-                    cardRectangle.top < 8
-                    || cardRectangle.bottom
-                        > window.innerHeight - 8
-                ) {
-                    card.scrollIntoView({
-                        block: 'nearest',
-                        behavior: 'auto',
-                    })
-                }
-            })
-        })
-    }
-
-
     function runCardAction(
         action: () => void,
         fromButton: boolean,
     ) {
         const card = cardRef.current
-
-        const topBeforeAction =
-            card?.getBoundingClientRect().top
 
         const activeElement =
             document.activeElement
@@ -339,15 +284,6 @@ export function useFlashcardControls(
         }
 
         action()
-
-        if (
-            keepCardPosition
-            && topBeforeAction !== undefined
-        ) {
-            preserveCardPosition(
-                topBeforeAction,
-            )
-        }
     }
 
 
@@ -402,9 +338,9 @@ export function useFlashcardControls(
             || event.altKey
             || event.ctrlKey
             || event.metaKey
-            || isInteractiveTarget(
-                event.target,
-            )
+            || isTextTarget(event.target)
+            // в открытом окне или меню клавиши относятся к нему
+            || document.querySelector('dialog[open], [data-own-keys]')
         ) {
             return
         }
@@ -413,7 +349,11 @@ export function useFlashcardControls(
             event.code === 'Space'
             || event.code === 'Enter'
         ) {
-            if (reveal()) {
+            // на кнопке эти клавиши нажимают её саму
+            if (
+                !isInteractiveTarget(event.target)
+                && reveal()
+            ) {
                 event.preventDefault()
             }
 
@@ -445,10 +385,6 @@ export function useFlashcardControls(
 
 
     useEffect(() => {
-        if (keyboardScope !== 'window') {
-            return
-        }
-
         function listener(
             event: KeyboardEvent,
         ) {
@@ -466,7 +402,7 @@ export function useFlashcardControls(
                 listener,
             )
         }
-    }, [keyboardScope])
+    }, [])
 
 
     function commitSwipe(
@@ -543,13 +479,22 @@ export function useFlashcardControls(
         event: ReactPointerEvent<HTMLElement>,
     ) {
         if (
-            !swipeEnabled
-            || event.pointerType === 'mouse'
+            event.pointerType === 'mouse'
             || isInteractiveTarget(
                 event.target,
             )
             || isCommittingRef.current
         ) {
+            return
+        }
+
+        /*
+         * Второй палец — это масштаб карты:
+         * начатый свайп отменяется.
+         */
+        if (!event.isPrimary) {
+            gestureRef.current = null
+            setSwipe(IDLE_SWIPE)
             return
         }
 
@@ -615,9 +560,8 @@ export function useFlashcardControls(
              * Вертикальное движение целиком
              * отдаём браузеру. Никакого
              * preventDefault и pointer capture:
-             * страница нормально прокручивается,
-             * даже если палец начал жест прямо
-             * на карточке.
+             * длинный ответ прокручивается внутри
+             * карточки.
              */
             if (
                 absoluteVerticalMovement
@@ -767,9 +711,6 @@ export function useFlashcardControls(
         swipeDirection
             ? `${classPrefix}-swipe-${swipeDirection}`
             : '',
-        swipe.committing
-            ? `${classPrefix}-swipe-committing`
-            : '',
     ]
         .filter(Boolean)
         .join(' ')
@@ -788,10 +729,6 @@ export function useFlashcardControls(
             style,
             tabIndex: 0,
             onClick: handleClick,
-            onKeyDown:
-                keyboardScope === 'card'
-                    ? handleKeyDown
-                    : undefined,
             onPointerDown: handlePointerDown,
             onPointerMove: handlePointerMove,
             onPointerUp: (

@@ -7,7 +7,9 @@ import {
 import { useNavigate } from 'react-router'
 import { Download, Search } from 'lucide-react'
 
+import LoadError from '../../components/LoadError'
 import NotebookCells from '../../components/NotebookCells'
+import SectionJump from '../../components/SectionJump'
 import {
     loadCheatsheet,
     prakFileUrl,
@@ -15,6 +17,7 @@ import {
     type CheatSection,
 } from '../../data/praks'
 
+import { useSectionScroll } from '../../hooks/useSectionScroll'
 import { useLanguage } from '../../i18n/language'
 import { defineText, useText } from '../../i18n/text'
 import './practice-page.css'
@@ -24,27 +27,19 @@ import './cheatsheet.css'
 const pageText = defineText({
     ru: {
         title: 'Шпаргалка по Python',
-        lead: 'Приёмы, которые встречались в праках, с рабочими '
-            + 'примерами. Файлы с данными не нужны: достаточно '
-            + 'скопировать импорты и любую карточку после них.',
         loading: 'Загрузка…',
-        search: 'Поиск по шпаргалке',
-        searchPlaceholder: 'curve_fit, азимут…',
+        search: 'Найти в шпаргалке',
         contents: 'Оглавление шпаргалки',
-        nothingFound: 'Ничего не нашлось. Попробуйте '
-            + 'одно слово или имя функции.',
+        notebook: 'Ноутбук .ipynb',
+        nothingFound: 'Ничего не нашлось.',
     },
     en: {
         title: 'Python cheat sheet',
-        lead: 'Techniques that came up in the practical rounds, with working '
-            + 'examples. No data files are needed: copy the imports '
-            + 'and any card after them.',
         loading: 'Loading…',
         search: 'Search the cheat sheet',
-        searchPlaceholder: 'curve_fit, azimuth…',
         contents: 'Cheat sheet contents',
-        nothingFound: 'Nothing found. Try a single word '
-            + 'or a function name.',
+        notebook: 'Notebook .ipynb',
+        nothingFound: 'Nothing found.',
     },
 })
 
@@ -71,14 +66,6 @@ function getCardText(
 }
 
 
-function scrollToId(id: string): void {
-    document.getElementById(id)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-    })
-}
-
-
 /*
  * Шпаргалка по Python: слева оглавление и поиск,
  * справа карточки с примерами. Содержание лежит
@@ -98,7 +85,6 @@ function PracticeCheatsheetPage() {
         : null
     const [error, setError] = useState<string | null>(null)
     const [query, setQuery] = useState('')
-    const [activeId, setActiveId] = useState('s1')
 
     useEffect(() => {
         loadCheatsheet(language)
@@ -132,29 +118,10 @@ function PracticeCheatsheetPage() {
         }))
         .filter((section) => section.cards.length > 0)
 
-    // какой раздел сейчас на экране, чтобы раскрыть его в оглавлении
-    useEffect(() => {
-        if (sections === null) {
-            return
-        }
-
-        function handleScroll() {
-            const passed = [...document.querySelectorAll<HTMLElement>(
-                '.cheat-section',
-            )].filter(
-                (node) => node.getBoundingClientRect().top < 160,
-            )
-
-            setActiveId(passed.at(-1)?.id ?? 's1')
-        }
-
-        handleScroll()
-        window.addEventListener('scroll', handleScroll, {
-            passive: true,
-        })
-
-        return () => window.removeEventListener('scroll', handleScroll)
-    }, [sections])
+    // раздел на экране раскрыт в оглавлении
+    const { activeId, scrollTo } = useSectionScroll(
+        visible.map(({ id }) => id),
+    )
 
     // ссылки на задачи внутри готового HTML открываем без перезагрузки
     function handleContentClick(event: MouseEvent<HTMLDivElement>) {
@@ -177,13 +144,7 @@ function PracticeCheatsheetPage() {
     return (
         <>
             <header className="page-header cheat-header">
-                <div>
-                    <h1>{t.title}</h1>
-
-                    <p className="page-lead">
-                        {t.lead}
-                    </p>
-                </div>
+                <h1>{t.title}</h1>
 
                 <div className="practice-downloads">
                     {['ipynb', 'pdf'].map((type) => (
@@ -198,15 +159,13 @@ function PracticeCheatsheetPage() {
                             key={type}
                         >
                             <Download size={16} />
-                            {type === 'pdf' ? 'PDF' : '.ipynb'}
+                            {type === 'pdf' ? 'PDF' : t.notebook}
                         </a>
                     ))}
                 </div>
             </header>
 
-            {error ? (
-                <p className="practice-error">{error}</p>
-            ) : null}
+            {error ? <LoadError message={error} /> : null}
 
             {sections === null && !error ? (
                 <p className="page-lead">{t.loading}</p>
@@ -215,7 +174,7 @@ function PracticeCheatsheetPage() {
             {sections ? (
                 <div className="cheat-layout">
                     <aside className="cheat-side">
-                        <label className="cheat-search">
+                        <label className="search-field cheat-search">
                             <Search
                                 aria-hidden="true"
                                 size={16}
@@ -223,11 +182,10 @@ function PracticeCheatsheetPage() {
 
                             <input
                                 aria-label={t.search}
-                                className="cheat-search-input"
                                 onChange={(event) =>
                                     setQuery(event.target.value)
                                 }
-                                placeholder={t.searchPlaceholder}
+                                placeholder={t.search}
                                 type="search"
                                 value={query}
                             />
@@ -249,7 +207,7 @@ function PracticeCheatsheetPage() {
                                                     : 'cheat-toc-section'
                                             }
                                             onClick={() =>
-                                                scrollToId(section.id)
+                                                scrollTo(section.id)
                                             }
                                             type="button"
                                         >
@@ -262,7 +220,7 @@ function PracticeCheatsheetPage() {
                                                     <button
                                                         key={card.id}
                                                         onClick={() =>
-                                                            scrollToId(card.id)
+                                                            scrollTo(card.id)
                                                         }
                                                         type="button"
                                                     >
@@ -276,6 +234,15 @@ function PracticeCheatsheetPage() {
                             })}
                         </nav>
                     </aside>
+
+                    {visible.length > 0 ? (
+                        <SectionJump
+                            activeId={activeId}
+                            label={t.contents}
+                            onJump={scrollTo}
+                            sections={visible}
+                        />
+                    ) : null}
 
                     <div
                         className="cheat-content"

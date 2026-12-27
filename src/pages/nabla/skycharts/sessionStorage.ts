@@ -191,9 +191,15 @@ function isValidStoredAnswer(
             )
 
         case 'boundary-crossings':
-            return isValidStoredPointMarkers(
-                value.markers,
-                BOUNDARY_CROSSING_LABELS,
+            return (
+                isValidStoredPointMarkers(
+                    value.markers,
+                    BOUNDARY_CROSSING_LABELS,
+                )
+                && (
+                    value.absentGroupIds === undefined
+                    || isStringArray(value.absentGroupIds)
+                )
             )
 
         case 'stars':
@@ -274,7 +280,14 @@ function parseStoredSession(value: unknown): SkyChartSessionState | null {
         return null
     }
 
-    const exercise = value.exercise
+    // В старых сессиях астеризмы стояли пятыми, теперь они первые.
+    const exercise = {
+        ...value.exercise,
+        tasks: [...value.exercise.tasks].sort((first, second) => (
+            Number(second.kind === 'asterisms')
+            - Number(first.kind === 'asterisms')
+        )),
+    }
     const storedAnswers = isRecord(value.answersByTaskId)
         ? value.answersByTaskId
         : {}

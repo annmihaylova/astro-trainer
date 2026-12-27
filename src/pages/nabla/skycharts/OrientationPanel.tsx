@@ -12,12 +12,10 @@ import { defineText, useText } from '../../../i18n/text'
 
 const text = defineText({
     ru: {
-        title: 'Определите параметры карты',
         latitude: 'Широта, °',
         siderealTime: 'Звёздное время, ч',
     },
     en: {
-        title: 'Find the chart parameters',
         latitude: 'Latitude, °',
         siderealTime: 'Sidereal time, h',
     },
@@ -25,6 +23,7 @@ const text = defineText({
 
 type OrientationPanelProps = {
     answer: OrientationAnswer
+    isLocked: boolean
     // Итоги проверки: 'latitude' и 'sidereal-time'; null — проверки не было.
     results: ReadonlyMap<string, SkyChartTaskItemEvaluation> | null
     onChange: (patch: Partial<Omit<OrientationAnswer, 'kind'>>) => void
@@ -37,6 +36,7 @@ function optionalNumber(value: string) {
 // Ответ на вопрос о широте и звёздном времени карты.
 function OrientationPanel({
     answer,
+    isLocked,
     results,
     onChange,
 }: OrientationPanelProps) {
@@ -46,7 +46,6 @@ function OrientationPanel({
 
     return (
         <div className="skychart-task-panel">
-            <strong>{t.title}</strong>
             <label className="skychart-field">
                 <span className="skychart-field-label">
                     {t.latitude}
@@ -55,6 +54,7 @@ function OrientationPanel({
                     )}
                 </span>
                 <input
+                    disabled={isLocked}
                     type="number"
                     min="-90"
                     max="90"
@@ -74,6 +74,7 @@ function OrientationPanel({
                     )}
                 </span>
                 <input
+                    disabled={isLocked}
                     type="number"
                     min="0"
                     max="24"

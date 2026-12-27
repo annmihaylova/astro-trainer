@@ -1,95 +1,60 @@
 /*
- * Темы теории (Блиц и Набла): оглавление,
- * карточки, рисунки, раскрывающийся пример.
+ * Темы теории (Блиц и Набла): слева оглавление,
+ * справа темы с рисунками и раскрывающимся примером.
  */
-.theory-topics--nabla {
-    --topic-color: var(--section-nabla);
-    --topic-color-soft: var(--section-nabla-soft);
-}
-
-.theory-topics--blitz {
-    --topic-color: var(--section-blitz);
-    --topic-color-soft: var(--section-blitz-soft);
+.theory-topics {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 720px);
+    gap: var(--space-7);
 }
 
 .theory-contents {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: var(--space-2);
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    display: flex;
+    max-height: calc(100svh - var(--header-height) - 2 * var(--space-4));
+    flex-direction: column;
+    align-self: start;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 .theory-contents a {
-    display: flex;
-    min-height: 40px;
-    padding: var(--space-2) var(--space-3);
-    gap: var(--space-2);
-    align-items: center;
+    padding: var(--space-1) 0;
     color: var(--text-muted);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
     font-size: var(--text-sm);
-    font-weight: 500;
     text-decoration: none;
 }
 
-.theory-contents a:hover {
+.theory-contents a:hover,
+.theory-contents a[aria-current] {
     color: var(--text);
-    border-color: var(--border-strong);
 }
 
-.theory-contents a span {
-    min-width: 18px;
-    color: var(--text-faint);
-    font-variant-numeric: tabular-nums;
+.theory-contents a[aria-current] {
+    font-weight: 500;
 }
 
-.theory-topics {
+.theory-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
+    gap: var(--space-7);
 }
 
 .theory-topic {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    /* Шапка сайта (57 px) + отступ. */
-    scroll-margin-top: calc(57px + var(--space-4));
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
-.theory-topic-header {
-    display: flex;
-    gap: var(--space-3);
-    align-items: flex-start;
-}
-
-.theory-topic-number {
-    display: inline-flex;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    align-items: center;
-    justify-content: center;
-    color: var(--topic-color);
-    border-radius: var(--radius-sm);
-    background: var(--topic-color-soft);
-    font-size: var(--text-sm);
-    font-weight: 600;
-}
-
-.theory-topic-header h3 {
-    font-size: var(--text-lg);
+.theory-topic h2 {
+    font-size: var(--text-xl);
 }
 
 .theory-topic-header p {
     margin-top: var(--space-1);
     color: var(--text-muted);
-    font-size: var(--text-sm);
 }
 
 .theory-topic-rules {
@@ -121,11 +86,6 @@
 .theory-topic-formula > span {
     color: var(--text-muted);
     font-size: var(--text-xs);
-}
-
-.theory-topic-example {
-    border-top: 1px solid var(--border);
-    padding-top: var(--space-3);
 }
 
 .theory-topic-example summary {
@@ -210,8 +170,23 @@
 }
 
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
+    .theory-topics {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+    }
+
+    .theory-contents {
+        display: none;
+    }
+
     .theory-topic {
-        padding: var(--space-4);
+        scroll-margin-top: calc(var(--header-height) + 68px);
+    }
+}
+
+@media (hover: none) {
+    .theory-topic-example summary {
+        padding-block: 11px;
     }
 }

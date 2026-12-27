@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 
@@ -12,7 +12,7 @@ type MathFormulaProps = {
 type RenderedFormula =
     | {
           ok: true
-          html: string
+          markup: { __html: string }
       }
     | {
           ok: false
@@ -22,7 +22,7 @@ type RenderedFormula =
 /*
  * KaTeX рендерит формулу синхронно и без сети,
  * поэтому результат можно просто запомнить.
- * Все 450 формул блица проверены на совместимость
+ * Все формулы блица проверены на совместимость
  * с KaTeX.
  */
 function renderFormula(
@@ -31,16 +31,21 @@ function renderFormula(
     try {
         return {
             ok: true,
-            html: katex.renderToString(
-                tex,
-                {
-                    displayMode: true,
-                    throwOnError: true,
-                    // Вывод HTML + MathML: MathML читают
-                    // экранные дикторы.
-                    output: 'htmlAndMathml',
-                },
-            ),
+            // Объект запоминается вместе с формулой: на каждый новый
+            // React переписывает HTML, и ResizeObserver ниже
+            // следил бы за удалённым узлом.
+            markup: {
+                __html: katex.renderToString(
+                    tex,
+                    {
+                        displayMode: true,
+                        throwOnError: true,
+                        // Вывод HTML + MathML: MathML читают
+                        // экранные дикторы.
+                        output: 'htmlAndMathml',
+                    },
+                ),
+            },
         }
     } catch {
         return {
@@ -48,6 +53,10 @@ function renderFormula(
         }
     }
 }
+
+
+// Мельче этого индексы уже не прочитать: дальше формула прокручивается.
+const MIN_FORMULA_SCALE = 0.7
 
 
 function MathFormula({
@@ -58,6 +67,56 @@ function MathFormula({
         () => renderFormula(tex),
         [tex],
     )
+
+    const formulaRef = useRef<HTMLDivElement | null>(null)
+    const [isFitting, setIsFitting] = useState(false)
+
+    /*
+     * Широкая формула сжимается до ширины карточки. Если и так
+     * не влезла, она прокручивается пальцем; если помещается
+     * целиком, движение вбок достаётся карточке.
+     */
+    useLayoutEffect(() => {
+        const element = formulaRef.current
+
+        if (!element) {
+            return
+        }
+
+        let scale = 1
+
+        const observer = new ResizeObserver(() => {
+            const fullWidth = element.scrollWidth > element.clientWidth
+                || scale < 1
+                ? (element.firstElementChild?.scrollWidth ?? 0) / scale
+                : 0
+            const nextScale = fullWidth > element.clientWidth
+                ? Math.max(
+                    MIN_FORMULA_SCALE,
+                    Math.floor(element.clientWidth / fullWidth * 98) / 100,
+                )
+                : 1
+
+            if (Math.abs(nextScale - scale) > 0.015) {
+                scale = nextScale
+                element.style.setProperty('--formula-scale', String(scale))
+            }
+
+            setIsFitting(element.scrollWidth <= element.clientWidth)
+        })
+
+        observer.observe(element)
+
+        // Ширина содержимого меняется и после загрузки шрифтов KaTeX.
+        if (element.firstElementChild) {
+            observer.observe(element.firstElementChild)
+        }
+
+        return () => {
+            observer.disconnect()
+            element.style.removeProperty('--formula-scale')
+        }
+    }, [rendered])
 
     if (!rendered.ok) {
         // Если формулу не удалось разобрать,
@@ -78,11 +137,11 @@ function MathFormula({
         <div
             className={
                 'math-formula '
+                + (isFitting ? 'math-formula--fits ' : '')
                 + className
             }
-            dangerouslySetInnerHTML={{
-                __html: rendered.html,
-            }}
+            dangerouslySetInnerHTML={rendered.markup}
+            ref={formulaRef}
         />
     )
 }

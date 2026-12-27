@@ -1,0 +1,327 @@
+/*
+ * Ноутбук на весь экран: условие и код рядом, у каждой
+ * половины своя прокрутка.
+ */
+.notebook-page {
+    display: grid;
+    height: 100%;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.notebook-task,
+.notebook-work {
+    min-width: 0;
+    padding: var(--bar-space) var(--space-4) var(--space-6);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: calc(var(--bar-space) + 60px);
+    scrollbar-color: var(--thumb) transparent;
+    scrollbar-width: thin;
+}
+
+.notebook-task {
+    padding-left: var(--edge-left);
+}
+
+.notebook-work {
+    padding-right: var(--edge-right);
+}
+
+.notebook-message {
+    padding: calc(var(--bar-space) + var(--space-4)) var(--edge-left);
+    color: var(--text-muted);
+}
+
+/* Переключатель нужен, только когда рядом не помещается. */
+.segmented.notebook-view {
+    display: none;
+    pointer-events: auto;
+}
+
+.notebook-tools {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.notebook-tools-end {
+    display: flex;
+}
+
+.notebook-tools-end button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--text-muted);
+}
+
+.notebook-tools-end button:disabled {
+    opacity: 0.4;
+}
+
+.notebook-tools-end button:not(:disabled):hover {
+    background: var(--fill);
+    color: var(--text);
+}
+
+/* Место под сообщение есть всегда: ничего не сдвигается. */
+.notebook-status {
+    min-width: 0;
+    margin: 0;
+    flex: 1;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 20px;
+}
+
+.notebook-status[data-bad] {
+    color: var(--danger-text);
+}
+
+.notebook-files {
+    display: flex;
+    min-height: 40px;
+    margin-block: var(--space-1) var(--space-2);
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 20px;
+}
+
+.notebook-files p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.notebook-files p span {
+    user-select: all;
+}
+
+.notebook-files button {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--accent);
+}
+
+.notebook-files button:hover {
+    color: var(--text);
+}
+
+.notebook-versions {
+    display: grid;
+    margin: 0;
+    gap: var(--space-2);
+}
+
+.notebook-versions div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.notebook-versions dt {
+    color: var(--text-muted);
+}
+
+.notebook-versions dd {
+    margin: 0;
+}
+
+.notebook-task > .segmented {
+    margin-bottom: var(--space-4);
+}
+
+.notebook-cell-code {
+    display: flex;
+    align-items: stretch;
+}
+
+.notebook-cell:focus-within {
+    border-color: var(--accent);
+}
+
+.notebook-run,
+.notebook-remove {
+    display: flex;
+    width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 14px;
+    gap: 2px;
+    color: var(--accent);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.notebook-run:hover {
+    background: var(--fill);
+}
+
+.notebook-run:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.notebook-run span {
+    color: var(--text-muted);
+}
+
+.notebook-remove {
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.notebook-cell:hover .notebook-remove,
+.notebook-cell:focus-within .notebook-remove,
+.notebook-remove:focus-visible {
+    opacity: 1;
+}
+
+.notebook-remove:hover {
+    color: var(--danger-text);
+}
+
+.notebook-add {
+    display: flex;
+    margin-top: var(--space-3);
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Прозрачное поле лежит точно поверх раскрашенного кода. */
+.code-editor {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    scrollbar-width: thin;
+}
+
+.code-editor pre,
+.code-editor textarea {
+    grid-area: 1 / 1;
+    min-height: 44px;
+    margin: 0;
+    padding: 12px var(--space-3) 12px var(--space-1);
+    border: 0;
+    font: inherit;
+    line-height: 20px;
+    tab-size: 4;
+    white-space: pre;
+}
+
+.code-editor pre {
+    pointer-events: none;
+}
+
+.code-editor textarea {
+    width: 100%;
+    overflow: hidden;
+    outline: 0;
+    background: none;
+    caret-color: var(--text);
+    color: transparent;
+    resize: none;
+}
+
+.code-editor textarea::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    color: transparent;
+}
+
+.nb-output--error {
+    background: var(--danger-soft, var(--surface));
+    color: var(--danger-text);
+}
+
+@media (hover: none) {
+    .notebook-remove {
+        opacity: 1;
+    }
+
+    .notebook-tools-end button {
+        width: 44px;
+        height: 44px;
+    }
+
+    /* мельче 16px айфон приближает страницу при вводе */
+    .code-editor {
+        font-size: 16px;
+    }
+
+    .code-editor pre,
+    .code-editor textarea {
+        line-height: 24px;
+    }
+}
+
+@media (max-width: 1099px) {
+    .notebook-page {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .segmented.notebook-view {
+        display: inline-flex;
+    }
+
+    .notebook-task,
+    .notebook-work {
+        padding-right: var(--edge-right);
+        padding-left: var(--edge-left);
+    }
+
+    .notebook-page[data-view="task"] .notebook-work,
+    .notebook-page[data-view="code"] .notebook-task {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .segmented.notebook-view button {
+        padding: 0 10px;
+    }
+
+    /* рядом с кнопкой помещаются три коротких строки */
+    .notebook-status {
+        font-size: var(--text-xs);
+        line-height: 14px;
+    }
+
+    .notebook-tools-end button {
+        width: 40px;
+    }
+}
+
+/* На телефоне место в строке нужно названию и переключателю. */
+@media (max-width: 480px) {
+    .notebook-screen .full-bar-screen {
+        display: none;
+    }
+}
+
+/* Самые узкие телефоны: название и переключатель в одной строке. */
+@media (max-width: 380px) {
+    .notebook-screen .place-button {
+        padding-inline: 10px;
+    }
+
+    .notebook-screen .place-title svg,
+    .notebook-screen .place-note {
+        display: none;
+    }
+
+    .segmented.notebook-view button {
+        padding: 0 var(--space-2);
+        font-size: var(--text-xs);
+    }
+}

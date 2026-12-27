@@ -580,7 +580,7 @@ export const stars: readonly Star[] = [
     },
     {
         id: "star-1738156570761",
-        name: "Порцион",
+        name: "Процион",
         designation: "α CMi",
         image: "stars/star-064.webp",
         group: "main",
@@ -1561,7 +1561,7 @@ export const stars: readonly Star[] = [
     },
     {
         id: "star-1737998342872",
-        name: "Сдахбиа",
+        name: "Садахбиа",
         designation: "γ Aqr",
         image: "stars/star-173.webp",
         group: "other",
@@ -1759,7 +1759,7 @@ export const stars: readonly Star[] = [
     },
     {
         id: "star-1740040973957",
-        name: "Рутикулус",
+        name: "Рутиликус",
         designation: "ζ Her",
         image: "stars/star-195.webp",
         group: "other",
@@ -1912,7 +1912,7 @@ export const stars: readonly Star[] = [
     },
     {
         id: "star-1739644528424",
-        name: "Тайянгшу",
+        name: "Тайяншоу",
         designation: "χ UMa",
         image: "stars/star-212.webp",
         group: "other",
@@ -2012,7 +2012,7 @@ export const stars: readonly Star[] = [
     {
         id: "star-1740041001299",
         name: "Маасым",
-        designation: "γ Her",
+        designation: "λ Her",
         image: "stars/star-223.webp",
         group: "other",
         questionCount: 1,

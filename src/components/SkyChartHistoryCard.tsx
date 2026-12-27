@@ -29,6 +29,7 @@ import {
     RECENT_SKY_CHARTS_COUNT,
 } from '../progress/skyChartResults'
 import './DeckProgressStrip.css'
+import ConfirmDialog from './ConfirmDialog'
 import './SkyChartHistoryCard.css'
 
 
@@ -41,9 +42,10 @@ const STORED_RESULTS_LIMIT = 200
 const text = defineText({
     ru: {
         title: 'Скайчарты',
-        deleteConfirm: 'Удалить этот результат из истории?',
+        deleteConfirm: 'Удалить результат?',
+        deleteAction: 'Удалить',
         solved: 'Решено карт:',
-        recentAverage: (count: number) => `в среднем за последние ${count}`,
+        recentAverage: (count: number) => `за последние ${count}`,
         average: 'в среднем',
         taskAverages: 'Средний результат по заданиям',
         recentResults: 'Последние результаты',
@@ -51,15 +53,16 @@ const text = defineText({
         collapse: 'Свернуть',
         showRecent: (count: number) => `Показать последние ${count}`,
         showAll: 'Показать все',
-        loading: 'Загружаем результаты…',
-        retry: 'Попробовать снова',
-        empty: 'Здесь появятся результаты проверенных скайчартов',
+        loading: 'Загрузка…',
+        retry: 'Повторить',
+        empty: 'Пока нет результатов',
     },
     en: {
         title: 'Sky charts',
-        deleteConfirm: 'Delete this result from your history?',
+        deleteConfirm: 'Delete this result?',
+        deleteAction: 'Delete',
         solved: 'Charts solved:',
-        recentAverage: (count: number) => `average over the last ${count}`,
+        recentAverage: (count: number) => `over the last ${count}`,
         average: 'average',
         taskAverages: 'Average result by task',
         recentResults: 'Recent results',
@@ -67,9 +70,9 @@ const text = defineText({
         collapse: 'Show less',
         showRecent: (count: number) => `Show the last ${count}`,
         showAll: 'Show all',
-        loading: 'Loading results…',
+        loading: 'Loading…',
         retry: 'Try again',
-        empty: 'Results of checked sky charts will appear here',
+        empty: 'No results yet',
     },
 })
 
@@ -125,19 +128,15 @@ function SkyChartHistory({
         setDeleteError,
     ] = useState('')
 
+    // результат, про который спрашиваем
+    const [
+        resultToDelete,
+        setResultToDelete,
+    ] = useState<SkyChartResultRead | null>(null)
+
     async function handleDelete(
         result: SkyChartResultRead,
     ) {
-        const shouldDelete = window.confirm(
-            `${t.deleteConfirm}\n`
-            + describeSkyChart(result.parameters, language)
-            + `, ${getSkyChartResultPercent(result)}%`,
-        )
-
-        if (!shouldDelete) {
-            return
-        }
-
         setDeletingId(result.id)
         setDeleteError('')
 
@@ -194,7 +193,7 @@ function SkyChartHistory({
                     <strong>
                         {overview.averagePercent ?? 0}%
                     </strong>
-
+                    {' '}
                     <span>
                         {hasMoreThanRecent
                             ? t.recentAverage(RECENT_SKY_CHARTS_COUNT)
@@ -280,7 +279,7 @@ function SkyChartHistory({
                                     deletingId !== null
                                 }
                                 onClick={() => {
-                                    void handleDelete(
+                                    setResultToDelete(
                                         result,
                                     )
                                 }}
@@ -296,6 +295,26 @@ function SkyChartHistory({
                     ),
                 )}
             </ul>
+
+            {resultToDelete ? (
+                <ConfirmDialog
+                    action={t.deleteAction}
+                    isDanger
+                    note={
+                        describeSkyChart(
+                            resultToDelete.parameters,
+                            language,
+                        ) + `, ${getSkyChartResultPercent(
+                            resultToDelete,
+                        )}%`
+                    }
+                    onClose={() => setResultToDelete(null)}
+                    onConfirm={() => {
+                        void handleDelete(resultToDelete)
+                    }}
+                    title={t.deleteConfirm}
+                />
+            ) : null}
 
             {deleteError ? (
                 <p

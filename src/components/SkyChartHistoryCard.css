@@ -23,6 +23,22 @@
     color: var(--danger-text);
 }
 
+.deck-progress-heading p {
+    margin-top: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.deck-progress-percentage {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.deck-progress-percentage strong {
+    color: var(--text);
+}
+
 .skychart-history-tasks,
 .skychart-history-results {
     display: grid;
@@ -135,5 +151,12 @@
     .skychart-history-results time {
         grid-column: 1 / -1;
         grid-row: 2;
+    }
+}
+
+@media (hover: none) {
+    .skychart-history-delete {
+        width: 44px;
+        height: 44px;
     }
 }

@@ -6,16 +6,19 @@ import {
 
 import { useAuth } from './useAuth'
 
+import LoadError from '../components/LoadError'
 import SiteHeader from '../components/SiteHeader'
 import { defineText, useText } from '../i18n/text'
 
 
 const text = defineText({
     ru: {
-        checking: 'Проверяем аккаунт...',
+        loading: 'Загрузка…',
+        unavailable: 'Нет связи. Проверьте интернет.',
     },
     en: {
-        checking: 'Checking your account...',
+        loading: 'Loading…',
+        unavailable: 'No connection. Check your internet.',
     },
 })
 
@@ -23,6 +26,7 @@ function ProtectedRoute() {
     const {
         user,
         isLoading,
+        isUnavailable,
     } = useAuth()
 
     const location = useLocation()
@@ -30,18 +34,19 @@ function ProtectedRoute() {
     const t = useText(text)
 
 
-    if (isLoading) {
+    if (isLoading || (isUnavailable && !user)) {
         return (
             <main
                 style={{
-                    minHeight: '100vh',
+                    minHeight: '60dvh',
                     display: 'grid',
                     placeItems: 'center',
-                    background: '#090b14',
-                    color: '#ffffff',
+                    color: 'var(--text-muted)',
                 }}
             >
-                <p>{t.checking}</p>
+                {isUnavailable
+                    ? <LoadError message={t.unavailable} />
+                    : <p>{t.loading}</p>}
             </main>
         )
     }

@@ -1,100 +1,9 @@
 /*
- * Страницы наблюдательного тура: заголовок
- * страницы, обзор режимов и теория.
- * Вкладки раздела — общие, в App.css.
- */
-
-.nabla-intro {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin-bottom: var(--space-5);
-}
-
-.nabla-intro h2 {
-    font-size: var(--text-2xl);
-}
-
-.nabla-intro p {
-    max-width: 640px;
-    color: var(--text-muted);
-}
-
-
-/*
- * Обзор: карточки режимов.
- */
-.nabla-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-}
-
-.nabla-module-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    color: var(--text);
-    text-decoration: none;
-    transition:
-        border-color 120ms ease,
-        background-color 120ms ease;
-}
-
-.nabla-module-card:hover {
-    border-color: var(--border-strong);
-    background: var(--surface-raised);
-}
-
-.nabla-module-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-bottom: var(--space-1);
-}
-
-.nabla-module-type {
-    color: var(--text-faint);
-    font-size: var(--text-sm);
-}
-
-.nabla-module-card h3 {
-    font-size: var(--text-lg);
-}
-
-.nabla-module-card p {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
-.nabla-module-arrow {
-    margin-top: auto;
-    padding-top: var(--space-2);
-    color: var(--accent);
-    font-size: var(--text-sm);
-    font-weight: 500;
-}
-
-
-/*
- * Теория: порядок действий на скайчарте.
+ * Теория наблы: порядок действий на скайчарте.
  * Темы — в components/TheoryTopicList.css.
  */
-.nabla-steps {
-    margin-top: var(--space-5);
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-}
-
-.nabla-steps h3 {
-    font-size: var(--text-lg);
+.nabla-steps h2 {
+    font-size: var(--text-xl);
 }
 
 .nabla-steps ol {
@@ -102,20 +11,8 @@
     gap: var(--space-2);
     margin: var(--space-4) 0 0;
     padding-left: var(--space-5);
-    line-height: 1.6;
 }
 
 .nabla-steps li::marker {
     color: var(--text-faint);
-}
-
-
-@media (max-width: 760px) {
-    .nabla-intro h2 {
-        font-size: var(--text-xl);
-    }
-
-    .nabla-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }

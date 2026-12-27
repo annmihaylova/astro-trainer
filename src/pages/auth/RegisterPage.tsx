@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import {
     Link,
+    useLocation,
     useNavigate,
 } from 'react-router'
 
@@ -15,55 +16,38 @@ import './AuthPage.css'
 const text = defineText({
     ru: {
         passwordsDiffer: 'Пароли не совпадают',
-        serverUnavailable: 'Не удалось связаться с сервером',
+        serverUnavailable: 'Нет связи. Проверьте интернет.',
         title: 'Создание аккаунта',
-        lead:
-            'Аккаунт нужен, чтобы сохранять '
-            + 'выученные карточки и результаты '
-            + 'тренажёров.',
         firstName: 'Имя',
         lastName: 'Фамилия',
         email: 'Электронная почта',
-        login: 'Логин',
-        loginHint:
-            'От 3 до 32 символов: '
-            + 'латинские буквы, цифры и '
-            + 'специальные знаки без пробелов.',
-        password: 'Пароль',
-        passwordHint: 'Минимум 8 символов.',
+        login: 'Логин (латиницей, от 3 символов)',
+        password: 'Пароль (от 8 символов)',
         passwordRepeat: 'Повторите пароль',
         submitting: 'Создаём аккаунт...',
         submit: 'Создать аккаунт',
-        back: '← Вернуться на главную',
+        backToLogin: 'Уже есть аккаунт? Войти',
     },
     en: {
         passwordsDiffer: 'The passwords do not match',
-        serverUnavailable: 'Could not reach the server',
+        serverUnavailable: 'No connection. Check your internet.',
         title: 'Create an account',
-        lead:
-            'An account lets you save the cards '
-            + 'you have learned and your '
-            + 'trainer results.',
         firstName: 'First name',
         lastName: 'Last name',
         email: 'Email',
-        login: 'Username',
-        loginHint:
-            '3 to 32 characters: '
-            + 'Latin letters, digits and '
-            + 'special characters, no spaces.',
-        password: 'Password',
-        passwordHint: 'At least 8 characters.',
+        login: 'Username (Latin letters, at least 3 characters)',
+        password: 'Password (at least 8 characters)',
         passwordRepeat: 'Repeat the password',
         submitting: 'Creating account...',
         submit: 'Create account',
-        back: '← Back to home',
+        backToLogin: 'Already have an account? Sign in',
     },
 })
 
 
 function RegisterPage() {
     const navigate = useNavigate()
+    const location = useLocation()
     const { register } = useAuth()
     const t = useText(text)
     const [firstName, setFirstName] =
@@ -111,7 +95,8 @@ function RegisterPage() {
             })
 
             navigate(
-                '/',
+                (location.state as { returnPath?: string } | null)
+                    ?.returnPath ?? '/',
                 {
                     replace: true,
                 },
@@ -143,10 +128,6 @@ function RegisterPage() {
                     </p>
 
                     <h1>{t.title}</h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
                 <form
@@ -166,7 +147,6 @@ function RegisterPage() {
                                         event.target.value,
                                     )
                                 }
-                                placeholder={t.firstName}
                                 required
                                 type="text"
                                 value={firstName}
@@ -185,7 +165,6 @@ function RegisterPage() {
                                         event.target.value,
                                     )
                                 }
-                                placeholder={t.lastName}
                                 required
                                 type="text"
                                 value={lastName}
@@ -205,7 +184,6 @@ function RegisterPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="email@example.com"
                             required
                             type="email"
                             value={email}
@@ -225,15 +203,10 @@ function RegisterPage() {
                                     event.target.value,
                                 )
                             }
-                            placeholder="login"
                             required
                             type="text"
                             value={login}
                         />
-
-                        <p className="auth-hint">
-                            {t.loginHint}
-                        </p>
                     </label>
 
                     <label className="auth-field">
@@ -253,10 +226,6 @@ function RegisterPage() {
                             type="password"
                             value={password}
                         />
-
-                        <p className="auth-hint">
-                            {t.passwordHint}
-                        </p>
                     </label>
 
                     <label className="auth-field">
@@ -300,9 +269,10 @@ function RegisterPage() {
 
                 <Link
                     className="auth-back-link"
-                    to="/"
+                    state={location.state}
+                    to="/login"
                 >
-                    {t.back}
+                    {t.backToLogin}
                 </Link>
             </section>
         </main>

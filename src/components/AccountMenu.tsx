@@ -10,19 +10,31 @@ import {
 
 import { useAuth } from '../auth/useAuth'
 import { defineText, useText } from '../i18n/text'
+import { usePageTransition } from '../pageTransition'
+import { setTheme, useTheme } from '../theme'
+import Glide from './Glide'
+import LanguageSwitch from './LanguageSwitch'
 import './AccountMenu.css'
 
 
 const text = defineText({
     ru: {
         openMenu: 'Открыть меню профиля',
-        profile: 'Личный кабинет',
+        profile: 'Профиль',
         logout: 'Выйти',
+        language: 'Язык',
+        theme: 'Тема',
+        dark: 'Ночь',
+        light: 'День',
     },
     en: {
         openMenu: 'Open profile menu',
         profile: 'Profile',
         logout: 'Sign out',
+        language: 'Language',
+        theme: 'Theme',
+        dark: 'Night',
+        light: 'Day',
     },
 })
 
@@ -43,8 +55,10 @@ function AccountMenu() {
     } = useAuth()
 
     const t = useText(text)
+    const theme = useTheme()
 
     const navigate = useNavigate()
+    const openPage = usePageTransition()
 
     const [isOpen, setIsOpen] =
         useState(false)
@@ -54,6 +68,10 @@ function AccountMenu() {
 
 
     useEffect(() => {
+        if (!isOpen) {
+            return
+        }
+
         function handlePointerDown(
             event: MouseEvent,
         ) {
@@ -75,6 +93,7 @@ function AccountMenu() {
         ) {
             if (event.key === 'Escape') {
                 setIsOpen(false)
+                menuRef.current?.querySelector('button')?.focus()
             }
         }
 
@@ -101,7 +120,7 @@ function AccountMenu() {
                 handleKeyDown,
             )
         }
-    }, [])
+    }, [isOpen])
 
 
     if (!user) {
@@ -131,11 +150,18 @@ function AccountMenu() {
     return (
         <div
             className="account-menu"
+            onBlur={(event) => {
+                if (
+                    event.relatedTarget
+                    && !event.currentTarget.contains(event.relatedTarget)
+                ) {
+                    setIsOpen(false)
+                }
+            }}
             ref={menuRef}
         >
             <button
                 aria-expanded={isOpen}
-                aria-haspopup="menu"
                 aria-label={t.openMenu}
                 className="account-menu-trigger"
                 onClick={() =>
@@ -158,7 +184,6 @@ function AccountMenu() {
             {isOpen ? (
                 <div
                     className="account-menu-dropdown"
-                    role="menu"
                 >
                     <div className="account-menu-user">
                         <span className="account-menu-user-name">
@@ -177,15 +202,48 @@ function AccountMenu() {
 
                     <Link
                         className="account-menu-item"
-                        onClick={() =>
+                        onClick={(event) => {
+                            openPage(event, '/profile')
                             setIsOpen(false)
-                        }
-                        role="menuitem"
+                        }}
                         to="/profile"
                     >
                         {t.profile}
                     </Link>
 
+
+                    <div className="account-menu-setting">
+                        <span>{t.language}</span>
+                        <LanguageSwitch />
+                    </div>
+
+                    <div className="account-menu-setting">
+                        <span>{t.theme}</span>
+
+                        <Glide
+                            aria-label={t.theme}
+                            className="segmented"
+                            role="group"
+                        >
+                            <button
+                                aria-pressed={theme === 'dark'}
+                                onClick={() => setTheme('dark')}
+                                type="button"
+                            >
+                                {t.dark}
+                            </button>
+
+                            <button
+                                aria-pressed={theme === 'light'}
+                                onClick={() => setTheme('light')}
+                                type="button"
+                            >
+                                {t.light}
+                            </button>
+                        </Glide>
+                    </div>
+
+                    <div className="account-menu-divider" />
 
                     <button
                         className="
@@ -193,7 +251,6 @@ function AccountMenu() {
                             account-menu-item--logout
                         "
                         onClick={handleLogout}
-                        role="menuitem"
                         type="button"
                     >
                         {t.logout}

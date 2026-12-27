@@ -17,6 +17,7 @@ import {
 import {
     BOUNDARY_CROSSING_LABELS,
     REFERENCE_POINT_LABELS,
+    withTextGlyphs,
 } from '../features/skycharts/exerciseLabels'
 import type {
     BoundaryCrossingGroupId,
@@ -44,8 +45,6 @@ const skyLines = theorySky.lines as Readonly<
 
 // Подписи по краю стоят снаружи круга.
 const RIM_LABEL_RADIUS = CHART_RADIUS + 34
-// После знака зодиака: показывать символом, а не эмодзи.
-const TEXT_GLYPH = '\uFE0E'
 const VIEW_BOX = '-50 -50 1100 1100'
 
 // Направления от центра: доля окружности от севера
@@ -427,7 +426,7 @@ function TheorySkyChart({
                             x={point.x + 20}
                             y={point.y - 12}
                         >
-                            {REFERENCE_POINT_LABELS[pointId] + TEXT_GLYPH}
+                            {withTextGlyphs(REFERENCE_POINT_LABELS[pointId])}
                             {pointId === 'december-solstice'
                                 ? ', ε'
                                 : null}

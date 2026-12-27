@@ -13,6 +13,8 @@ import type {
 export type AuthContextValue = {
     user: AuthUser | null
     isLoading: boolean
+    // вход запомнен, но сервер не ответил
+    isUnavailable: boolean
     login: (
         credentials: LoginUserRequest,
     ) => Promise<void>

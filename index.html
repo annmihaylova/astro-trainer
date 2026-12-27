@@ -5,12 +5,21 @@
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta
             name="viewport"
-            content="width=device-width, initial-scale=1.0"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover"
         />
         <meta
             name="description"
             content="Astro Trainer — подготовка к международным отборам по астрономии."
         />
+
+        <script>
+            // тема до первой отрисовки, чтобы страница не мигала
+            try {
+                if (localStorage.getItem('astro-trainer:theme') === 'light') {
+                    document.documentElement.dataset.theme = 'light'
+                }
+            } catch {}
+        </script>
 
         <title>Astro Trainer — подготовка к отборам</title>
     </head>

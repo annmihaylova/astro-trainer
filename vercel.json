@@ -14,6 +14,14 @@
             "destination": "/api/index?__path=:path*"
         },
         {
+            "source": "/statements/:path*",
+            "destination": "https://astroedu.ru/assets/problems/hq/:path*"
+        },
+        {
+            "source": "/gaia-passbands.zip",
+            "destination": "https://www.cosmos.esa.int/documents/29201/4226701/GaiaEDR3_passbands_zeropoints.zip/b03ab6ac-8b02-9850-7586-7dd7cdbc84c9"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

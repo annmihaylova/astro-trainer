@@ -15,6 +15,8 @@ type NotebookCellsProps = {
     cells: PrakCell[]
     // папка в public/praks, где лежат картинки
     folder: string
+    // без кода остаются текст, вывод и графики
+    showCode?: boolean
 }
 
 
@@ -54,17 +56,18 @@ function CellOutput({
     }
 
     return (
-        <img
-            alt={t.plot}
-            className="nb-image"
-            loading="lazy"
-            src={prakFileUrl(folder, output.src, language)}
-            style={
-                output.width
-                    ? { width: output.width }
-                    : undefined
-            }
-        />
+        <div className="nb-figure">
+            <img
+                alt={t.plot}
+                loading="lazy"
+                src={prakFileUrl(folder, output.src, language)}
+                style={
+                    output.width
+                        ? { width: output.width }
+                        : undefined
+                }
+            />
+        </div>
     )
 }
 
@@ -72,25 +75,35 @@ function CellOutput({
 function CodeCell({
     cell,
     folder,
+    showCode,
 }: {
     cell: Extract<PrakCell, { kind: 'code' }>
     folder: string
+    showCode: boolean
 }) {
     const codeRef = useRef<HTMLPreElement>(null)
 
+    if (!showCode && cell.outputs.length === 0) {
+        return null
+    }
+
     return (
         <div className="nb-code-cell">
-            <CopyButton
-                getText={() => codeRef.current?.textContent ?? ''}
-            />
+            {showCode ? (
+                <>
+                    <CopyButton
+                        getText={() => codeRef.current?.textContent ?? ''}
+                    />
 
-            <pre
-                className="nb-code"
-                dangerouslySetInnerHTML={{
-                    __html: cell.html,
-                }}
-                ref={codeRef}
-            />
+                    <pre
+                        className="nb-code"
+                        dangerouslySetInnerHTML={{
+                            __html: cell.html,
+                        }}
+                        ref={codeRef}
+                    />
+                </>
+            ) : null}
 
             {cell.outputs.map((output, index) => (
                 <CellOutput
@@ -111,6 +124,7 @@ function CodeCell({
 function NotebookCells({
     cells,
     folder,
+    showCode = true,
 }: NotebookCellsProps) {
     return (
         <div className="notebook">
@@ -126,6 +140,7 @@ function NotebookCells({
                         cell={cell}
                         folder={folder}
                         key={index}
+                        showCode={showCode}
                     />
                 ),
             )}

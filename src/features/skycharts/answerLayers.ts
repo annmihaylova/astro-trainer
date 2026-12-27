@@ -2,12 +2,14 @@ import type { Star } from '../../data/stars'
 import type { Language } from '../../i18n/language'
 import { starName } from '../../i18n/localizedData'
 import {
+    BOUNDARY_CROSSING_GROUPS,
     BOUNDARY_CROSSING_LABELS,
     REFERENCE_POINT_LABELS,
 } from './exerciseLabels'
 import {
     buildCorrectAnswerMarkers,
 } from './correctAnswerGeometry'
+import { isTaskLocked } from './exercise'
 import type {
     SkyChartExerciseTask,
     SkyChartSessionState,
@@ -77,6 +79,10 @@ export function buildSkyChartAnswerMarkers({
         const active = (
             task.id === activeTask.id
         )
+        // Итог виден только у проверенных заданий.
+        const statuses = isTaskLocked(session, task.id)
+            ? markerStatuses
+            : undefined
 
         if (
             answer.kind
@@ -85,6 +91,7 @@ export function buildSkyChartAnswerMarkers({
             answer.markers.forEach((marker) => {
                 markers.push({
                     id: marker.id,
+                    targetId: marker.targetId,
                     x: marker.point.x,
                     y: marker.point.y,
                     label: (
@@ -95,7 +102,7 @@ export function buildSkyChartAnswerMarkers({
                     shape: 'cross',
                     active,
                     status: (
-                        markerStatuses?.[
+                        statuses?.[
                             marker.id
                         ]
                     ),
@@ -111,6 +118,11 @@ export function buildSkyChartAnswerMarkers({
             answer.markers.forEach((marker) => {
                 markers.push({
                     id: marker.id,
+                    targetId: BOUNDARY_CROSSING_GROUPS.find(
+                        ({ targetIds }) => (
+                            targetIds.includes(marker.targetId)
+                        ),
+                    )?.id,
                     x: marker.point.x,
                     y: marker.point.y,
                     label: (
@@ -121,7 +133,7 @@ export function buildSkyChartAnswerMarkers({
                     shape: 'dot',
                     active,
                     status: (
-                        markerStatuses?.[
+                        statuses?.[
                             marker.id
                         ]
                     ),
@@ -135,6 +147,7 @@ export function buildSkyChartAnswerMarkers({
             answer.markers.forEach((marker) => {
                 markers.push({
                     id: marker.id,
+                    targetId: String(marker.messierNumber),
                     x: marker.point.x,
                     y: marker.point.y,
                     label: (
@@ -143,7 +156,7 @@ export function buildSkyChartAnswerMarkers({
                     shape: 'triangle',
                     active,
                     status: (
-                        markerStatuses?.[
+                        statuses?.[
                             marker.id
                         ]
                     ),
@@ -176,6 +189,7 @@ export function buildSkyChartAnswerMarkers({
 
                 markers.push({
                     id: marker.id,
+                    targetId: marker.selectedStarId || undefined,
                     x: projectedStar.x,
                     y: projectedStar.y,
                     label: active
@@ -196,7 +210,7 @@ export function buildSkyChartAnswerMarkers({
                     shape: 'cross',
                     active,
                     status: (
-                        markerStatuses?.[
+                        statuses?.[
                             marker.id
                         ]
                     ),
@@ -205,9 +219,11 @@ export function buildSkyChartAnswerMarkers({
         }
     }
 
-    // markerStatuses передаётся только после общей проверки.
-    // Поэтому эталонные ответы появляются именно после "Проверить".
-    if (markerStatuses !== undefined) {
+    // Эталон появляется только после проверки задания.
+    if (
+        markerStatuses !== undefined
+        && isTaskLocked(session, activeTask.id)
+    ) {
         markers.push(
             ...buildCorrectAnswerMarkers({
                 session,

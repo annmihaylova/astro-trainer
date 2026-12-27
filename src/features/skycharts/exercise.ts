@@ -137,6 +137,10 @@ export type ReferencePointsAnswer = {
 export type BoundaryCrossingsAnswer = {
     kind: 'boundary-crossings'
     markers: readonly PointMarkerAnswer<BoundaryCrossingId>[]
+
+    // Линии (E / Γ / ε), которых на карте нет. В старых сессиях
+    // поля нет.
+    absentGroupIds?: readonly string[]
 }
 
 

@@ -13,12 +13,14 @@ if (!API_URL) {
 
 const text = defineText({
     ru: {
-        backendError: 'Backend вернул ошибку',
-        invalidData: 'Введённые данные не прошли проверку',
+        backendError: 'Что-то пошло не так. Попробуйте позже.',
+        invalidData: 'Проверьте введённые данные.',
+        invalidEmail: 'Проверьте адрес почты.',
     },
     en: {
-        backendError: 'The server returned an error',
-        invalidData: 'The entered data did not pass validation',
+        backendError: 'Something went wrong. Please try later.',
+        invalidData: 'Check what you entered.',
+        invalidEmail: 'Check the email address.',
     },
 })
 
@@ -27,6 +29,8 @@ type ApiRequestOptions = {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
     body?: unknown
     token?: string
+    // страницу закрывают, но запрос должен дойти
+    isLeaving?: boolean
 }
 
 
@@ -76,12 +80,16 @@ function getErrorMessage(
                 return []
             }
 
-            return [
-                item.msg.replace(
-                    /^Value error,\s*/,
-                    '',
-                ),
-            ]
+            // Остальное пишет библиотека, всегда по-английски.
+            if (!item.msg.startsWith('Value error, ')) {
+                const isEmail = 'loc' in item
+                    && Array.isArray(item.loc)
+                    && item.loc.includes('email')
+
+                return isEmail ? [currentText(text).invalidEmail] : []
+            }
+
+            return [item.msg.slice('Value error, '.length)]
         })
 
         if (messages.length > 0) {
@@ -117,15 +125,19 @@ export async function apiRequest<ResponseType>(
         )
     }
 
+    const body = options.body === undefined
+        ? undefined
+        : JSON.stringify(options.body)
+
     const response = await fetch(
         `${API_URL}${path}`,
         {
             method: options.method ?? 'GET',
             headers,
-            body:
-                options.body === undefined
-                    ? undefined
-                    : JSON.stringify(options.body),
+            // Больше 64 КБ браузер с keepalive не отправит.
+            keepalive: options.isLeaving
+                && new Blob([body ?? '']).size < 60_000,
+            body,
         },
     )
 

@@ -11,6 +11,8 @@ import { defineText, useText } from './i18n/text'
 import ProtectedRoute from './auth/ProtectedRoute'
 
 import HomePage from './pages/HomePage'
+import RoundPage from './pages/RoundPage'
+import RoundSubPage from './pages/RoundSubPage'
 import SectionPlaceholderPage from './pages/SectionPlaceholderPage'
 
 import LoginPage from './pages/auth/LoginPage'
@@ -19,17 +21,16 @@ import VerifyEmailPage from './pages/auth/VerifyEmailPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage'
 
-import BlitzLayout from './pages/blitz/BlitzLayout'
+import BlitzCardsPage from './pages/blitz/BlitzCardsPage'
 import BlitzFormulasPage from './pages/blitz/BlitzFormulasPage'
 import BlitzTheoryPage from './pages/blitz/BlitzTheoryPage'
 
-import NablaLayout from './pages/nabla/NablaLayout'
-import NablaOverviewPage from './pages/nabla/NablaOverviewPage'
 import StarsPage from './pages/nabla/StarsPage'
 import MessierPage from './pages/nabla/MessierPage'
 import TheoryPage from './pages/nabla/TheoryPage'
 import SkyChartsPage from './pages/nabla/SkyChartsPage'
 import ProfilePage from './pages/ProfilePage'
+import NotebookPage from './pages/practice/NotebookPage'
 import PracticeCheatsheetPage from './pages/practice/PracticeCheatsheetPage'
 import PracticeLayout from './pages/practice/PracticeLayout'
 import PracticeListPage from './pages/practice/PracticeListPage'
@@ -38,14 +39,10 @@ import PracticeTaskPage from './pages/practice/PracticeTaskPage'
 
 const text = defineText({
     ru: {
-        theoryTitle: 'Теоретический тур',
-        theoryDescription:
-            'Здесь появятся решения старых квалификаций, конспекты и астрономический дивертисмент.',
+        theoryTitle: 'Теор',
     },
     en: {
-        theoryTitle: 'Theory round',
-        theoryDescription:
-            'Solutions to past qualifying rounds, study notes and an astronomy miscellany will appear here.',
+        theoryTitle: 'Theory',
     },
 })
 
@@ -94,10 +91,7 @@ function App() {
                 <Route
                     path="/theory"
                     element={
-                        <SectionPlaceholderPage
-                            title={t.theoryTitle}
-                            description={t.theoryDescription}
-                        />
+                        <SectionPlaceholderPage title={t.theoryTitle} />
                     }
                 />
 
@@ -122,47 +116,56 @@ function App() {
                 />
 
                 <Route
+                    path="/practice/:taskId/notebook"
+                    element={<NotebookPage />}
+                />
+
+                <Route
                     path="/blitz"
-                    element={<BlitzLayout />}
-                >
+                    element={<RoundPage key="blitz" round="blitz" />}
+                />
+
+                <Route
+                    path="/blitz/cards"
+                    element={<BlitzCardsPage />}
+                />
+
+                <Route element={<RoundSubPage round="blitz" />}>
                     <Route
-                        index
+                        path="/blitz/formulas"
                         element={<BlitzFormulasPage />}
                     />
 
                     <Route
-                        path="theory"
+                        path="/blitz/theory"
                         element={<BlitzTheoryPage />}
                     />
                 </Route>
 
                 <Route
                     path="/nabla"
-                    element={<NablaLayout />}
-                >
-                    <Route
-                        index
-                        element={<NablaOverviewPage />}
-                    />
+                    element={<RoundPage key="nabla" round="nabla" />}
+                />
 
-                    <Route
-                        path="stars"
-                        element={<StarsPage />}
-                    />
+                <Route
+                    path="/nabla/stars"
+                    element={<StarsPage />}
+                />
 
-                    <Route
-                        path="messier"
-                        element={<MessierPage />}
-                    />
+                <Route
+                    path="/nabla/messier"
+                    element={<MessierPage />}
+                />
 
+                <Route
+                    path="/nabla/skycharts"
+                    element={<SkyChartsPage />}
+                />
+
+                <Route element={<RoundSubPage round="nabla" />}>
                     <Route
-                        path="theory"
+                        path="/nabla/theory"
                         element={<TheoryPage />}
-                    />
-
-                    <Route
-                        path="skycharts"
-                        element={<SkyChartsPage />}
                     />
                 </Route>
             </Route>

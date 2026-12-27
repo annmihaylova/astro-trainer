@@ -14,7 +14,7 @@ import {
     RAD_TO_DEG,
     vectorFromRaDec,
 } from './math'
-import type { Point2 } from './math'
+import type { Point2, Vector3 } from './math'
 
 const STAR_REFERENCE_MAGNITUDE = 0
 const STAR_REFERENCE_DIAMETER = 5
@@ -410,4 +410,80 @@ export function projectSkyChart(
     }
 
     return projectedStars
+}
+
+
+/*
+ * Обратный ход: точка круга карты → направление на небе.
+ * Обе карты строятся одинаково: от центра расстояние
+ * пропорционально углу, поэтому хватает центра и осей.
+ */
+export type ChartFrame = {
+    center: Vector3
+    east: Vector3
+    north: Vector3
+    radiusRad: number
+    rotationRad: number
+}
+
+export function chartFrame(parameters: SkyChartParameters): ChartFrame {
+    const isHemisphere = parameters.mode === 'visible-hemisphere'
+    const ra = 15 * DEG_TO_RAD * normalizeHours(
+        isHemisphere
+            ? parameters.siderealTimeHours
+            : parameters.centerRaHours,
+    )
+    const dec = DEG_TO_RAD * clamp(
+        isHemisphere ? parameters.latitudeDeg : parameters.centerDecDeg,
+        -90,
+        90,
+    )
+
+    return {
+        center: {
+            x: Math.cos(dec) * Math.cos(ra),
+            y: Math.cos(dec) * Math.sin(ra),
+            z: Math.sin(dec),
+        },
+        east: { x: -Math.sin(ra), y: Math.cos(ra), z: 0 },
+        north: {
+            x: -Math.sin(dec) * Math.cos(ra),
+            y: -Math.sin(dec) * Math.sin(ra),
+            z: Math.cos(dec),
+        },
+        radiusRad: isHemisphere
+            ? Math.PI / 2
+            : clamp(parameters.angularDiameterDeg, 2, 180) / 2 * DEG_TO_RAD,
+        rotationRad: isHemisphere ? 0 : parameters.rotationDeg * DEG_TO_RAD,
+    }
+}
+
+export function chartPointToSky(
+    { center, east, north, radiusRad, rotationRad }: ChartFrame,
+    point: Point2,
+    viewportSize = 1000,
+    chartPadding = 28,
+): Vector3 {
+    const middle = viewportSize / 2
+    const dx = point.x - middle
+    const dy = point.y - middle
+    const distance = Math.hypot(dx, dy)
+
+    if (distance < 1e-9) {
+        return center
+    }
+
+    const cosRotation = Math.cos(rotationRad)
+    const sinRotation = Math.sin(rotationRad)
+    const angle = distance / (middle - chartPadding) * radiusRad
+    const side = Math.sin(angle) / distance
+    const toEast = -(dx * cosRotation + dy * sinRotation) * side
+    const toNorth = (dx * sinRotation - dy * cosRotation) * side
+    const forward = Math.cos(angle)
+
+    return {
+        x: center.x * forward + east.x * toEast + north.x * toNorth,
+        y: center.y * forward + east.y * toEast + north.y * toNorth,
+        z: center.z * forward + east.z * toEast + north.z * toNorth,
+    }
 }

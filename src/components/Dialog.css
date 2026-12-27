@@ -1,0 +1,104 @@
+.dialog {
+    width: min(720px, calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-5));
+    margin: auto;
+    padding: 0;
+    flex-direction: column;
+    border: 0;
+    border-radius: 28px;
+    background: var(--glass-strong);
+    box-shadow: var(--menu-shadow);
+    color: var(--text);
+    overflow: hidden;
+}
+
+.dialog--small {
+    width: min(440px, calc(100vw - 2 * var(--space-4)));
+}
+
+.dialog[open] {
+    display: flex;
+}
+
+.dialog::backdrop {
+    background: rgb(5 9 20 / 44%);
+}
+
+.dialog-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) 0 var(--space-5);
+}
+
+.dialog-header h2 {
+    font-size: var(--text-xl);
+}
+
+.dialog-close {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    padding: 0;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--fill);
+    color: var(--text-muted);
+}
+
+.dialog-close:hover {
+    background: var(--fill-hover);
+    color: var(--text);
+}
+
+.dialog-content {
+    min-height: 0;
+    padding: var(--space-3) var(--space-5) var(--space-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.dialog-footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+    .dialog,
+    .dialog--small {
+        width: 100%;
+        max-width: none;
+        max-height: calc(100dvh - var(--space-6));
+        margin: auto 0 0;
+        border-radius: 28px 28px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .dialog-header {
+        padding-left: var(--space-4);
+    }
+
+    .dialog-content {
+        padding: var(--space-2) var(--space-4) var(--space-4);
+    }
+
+    .dialog-footer {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .dialog-footer .btn {
+        min-height: 48px;
+    }
+
+    .dialog-footer .btn--primary,
+    .dialog-footer .btn--danger {
+        flex: 1;
+    }
+}

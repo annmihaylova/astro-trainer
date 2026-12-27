@@ -1,17 +1,20 @@
-import type {
-    ChangeEvent,
-    Dispatch,
-    SetStateAction,
-} from 'react'
+import { useState } from 'react'
+import type { ChangeEvent } from 'react'
 import type {
     SkyChartMode,
     SkyChartParameters,
 } from '../../../features/skycharts/types'
+import Glide from '../../../components/Glide'
 import { defineText, useText } from '../../../i18n/text'
+import {
+    DEFAULT_FIELD_PARAMETERS,
+    DEFAULT_VISIBLE_PARAMETERS,
+    normalizeParameters,
+} from './chartParameters'
 
 const text = defineText({
     ru: {
-        title: 'Параметры карты',
+        title: 'Вид карты',
         hemisphere: 'Полушарие',
         field: 'Участок неба',
         latitude: 'Широта, °',
@@ -21,13 +24,12 @@ const text = defineText({
         diameter: 'Угловой диаметр карты, °',
         rotation: 'Поворот карты, °',
         limitingMagnitude: 'Предельная звёздная величина',
-        generate: 'Построить карту и задания',
-        generateRandom: 'Случайная карта и задания',
+        generate: 'Построить карту',
         dataFailed: 'Данные для карты не загрузились.',
-        loading: 'Загружаем каталог и эталон…',
+        loading: 'Загрузка…',
     },
     en: {
-        title: 'Chart parameters',
+        title: 'Chart type',
         hemisphere: 'Hemisphere',
         field: 'Sky region',
         latitude: 'Latitude, °',
@@ -37,68 +39,79 @@ const text = defineText({
         diameter: 'Angular diameter of the chart, °',
         rotation: 'Chart rotation, °',
         limitingMagnitude: 'Limiting magnitude',
-        generate: 'Build chart and tasks',
-        generateRandom: 'Random chart and tasks',
+        generate: 'Build chart',
         dataFailed: 'The chart data did not load.',
-        loading: 'Loading the catalog and reference data…',
+        loading: 'Loading…',
     },
 })
 
 type GeneratorFormProps = {
-    parameters: SkyChartParameters
-    onParametersChange: Dispatch<SetStateAction<SkyChartParameters>>
-    onModeChange: (mode: SkyChartMode) => void
-    onGenerate: () => void
-    onGenerateRandom: () => void
+    initialParameters: SkyChartParameters
+    onGenerate: (parameters: SkyChartParameters) => void
     dataReady: boolean
     dataFailed: boolean
 }
 
+// Пустое или недописанное поле («-») — это NaN, а не ноль:
+// иначе ноль тут же вписывался бы в поле.
 function inputNumber(event: ChangeEvent<HTMLInputElement>) {
-    return Number(event.target.value)
+    return event.target.valueAsNumber
 }
 
-// Параметры генератора карты и кнопки «построить» / «случайная».
+function inputValue(value: number) {
+    return Number.isNaN(value) ? '' : value
+}
+
+// Карта с заданными параметрами. Случайную строит кнопка над формой.
 function GeneratorForm({
-    parameters,
-    onParametersChange,
-    onModeChange,
+    initialParameters,
     onGenerate,
-    onGenerateRandom,
     dataReady,
     dataFailed,
 }: GeneratorFormProps) {
     const t = useText(text)
+    const [parameters, setParameters] = useState(initialParameters)
+
+    function changeMode(mode: SkyChartMode) {
+        setParameters(
+            mode === 'visible-hemisphere'
+                ? DEFAULT_VISIBLE_PARAMETERS
+                : DEFAULT_FIELD_PARAMETERS,
+        )
+    }
 
     return (
-        <div className="skychart-generator-settings">
-            <h3>{t.title}</h3>
-
-            <div className="skychart-mode-switch">
+        <form
+            className="skychart-generator"
+            // Значения проверяет и поправляет normalizeParameters.
+            noValidate
+            onSubmit={(event) => {
+                event.preventDefault()
+                onGenerate(normalizeParameters(parameters))
+            }}
+        >
+            <Glide
+                aria-label={t.title}
+                className="segmented skychart-segmented"
+                role="group"
+            >
                 <button
                     type="button"
-                    className={
-                        parameters.mode === 'visible-hemisphere'
-                            ? 'skychart-mode-button skychart-mode-button--active'
-                            : 'skychart-mode-button'
-                    }
-                    onClick={() => onModeChange('visible-hemisphere')}
+                    aria-pressed={parameters.mode === 'visible-hemisphere'}
+                    onClick={() => changeMode('visible-hemisphere')}
                 >
                     {t.hemisphere}
                 </button>
                 <button
                     type="button"
-                    className={
-                        parameters.mode === 'equatorial-field'
-                            ? 'skychart-mode-button skychart-mode-button--active'
-                            : 'skychart-mode-button'
-                    }
-                    onClick={() => onModeChange('equatorial-field')}
+                    aria-pressed={parameters.mode === 'equatorial-field'}
+                    onClick={() => changeMode('equatorial-field')}
                 >
                     {t.field}
                 </button>
-            </div>
+            </Glide>
 
+            <div className="skychart-generator-fields">
             {parameters.mode === 'visible-hemisphere' ? (
                 <>
                     <label className="skychart-field">
@@ -108,8 +121,8 @@ function GeneratorForm({
                             min="-90"
                             max="90"
                             step="0.1"
-                            value={parameters.latitudeDeg}
-                            onChange={(event) => onParametersChange({
+                            value={inputValue(parameters.latitudeDeg)}
+                            onChange={(event) => setParameters({
                                 ...parameters,
                                 latitudeDeg: inputNumber(event),
                             })}
@@ -122,8 +135,8 @@ function GeneratorForm({
                             min="0"
                             max="24"
                             step="0.1"
-                            value={parameters.siderealTimeHours}
-                            onChange={(event) => onParametersChange({
+                            value={inputValue(parameters.siderealTimeHours)}
+                            onChange={(event) => setParameters({
                                 ...parameters,
                                 siderealTimeHours: inputNumber(event),
                             })}
@@ -139,8 +152,8 @@ function GeneratorForm({
                             min="0"
                             max="24"
                             step="0.1"
-                            value={parameters.centerRaHours}
-                            onChange={(event) => onParametersChange({
+                            value={inputValue(parameters.centerRaHours)}
+                            onChange={(event) => setParameters({
                                 ...parameters,
                                 centerRaHours: inputNumber(event),
                             })}
@@ -153,8 +166,8 @@ function GeneratorForm({
                             min="-90"
                             max="90"
                             step="0.1"
-                            value={parameters.centerDecDeg}
-                            onChange={(event) => onParametersChange({
+                            value={inputValue(parameters.centerDecDeg)}
+                            onChange={(event) => setParameters({
                                 ...parameters,
                                 centerDecDeg: inputNumber(event),
                             })}
@@ -167,8 +180,8 @@ function GeneratorForm({
                             min="2"
                             max="180"
                             step="1"
-                            value={parameters.angularDiameterDeg}
-                            onChange={(event) => onParametersChange({
+                            value={inputValue(parameters.angularDiameterDeg)}
+                            onChange={(event) => setParameters({
                                 ...parameters,
                                 angularDiameterDeg: inputNumber(event),
                             })}
@@ -181,8 +194,8 @@ function GeneratorForm({
                             min="-180"
                             max="180"
                             step="1"
-                            value={parameters.rotationDeg}
-                            onChange={(event) => onParametersChange({
+                            value={inputValue(parameters.rotationDeg)}
+                            onChange={(event) => setParameters({
                                 ...parameters,
                                 rotationDeg: inputNumber(event),
                             })}
@@ -198,36 +211,25 @@ function GeneratorForm({
                     min="-2"
                     max="8"
                     step="0.1"
-                    value={parameters.limitingMagnitude}
-                    onChange={(event) => {
-                        const limitingMagnitude = inputNumber(event)
-
-                        onParametersChange((currentParameters) => ({
-                            ...currentParameters,
-                            limitingMagnitude,
-                        }))
-                    }}
+                    value={inputValue(parameters.limitingMagnitude)}
+                    onChange={(event) => setParameters({
+                        ...parameters,
+                        limitingMagnitude: inputNumber(event),
+                    })}
                 />
             </label>
 
-            <div className="skychart-control-actions">
-                <button
-                    className="btn btn--primary"
-                    type="button"
-                    onClick={onGenerate}
-                    disabled={!dataReady}
-                >
-                    {t.generate}
-                </button>
-                <button
-                    className="btn"
-                    type="button"
-                    onClick={onGenerateRandom}
-                    disabled={!dataReady}
-                >
-                    {t.generateRandom}
-                </button>
             </div>
+
+            <button
+                className="btn"
+                type="submit"
+                disabled={!dataReady || Object.values(parameters).some(
+                    Number.isNaN,
+                )}
+            >
+                {t.generate}
+            </button>
 
             {!dataReady && (
                 <p className={
@@ -240,7 +242,7 @@ function GeneratorForm({
                         : t.loading}
                 </p>
             )}
-        </div>
+        </form>
     )
 }
 

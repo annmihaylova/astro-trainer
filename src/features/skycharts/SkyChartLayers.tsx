@@ -1,13 +1,12 @@
 import { memo } from 'react'
 import { CHART_CENTER } from './chartViewport'
 import type { SkyChartMarker } from './chartTypes'
+import { withTextGlyphs } from './exerciseLabels'
 import type { ProjectedConstellationHighlight } from './constellationBoundaries'
 import type { ProjectedStar, SkyChartLine } from './types'
 
 // Слои SVG-карты. Каждый обёрнут в memo: при перемещении и масштабе
 // меняется только viewBox, и тысячи звёзд не перерисовываются.
-
-const REFERENCE_COLOR = '#148a52'
 
 type StarsById = ReadonlyMap<string, ProjectedStar>
 
@@ -17,7 +16,7 @@ export const ConstellationHighlightLayer = memo(
     }: {
         highlights: readonly ProjectedConstellationHighlight[]
     }) {
-        return highlights.flatMap((highlight) => {
+        return highlights.flatMap((highlight, highlightIndex) => {
             const className = [
                 'sky-chart-constellation-highlight',
                 highlight.status === 'correct'
@@ -25,9 +24,10 @@ export const ConstellationHighlightLayer = memo(
                     : 'sky-chart-constellation-highlight--incorrect',
             ].join(' ')
 
+            // У Змеи две отдельные области с одним id.
             return highlight.paths.map((path, pathIndex) => (
                 <path
-                    key={`highlight-${highlight.id}-${pathIndex}`}
+                    key={`highlight-${highlightIndex}-${pathIndex}`}
                     d={path}
                     className={className}
                     fillRule="evenodd"
@@ -130,7 +130,7 @@ export const StarLayer = memo(function StarLayer({
             cx={star.x}
             cy={star.y}
             r={star.radius}
-            fill="#000000"
+            className="sky-chart-star"
         />
     ))
 })
@@ -164,125 +164,100 @@ function markerLabelPosition(marker: SkyChartMarker) {
     }
 }
 
-function markerStatusColor(marker: SkyChartMarker) {
-    if (marker.reference) {
-        return REFERENCE_COLOR
-    }
+/*
+ * Одна отметка. scale — сколько единиц карты в пикселе экрана:
+ * отметка не растёт вместе с приближенной картой и не закрывает
+ * место, которое ищут.
+ */
+export function MarkerGlyph({
+    marker,
+    scale,
+    className = '',
+}: {
+    marker: SkyChartMarker
+    scale: number
+    className?: string
+}) {
+    const labelPosition = markerLabelPosition(marker)
+    const status = marker.reference ? 'reference' : marker.status
 
-    if (marker.status === 'correct') {
-        return '#1f9d55'
-    }
+    return (
+        <g
+            className={[
+                'sky-chart-answer-marker',
+                status ? `sky-chart-answer-marker--${status}` : '',
+                marker.active === false
+                    ? 'sky-chart-answer-marker--inactive'
+                    : '',
+                className,
+            ].filter(Boolean).join(' ')}
+            transform={
+                `translate(${marker.x} ${marker.y}) scale(${scale})`
+            }
+        >
+            {marker.shape === 'cross' && (
+                <path d="M -7 -7 L 7 7 M -7 7 L 7 -7" />
+            )}
 
-    if (marker.status === 'partial') {
-        return '#d38b22'
-    }
+            {marker.shape === 'triangle' && (
+                <path d="M 0 -9 L 8 6 L -8 6 Z" />
+            )}
 
-    if (marker.status === 'incorrect') {
-        return '#d94d4d'
-    }
+            {marker.shape === 'dot' && <circle r="5" />}
 
-    return '#111111'
+            {marker.shape === 'ring' && (
+                <circle className="sky-chart-answer-marker-ring" r="11" />
+            )}
+
+            {marker.label && (
+                <text
+                    x={labelPosition.x}
+                    y={labelPosition.y}
+                    textAnchor={labelPosition.textAnchor}
+                    dominantBaseline={
+                        marker.labelPlacement === 'inward'
+                            ? 'middle'
+                            : undefined
+                    }
+                    className="sky-chart-answer-marker-label"
+                >
+                    {withTextGlyphs(marker.label)}
+                </text>
+            )}
+
+            {marker.secondaryLabel && (
+                <text
+                    x="13"
+                    y="9"
+                    className="sky-chart-answer-marker-label"
+                >
+                    {marker.secondaryLabel}
+                </text>
+            )}
+        </g>
+    )
 }
 
 export const MarkerLayer = memo(function MarkerLayer({
     markers,
+    scale,
+    movedMarkerId,
 }: {
     markers: readonly SkyChartMarker[]
+    scale: number
+    // эту отметку тащат: на старом месте остаётся тень
+    movedMarkerId?: string
 }) {
-    return markers.map((marker) => {
-        const labelPosition = markerLabelPosition(marker)
-        const statusColor = markerStatusColor(marker)
-        const shapeStyle = { stroke: statusColor }
-        const labelStyle = { fill: statusColor }
-
-        return (
-            <g
-                key={marker.id}
-                className={[
-                    'sky-chart-answer-marker',
-                    marker.active === false
-                        ? 'sky-chart-answer-marker--inactive'
-                        : '',
-                ].filter(Boolean).join(' ')}
-                transform={`translate(${marker.x} ${marker.y})`}
-            >
-                {marker.shape === 'cross' && (
-                    <>
-                        <line
-                            x1="-8"
-                            y1="-8"
-                            x2="8"
-                            y2="8"
-                            style={shapeStyle}
-                            vectorEffect="non-scaling-stroke"
-                        />
-                        <line
-                            x1="-8"
-                            y1="8"
-                            x2="8"
-                            y2="-8"
-                            style={shapeStyle}
-                            vectorEffect="non-scaling-stroke"
-                        />
-                    </>
-                )}
-
-                {marker.shape === 'triangle' && (
-                    <path
-                        d="M 0 -10 L 9 7 L -9 7 Z"
-                        style={shapeStyle}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                )}
-
-                {marker.shape === 'dot' && (
-                    <circle
-                        r="5"
-                        style={shapeStyle}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                )}
-
-                {marker.shape === 'ring' && (
-                    <circle
-                        r="12"
-                        fill="none"
-                        stroke={statusColor}
-                        strokeWidth="2.3"
-                        vectorEffect="non-scaling-stroke"
-                    />
-                )}
-
-                {marker.label && (
-                    <text
-                        x={labelPosition.x}
-                        y={labelPosition.y}
-                        textAnchor={labelPosition.textAnchor}
-                        dominantBaseline={
-                            marker.labelPlacement === 'inward'
-                                ? 'middle'
-                                : undefined
-                        }
-                        style={labelStyle}
-                        className="sky-chart-answer-marker-label"
-                    >
-                        {marker.label}
-                    </text>
-                )}
-
-                {marker.secondaryLabel && (
-                    <text
-                        x="13"
-                        y="9"
-                        style={labelStyle}
-                        className="sky-chart-answer-marker-secondary-label"
-                    >
-                        {marker.secondaryLabel}
-                    </text>
-                )}
-            </g>
-        )
-    })
+    return markers.map((marker) => (
+        <MarkerGlyph
+            className={marker.id === movedMarkerId
+                ? 'sky-chart-answer-marker--moved'
+                : ''}
+            key={marker.id}
+            marker={marker}
+            scale={scale}
+        />
+    ))
 })
 
 // Круг допуска рисуется ВНЕ clipPath, чтобы возле границы было
@@ -303,12 +278,7 @@ export const ToleranceLayer = memo(function ToleranceLayer({
                 cx={marker.x}
                 cy={marker.y}
                 r={marker.toleranceRadius}
-                fill="none"
-                stroke={REFERENCE_COLOR}
-                strokeWidth="1.5"
-                strokeDasharray="7 6"
-                opacity={marker.active === false ? 0.25 : 0.9}
-                pointerEvents="none"
+                className="sky-chart-tolerance"
                 vectorEffect="non-scaling-stroke"
             />
         ))

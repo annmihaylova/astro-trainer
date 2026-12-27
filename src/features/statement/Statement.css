@@ -1,0 +1,81 @@
+/*
+ * Условие задачи. Картинка из PDF сливается с карточкой: белый
+ * фон убирает смешивание, а в тёмной теме лист ещё и обращён.
+ */
+.statement {
+    position: relative;
+    border-radius: var(--radius-lg);
+    background: var(--material);
+    box-shadow: var(--material-rim);
+}
+
+.statement[aria-busy="true"] {
+    min-height: 60dvh;
+}
+
+.statement-message {
+    padding: var(--space-5);
+    color: var(--text-muted);
+}
+
+.statement-message a {
+    color: var(--accent);
+}
+
+.statement-sheets {
+    padding: var(--space-5);
+    overflow-x: auto;
+    border-radius: inherit;
+    /* смешивается только с тем, что внутри этого слоя */
+    background: var(--material);
+    isolation: isolate;
+    scrollbar-width: thin;
+}
+
+.statement-sheets[hidden] {
+    display: none;
+}
+
+.statement-sheets canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+}
+
+:root[data-theme="light"] .statement-sheets canvas {
+    filter: none;
+    mix-blend-mode: multiply;
+}
+
+.statement-sheets canvas + canvas {
+    margin-top: var(--space-4);
+}
+
+/* Нужна только там, где лист ужат до мелких букв. */
+.statement-zoom {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .statement-sheets {
+        padding: var(--space-3);
+    }
+
+    .statement--zoomed .statement-sheets canvas {
+        width: 640px;
+    }
+
+    .statement-zoom {
+        display: flex;
+        width: 100%;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        border-top: 1px solid var(--border);
+        color: var(--accent);
+        font-size: var(--text-sm);
+    }
+}

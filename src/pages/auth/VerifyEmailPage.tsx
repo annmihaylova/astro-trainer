@@ -26,30 +26,24 @@ import './AuthPage.css'
 
 const text = defineText({
     ru: {
-        checkingLink: 'Проверяем ссылку подтверждения...',
-        noToken: 'В ссылке отсутствует токен подтверждения.',
-        serverUnavailable: 'Не удалось связаться с сервером.',
+        checkingLink: 'Загрузка…',
+        noToken: 'Откройте ссылку из письма целиком.',
+        serverUnavailable: 'Нет связи. Проверьте интернет.',
         title: 'Подтверждение почты',
-        lead:
-            'Проверяем одноразовую '
-            + 'ссылку подтверждения.',
         toProfile: 'Перейти в профиль',
-        signIn: 'Войти в аккаунт',
-        backToProfile: 'Вернуться в профиль',
-        toSignIn: 'Перейти ко входу',
+        signIn: 'Войти',
+        backToProfile: 'Перейти в профиль',
+        toSignIn: 'Войти',
     },
     en: {
-        checkingLink: 'Checking the confirmation link...',
-        noToken: 'The link has no confirmation token.',
-        serverUnavailable: 'Could not reach the server.',
+        checkingLink: 'Loading…',
+        noToken: 'Open the full link from the email.',
+        serverUnavailable: 'No connection. Check your internet.',
         title: 'Email confirmation',
-        lead:
-            'Checking your one-time '
-            + 'confirmation link.',
         toProfile: 'Go to profile',
         signIn: 'Sign in',
-        backToProfile: 'Back to profile',
-        toSignIn: 'Go to sign in',
+        backToProfile: 'Go to profile',
+        toSignIn: 'Sign in',
     },
 })
 
@@ -196,8 +190,11 @@ function VerifyEmailPage() {
                 )
 
                 if (error instanceof ApiError) {
+                    // токен обрезан вместе со ссылкой
                     setMessage(
-                        error.message,
+                        error.status === 422
+                            ? currentText(text).noToken
+                            : error.message,
                     )
                 } else {
                     setMessage(
@@ -229,10 +226,6 @@ function VerifyEmailPage() {
                     <h1>
                         {t.title}
                     </h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
 

@@ -1,0 +1,28 @@
+/*
+ * Подложка выбранного пункта. Передний край уходит первым,
+ * задний догоняет: подложка тянется, как капля.
+ */
+:where(.glide) {
+    position: relative;
+    isolation: isolate;
+}
+
+.glide-thumb {
+    position: absolute;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    background: var(--thumb);
+    pointer-events: none;
+}
+
+.glide-thumb[data-glide="right"] {
+    transition:
+        right 260ms var(--ease-out),
+        left 440ms var(--spring);
+}
+
+.glide-thumb[data-glide="left"] {
+    transition:
+        left 260ms var(--ease-out),
+        right 440ms var(--spring);
+}

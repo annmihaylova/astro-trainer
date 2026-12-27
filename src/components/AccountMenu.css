@@ -3,27 +3,27 @@
  */
 .account-menu {
     position: relative;
-    flex-shrink: 0;
-    margin-left: auto;
+    justify-self: end;
 }
 
 .account-menu-trigger {
     display: flex;
-    width: 34px;
-    height: 34px;
+    position: relative;
+    width: 48px;
+    height: 48px;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid var(--border-strong);
     border-radius: 50%;
-    background: var(--surface-raised);
     color: var(--text);
-    transition: border-color 120ms ease;
 }
 
-.account-menu-trigger:hover,
-.account-menu-trigger[aria-expanded="true"] {
-    border-color: var(--text-faint);
+/* Телефон боком. */
+@media (max-height: 500px) {
+    .account-menu-trigger {
+        width: 44px;
+        height: 44px;
+    }
 }
 
 .account-menu-avatar {
@@ -37,12 +37,12 @@
     right: 0;
     z-index: 30;
     display: flex;
-    min-width: 220px;
+    min-width: 264px;
     flex-direction: column;
     padding: var(--space-2);
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    background: var(--glass-strong);
+    box-shadow: var(--menu-shadow);
 }
 
 .account-menu-user {
@@ -72,7 +72,7 @@
     display: block;
     width: 100%;
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius);
+    border-radius: calc(var(--radius-lg) - var(--space-2));
     color: var(--text);
     font-size: var(--text-sm);
     text-align: left;
@@ -80,9 +80,26 @@
 }
 
 .account-menu-item:hover {
-    background: var(--surface);
+    background: var(--fill);
 }
 
 .account-menu-item--logout {
     color: var(--danger-text);
+}
+
+.account-menu-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+@media (hover: none) {
+    .account-menu-dropdown .account-menu-item {
+        min-height: 44px;
+        align-content: center;
+    }
 }

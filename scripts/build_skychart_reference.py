@@ -59,6 +59,13 @@ CONSTELLATION_BOUNDARIES_URL = (
     "data/constellations.bounds.json"
 )
 
+# Figures of the IAU / Sky & Telescope charts, also accepted by the grader.
+CONSTELLATION_LINES_URL = (
+    "https://raw.githubusercontent.com/"
+    f"ofrohn/d3-celestial/{D3_CELESTIAL_COMMIT}/"
+    "data/constellations.lines.json"
+)
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "public" / "skycharts"
 
@@ -273,19 +280,77 @@ def line_segments(lines: list[list[int]]) -> set[frozenset[int]]:
     }
 
 
+def parse_atlas_figures(
+    lines_value: Any,
+    stars_value: Any,
+) -> list[dict[str, Any]]:
+    """Figures given by coordinates, turned into HIP numbers.
+
+    A vertex is the brightest star next to the given point, so that one
+    component of a wide pair does not split a figure in two.
+    """
+    stars = [
+        (
+            js_normalized_ra_deg(float(star["geometry"]["coordinates"][0])),
+            float(star["geometry"]["coordinates"][1]),
+            float(star["properties"]["mag"]),
+            int(star["id"]),
+        )
+        for star in stars_value["features"]
+        if float(star["properties"]["mag"]) <= 7
+    ]
+
+    def nearest_hip(point: list[float]) -> int:
+        ra_deg = js_normalized_ra_deg(float(point[0]))
+        dec_deg = float(point[1])
+        scale = math.cos(math.radians(dec_deg))
+        best = min(
+            (
+                math.hypot(
+                    ((star_ra - ra_deg + 540) % 360 - 180) * scale,
+                    star_dec - dec_deg,
+                ) * 10 + magnitude * 0.2,
+                hip,
+            )
+            for star_ra, star_dec, magnitude, hip in stars
+            if abs(star_dec - dec_deg) < 0.5
+        )
+
+        return best[1]
+
+    # Serpens comes as two features, the head and the tail: one figure here.
+    figures: dict[str, list[list[int]]] = {}
+    for feature in lines_value["features"]:
+        figures.setdefault(feature["id"].strip(), []).extend(
+            [nearest_hip(point) for point in line]
+            for line in feature["geometry"]["coordinates"]
+        )
+
+    return [{"iau": iau, "lines": lines} for iau, lines in figures.items()]
+
+
 def build_alternatives(
     constellations: list[dict[str, Any]],
     cache_dir: Path | None,
 ) -> list[dict[str, Any]]:
-    """Figures of newer Stellarium versions that differ from the main ones."""
+    """Other published figures that differ from the main ones."""
     known = {
         item["iau"]: [line_segments(item["lines"])]
         for item in constellations
     }
     alternatives: list[dict[str, Any]] = []
 
-    for url in STELLARIUM_ALTERNATIVE_URLS:
-        for item in parse_constellations(download_json(url, cache_dir)):
+    figure_sets = [
+        parse_constellations(download_json(url, cache_dir))
+        for url in STELLARIUM_ALTERNATIVE_URLS
+    ]
+    figure_sets.append(parse_atlas_figures(
+        download_json(CONSTELLATION_LINES_URL, cache_dir),
+        download_json(HIPPARCOS_STARS_URL, cache_dir),
+    ))
+
+    for figures in figure_sets:
+        for item in figures:
             segments = line_segments(item["lines"])
             seen = known.setdefault(item["iau"], [])
 
@@ -314,6 +379,7 @@ def build_stellarium_reference(cache_dir: Path | None) -> dict[str, Any]:
         "sources": [
             STELLARIUM_MODERN_URL,
             *STELLARIUM_ALTERNATIVE_URLS,
+            CONSTELLATION_LINES_URL,
             HIPPARCOS_STARS_URL,
         ],
         "constellations": constellations,

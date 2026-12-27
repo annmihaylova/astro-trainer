@@ -9,18 +9,12 @@ import { defineText, useText } from '../../i18n/text'
 
 const text = defineText({
     ru: {
-        title: 'Как читать карту неба',
-        lead: 'Всё, что нужно для скайчарта и тестов '
-            + 'по круглым картам: стороны света, широта, '
-            + 'звёздное время, координаты и особые точки.',
+        title: 'Как читать карту',
         contents: 'Темы теории',
         steps: 'Порядок действий на скайчарте',
     },
     en: {
-        title: 'How to read a sky chart',
-        lead: 'Everything you need for the sky chart round and '
-            + 'tests on round charts: cardinal points, latitude, '
-            + 'sidereal time, coordinates and special points.',
+        title: 'Reading a chart',
         contents: 'Theory topics',
         steps: 'Working through a sky chart, step by step',
     },
@@ -37,33 +31,28 @@ function TheoryPage() {
     const skyChartSteps = useSkyChartSteps()
 
     return (
-        <section className="nabla-content-page">
-            <div className="nabla-intro">
-                <h2>{t.title}</h2>
-
-                <p>
-                    {t.lead}
-                </p>
-            </div>
+        <>
+            <header className="page-header">
+                <h1>{t.title}</h1>
+            </header>
 
             <TheoryTopicList
                 contentsLabel={t.contents}
-                section="nabla"
                 topics={topics}
-            />
+            >
+                <section className="nabla-steps">
+                    <h2>{t.steps}</h2>
 
-            <section className="nabla-steps">
-                <h3>{t.steps}</h3>
-
-                <ol>
-                    {skyChartSteps.map((step) => (
-                        <li key={step}>
-                            <MathText text={step} />
-                        </li>
-                    ))}
-                </ol>
-            </section>
-        </section>
+                    <ol>
+                        {skyChartSteps.map((step) => (
+                            <li key={step}>
+                                <MathText text={step} />
+                            </li>
+                        ))}
+                    </ol>
+                </section>
+            </TheoryTopicList>
+        </>
     )
 }
 

@@ -5,13 +5,11 @@ import { currentText, defineText } from '../i18n/text'
 const text = defineText({
     ru: {
         serverUnavailable:
-            'Не удалось связаться с сервером. '
-            + 'Проверьте, запущен ли backend.',
+            'Нет связи. Проверьте интернет.',
     },
     en: {
         serverUnavailable:
-            'Could not reach the server. '
-            + 'Check that the backend is running.',
+            'No connection. Check your internet.',
     },
 })
 

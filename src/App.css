@@ -1,13 +1,14 @@
 /*
- * Общая разметка страниц: контейнер, заголовок
- * страницы, вкладки раздела, главная страница
- * и заглушка для разделов в разработке.
+ * Общая разметка страниц: контейнер, заголовок,
+ * вкладки раздела и заглушка для разделов
+ * в разработке. Главная — в pages/home-page.css.
  */
 
 .page {
     max-width: var(--content-width);
     margin: 0 auto;
-    padding: var(--space-6) var(--space-5) var(--space-7);
+    padding: var(--space-5) max(var(--space-5), env(safe-area-inset-right))
+        var(--space-7) max(var(--space-5), env(safe-area-inset-left));
 }
 
 .page-header {
@@ -19,6 +20,11 @@
 
 .page-header h1 {
     font-size: var(--text-2xl);
+    letter-spacing: -0.01em;
+}
+
+.page-header a:not(.btn) {
+    color: var(--accent);
 }
 
 .page-lead {
@@ -28,13 +34,34 @@
 
 
 /*
- * Вкладки внутри раздела (Обзор · Мессье · Звёзды …).
+ * Возврат в раздел.
+ */
+.page-back {
+    display: inline-flex;
+    margin-bottom: var(--space-4);
+    gap: var(--space-1);
+    align-items: center;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-decoration: none;
+}
+
+.page-back:hover {
+    color: var(--text);
+}
+
+
+/*
+ * Вкладки внутри раздела (Решения, Шпаргалка): строка текста,
+ * под выбранной вкладкой — подложка. Она часть страницы, не стекло.
  */
 .section-tabs {
     display: flex;
-    gap: var(--space-1);
-    margin-bottom: var(--space-5);
-    border-bottom: 1px solid var(--border);
+    width: fit-content;
+    max-width: 100%;
+    flex-shrink: 0;
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-pill);
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -44,192 +71,61 @@
 }
 
 .section-tab {
-    flex-shrink: 0;
-    margin-bottom: -1px;
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 2px solid transparent;
+    display: flex;
+    min-height: 36px;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
     color: var(--text-muted);
-    font-size: var(--text-sm);
+    font-size: 15px;
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
-    transition:
-        color 120ms ease,
-        border-color 120ms ease;
+    transition: color 200ms ease;
 }
 
-.section-tab:hover {
-    color: var(--text);
-}
-
+.section-tab:hover,
 .section-tab--active {
-    border-bottom-color: var(--accent);
     color: var(--text);
 }
 
-
-/*
- * Главная: сразу четыре раздела.
- */
-.home-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-}
-
-.home-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-}
-
-.home-card-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.home-card-heading {
-    flex: 1;
-    min-width: 0;
-}
-
-.home-card {
-    transition: border-color 120ms ease;
-}
-
-.home-card:hover {
-    border-color: var(--border-strong);
+/* ряд обрезает всё снаружи, поэтому рамка фокуса внутри */
+.section-tab:focus-visible {
+    outline-offset: -2px;
 }
 
 
-/*
- * Значок раздела: иконка на мягком фоне
- * цвета раздела.
- */
-.section-icon {
-    display: grid;
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
-    place-items: center;
-    border-radius: var(--radius);
-}
-
-.section-icon--nabla {
-    background: var(--section-nabla-soft);
-    color: var(--section-nabla);
-}
-
-.section-icon--blitz {
-    background: var(--section-blitz-soft);
-    color: var(--section-blitz);
-}
-
-.section-icon--practice {
-    background: var(--section-practice-soft);
-    color: var(--section-practice);
-}
-
-.section-icon--theory {
-    background: var(--section-theory-soft);
-    color: var(--section-theory);
-}
-
-.home-card-title {
-    color: var(--text);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.home-card-title:hover {
-    color: var(--accent);
-}
-
-.home-card-subtitle {
-    color: var(--text-faint);
-    font-size: var(--text-sm);
-}
-
-.home-card-description {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
-.home-card-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: auto 0 0;
-    padding: var(--space-2) 0 0;
-    list-style: none;
-}
-
-.home-card-links a {
-    display: inline-block;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    color: var(--text);
-    font-size: var(--text-sm);
-    text-decoration: none;
-    transition:
-        background-color 120ms ease,
-        border-color 120ms ease;
-}
-
-.home-card-links a:hover {
-    border-color: var(--text-faint);
-    background: var(--surface-raised);
-}
-
-.home-card--soon .home-card-links a {
-    color: var(--text-muted);
-}
-
-.status-badge {
-    flex-shrink: 0;
-    padding: 2px var(--space-2);
-    border-radius: var(--radius-sm);
-    background: var(--surface-raised);
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-}
-
-
-/*
- * Заглушка для разделов, которые ещё не готовы.
- */
-.placeholder {
-    display: flex;
-    max-width: 520px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-4);
-}
-
-
-@media (max-width: 560px) {
-    .section-tab {
-        padding: var(--space-2);
-    }
-}
 
 @media (max-width: 760px) {
     .page {
-        padding: var(--space-5) var(--space-4) var(--space-6);
+        padding: var(--space-4) var(--space-4) var(--space-6);
     }
 
     .page-header h1 {
         font-size: var(--text-xl);
     }
 
-    .home-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .page-header--section h1 {
+        font-size: var(--text-2xl);
+    }
+
+    .section-tabs {
+        width: 100%;
+        margin: var(--space-2) 0 var(--space-4);
+    }
+
+    .section-tab {
+        min-height: 40px;
+        padding: 0 10px;
+    }
+}
+
+/* Палец крупнее курсора. */
+@media (hover: none) {
+    .section-tab,
+    .page-back {
+        min-height: 44px;
     }
 }

@@ -17,22 +17,6 @@ import type {
     BoundStellariumReference,
 } from '../../../features/skycharts/stellariumReference'
 import type { CatalogStar } from '../../../features/skycharts/types'
-import { currentText, defineText } from '../../../i18n/text'
-
-const text = defineText({
-    ru: {
-        catalogFetch: 'Каталог не загрузился',
-        catalog: 'Не удалось загрузить каталог звёзд.',
-        stellarium: 'Не удалось загрузить линии созвездий Stellarium.',
-        boundaries: 'Не удалось загрузить границы созвездий IAU.',
-    },
-    en: {
-        catalogFetch: 'The catalog did not load',
-        catalog: 'Could not load the star catalog.',
-        stellarium: 'Could not load the Stellarium constellation lines.',
-        boundaries: 'Could not load the IAU constellation boundaries.',
-    },
-})
 
 const EMPTY_BOUNDARIES: readonly ConstellationBoundary[] = []
 
@@ -40,12 +24,8 @@ async function fetchStarCatalog(signal: AbortSignal) {
     return await fetchSkyChartJson(
         '/skycharts/stars.json',
         signal,
-        currentText(text).catalogFetch,
+        'stars.json',
     ) as CatalogStar[]
-}
-
-function errorMessage(error: unknown, fallback: string) {
-    return error instanceof Error ? error.message : fallback
 }
 
 // Каталог звёзд, эталон Stellarium (привязанный к каталогу) и границы
@@ -55,15 +35,13 @@ function errorMessage(error: unknown, fallback: string) {
 export function useSkyChartData(
     onReferenceReady: (reference: BoundStellariumReference) => void,
 ) {
-    const [catalogError, setCatalogError] = useState<string | null>(null)
+    const [hasFailed, setHasFailed] = useState(false)
     const [boundReference, setBoundReference] = (
         useState<BoundStellariumReference | null>(null)
     )
-    const [stellariumError, setStellariumError] = useState<string | null>(null)
     const [constellationBoundaries, setConstellationBoundaries] = (
         useState<readonly ConstellationBoundary[]>(EMPTY_BOUNDARIES)
     )
-    const [boundariesError, setBoundariesError] = useState<string | null>(null)
 
     useEffect(() => {
         const abortController = new AbortController()
@@ -80,32 +58,11 @@ export function useSkyChartData(
                 return
             }
 
-            if (catalogResult.status === 'rejected') {
-                if (!isAbortError(catalogResult.reason)) {
-                    setCatalogError(errorMessage(
-                        catalogResult.reason,
-                        currentText(text).catalog,
-                    ))
-                }
-            } else {
-                setCatalogError(null)
-            }
-
-            if (referenceResult.status === 'rejected') {
-                if (!isAbortError(referenceResult.reason)) {
-                    setStellariumError(errorMessage(
-                        referenceResult.reason,
-                        currentText(text).stellarium,
-                    ))
-                }
-            } else {
-                setStellariumError(null)
-            }
-
             if (
                 catalogResult.status !== 'fulfilled'
                 || referenceResult.status !== 'fulfilled'
             ) {
+                setHasFailed(true)
                 return
             }
 
@@ -136,16 +93,10 @@ export function useSkyChartData(
                 )
 
                 setConstellationBoundaries(loadedBoundaries)
-                setBoundariesError(null)
             } catch (error) {
-                if (isAbortError(error)) {
-                    return
+                if (!isAbortError(error)) {
+                    setHasFailed(true)
                 }
-
-                setBoundariesError(errorMessage(
-                    error,
-                    currentText(text).boundaries,
-                ))
             }
         }
 
@@ -156,9 +107,7 @@ export function useSkyChartData(
 
     return {
         boundReference,
-        catalogError,
-        stellariumError,
         constellationBoundaries,
-        boundariesError,
+        hasFailed,
     }
 }

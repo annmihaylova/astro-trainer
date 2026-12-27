@@ -51,67 +51,43 @@ import './ProfilePage.css'
 const text = defineText({
     ru: {
         loadFailed:
-            'Не удалось загрузить прогресс '
-            + 'с сервера.',
-        signInRequired:
-            'Необходимо войти '
-            + 'в аккаунт.',
-        checkInbox:
-            '. Проверьте почту, '
-            + 'в том числе папку «Спам».',
-        linkFailed:
-            'Не удалось создать '
-            + 'ссылку подтверждения.',
-        kicker: 'Личный кабинет',
+            'Прогресс не загрузился.',
+        signInRequired: 'Войдите снова.',
+        verificationFailed: 'Письмо не отправлено. Попробуйте позже.',
+        verificationSent: 'Письмо отправлено. Проверьте и папку «Спам».',
+        verify: 'Подтвердить почту',
+        sending: 'Отправляем…',
+        account: 'Аккаунт',
         login: 'Логин',
         email: 'Электронная почта',
-        emailConfirmation: 'Подтверждение почты',
-        verified: 'Подтверждена',
-        notVerified: 'Пока не подтверждена',
-        sendingLink: 'Создаём ссылку...',
-        resendLink: 'Отправить ссылку ещё раз',
         registrationDate: 'Дата регистрации',
         progress: 'Прогресс',
-        loadingProgress: 'Загружаем прогресс с сервера…',
-        retry: 'Попробовать снова',
-        messier: 'Объекты Мессье',
-        mainStars: 'Основные звёзды',
-        allStars: 'Вся колода звёзд',
-        totalStars: 'Всего звёзд',
-        blitz: 'Формулы блица',
-        totalCards: 'Всего карточек',
+        loadingProgress: 'Загрузка…',
+        retry: 'Повторить',
+        messier: 'Мессье',
+        mainStars: 'Звёзды: основные',
+        allStars: 'Звёзды: все',
+        blitz: 'Карточки',
     },
     en: {
         loadFailed:
-            'Could not load progress '
-            + 'from the server.',
-        signInRequired:
-            'Please sign in '
-            + 'to your account.',
-        checkInbox:
-            '. Check your inbox, '
-            + 'including the spam folder.',
-        linkFailed:
-            'Could not create '
-            + 'a confirmation link.',
-        kicker: 'Profile',
+            'Progress did not load.',
+        signInRequired: 'Please sign in again.',
+        verificationFailed: 'The email was not sent. Please try later.',
+        verificationSent: 'Email sent. Check your spam folder too.',
+        verify: 'Confirm email',
+        sending: 'Sending…',
+        account: 'Account',
         login: 'Username',
         email: 'Email',
-        emailConfirmation: 'Email confirmation',
-        verified: 'Confirmed',
-        notVerified: 'Not confirmed yet',
-        sendingLink: 'Creating link...',
-        resendLink: 'Send the link again',
         registrationDate: 'Registered on',
         progress: 'Progress',
-        loadingProgress: 'Loading progress from the server…',
+        loadingProgress: 'Loading…',
         retry: 'Try again',
-        messier: 'Messier objects',
-        mainStars: 'Main stars',
-        allStars: 'Full star deck',
-        totalStars: 'Total stars',
-        blitz: 'Blitz formulas',
-        totalCards: 'Total cards',
+        messier: 'Messier',
+        mainStars: 'Stars: main',
+        allStars: 'Stars: all',
+        blitz: 'Cards',
     },
 })
 
@@ -331,13 +307,8 @@ function ProfilePage() {
         setVerificationError(false)
 
         try {
-            const responseMessage =
-                await requestVerificationEmail()
-
-            setVerificationMessage(
-                responseMessage
-                + t.checkInbox,
-            )
+            await requestVerificationEmail()
+            setVerificationMessage(t.verificationSent)
         } catch (error) {
             setVerificationError(true)
 
@@ -347,7 +318,7 @@ function ProfilePage() {
                 )
             } else {
                 setVerificationMessage(
-                    t.linkFailed,
+                    t.verificationFailed,
                 )
             }
         } finally {
@@ -360,103 +331,14 @@ function ProfilePage() {
         <main className="page profile-page">
             <section className="profile-card">
                 <div className="profile-heading">
-                    <p className="profile-kicker">
-                        {t.kicker}
-                    </p>
-
                     <h1>
                         {user.first_name}{' '}
                         {user.last_name}
                     </h1>
                 </div>
 
-                <dl className="profile-details">
-                    <div>
-                        <dt>{t.login}</dt>
-                        <dd>@{user.login}</dd>
-                    </div>
-
-                    <div>
-                        <dt>
-                            {t.email}
-                        </dt>
-                        <dd>{user.email}</dd>
-                    </div>
-
-                    <div>
-                        <dt>
-                            {t.emailConfirmation}
-                        </dt>
-
-                        <dd>
-                            <span
-                                className={
-                                    user.email_verified
-                                        ? (
-                                            'profile-email-status '
-                                            + 'profile-email-status--verified'
-                                        )
-                                        : (
-                                            'profile-email-status '
-                                            + 'profile-email-status--pending'
-                                        )
-                                }
-                            >
-                                {user.email_verified
-                                    ? t.verified
-                                    : t.notVerified}
-                            </span>
-
-                            {!user.email_verified ? (
-                                <div className="profile-email-actions">
-                                    <button
-                                        className="profile-email-button"
-                                        disabled={
-                                            isSendingVerification
-                                        }
-                                        onClick={
-                                            handleSendVerification
-                                        }
-                                        type="button"
-                                    >
-                                        {isSendingVerification
-                                            ? t.sendingLink
-                                            : t.resendLink}
-                                    </button>
-
-                                    {verificationMessage ? (
-                                        <p
-                                            className={
-                                                verificationError
-                                                    ? (
-                                                        'profile-email-message '
-                                                        + 'profile-email-message--error'
-                                                    )
-                                                    : 'profile-email-message'
-                                            }
-                                        >
-                                            {verificationMessage}
-                                        </p>
-                                    ) : null}
-                                </div>
-                            ) : null}
-                        </dd>
-                    </div>
-
-                    <div>
-                        <dt>
-                            {t.registrationDate}
-                        </dt>
-                        <dd>
-                            {registrationDate}
-                        </dd>
-                    </div>
-                </dl>
-
                 <section className="profile-progress">
-                    <div className="profile-progress-heading">
-                        <h2>{t.progress}</h2>
-                    </div>
+                    <h2>{t.progress}</h2>
 
                     {isProgressLoading ? (
                         <div className="profile-progress-state">
@@ -472,6 +354,7 @@ function ProfilePage() {
                             <p>{progressError}</p>
 
                             <button
+                                className="btn"
                                 onClick={() => {
                                     setProgressRequestVersion(
                                         (version) =>
@@ -513,7 +396,6 @@ function ProfilePage() {
                                 }
                             />
 
-                            <div className="profile-progress-stars-grid">
                                 <DeckProgressStrip
                                     inProgress={
                                         starsProgress
@@ -546,7 +428,6 @@ function ProfilePage() {
                                             .main
                                             .total
                                     }
-                                    totalLabel={t.totalStars}
                                 />
 
                                 <DeckProgressStrip
@@ -581,9 +462,7 @@ function ProfilePage() {
                                             .all
                                             .total
                                     }
-                                    totalLabel={t.totalStars}
                                 />
-                            </div>
 
                             <DeckProgressStrip
                                 inProgress={
@@ -611,7 +490,6 @@ function ProfilePage() {
                                     blitzProgress
                                         .total
                                 }
-                                totalLabel={t.totalCards}
                             />
                         </div>
                     )}
@@ -619,6 +497,69 @@ function ProfilePage() {
                     {/* Загружается сама: её ошибка
                         не мешает остальным карточкам. */}
                     <SkyChartHistoryCard />
+                </section>
+
+                <section className="profile-progress">
+                    <h2>{t.account}</h2>
+
+                    <dl className="profile-details">
+                        <div>
+                            <dt>{t.login}</dt>
+                            <dd>@{user.login}</dd>
+                        </div>
+
+                        <div>
+                            <dt>
+                                {t.email}
+                            </dt>
+                            <dd>
+                                {user.email}
+
+                                {!user.email_verified ? (
+                                    <div className="profile-email-actions">
+                                        <button
+                                            className="btn"
+                                            disabled={
+                                                isSendingVerification
+                                            }
+                                            onClick={
+                                                handleSendVerification
+                                            }
+                                            type="button"
+                                        >
+                                            {isSendingVerification
+                                                ? t.sending
+                                                : t.verify}
+                                        </button>
+
+                                        {verificationMessage ? (
+                                            <p
+                                                className={
+                                                    verificationError
+                                                        ? (
+                                                            'profile-email-message '
+                                                            + 'profile-email-message--error'
+                                                        )
+                                                        : 'profile-email-message'
+                                                }
+                                            >
+                                                {verificationMessage}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                ) : null}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>
+                                {t.registrationDate}
+                            </dt>
+                            <dd>
+                                {registrationDate}
+                            </dd>
+                        </div>
+                    </dl>
                 </section>
             </section>
         </main>

@@ -1,19 +1,33 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, Download, ExternalLink } from 'lucide-react'
 
-import NotebookCells from '../../components/NotebookCells'
-import NotebookHtml from '../../components/NotebookHtml'
+import BackLink from '../../components/BackLink'
+import {
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    Download,
+    ExternalLink,
+    SquareTerminal,
+} from 'lucide-react'
+
+import LoadError from '../../components/LoadError'
+import PrakAnswer from '../../components/PrakAnswer'
+import Statement from '../../features/statement/Statement'
 import {
     loadPrakIndex,
-    loadPrakSolution,
     prakFileUrl,
-    type PrakSolution,
     type PrakTask,
 } from '../../data/praks'
+import { useAuth } from '../../auth/useAuth'
+import {
+    setPrakSolved,
+    usePrakProgress,
+} from '../../progress/prakProgress'
 
 import { useLanguage } from '../../i18n/language'
-import { currentText, defineText, useText } from '../../i18n/text'
+import { usePageTransition } from '../../pageTransition'
+import { defineText, useText } from '../../i18n/text'
 import './practice-page.css'
 
 
@@ -21,21 +35,23 @@ const text = defineText({
     ru: {
         // подписи к файлам для скачивания по расширению
         fileLabels: {
-            ipynb: 'Тетрадка .ipynb',
+            ipynb: 'Ноутбук .ipynb',
             py: 'Код .py',
             pdf: 'PDF',
         } as Record<string, string>,
-        notFound: 'Такой задачи нет',
+        notFound: 'Такой задачи нет.',
         allTasks: 'Все задачи',
-        gist: 'Условие коротко',
-        statement: 'Полное условие (astroedu.ru)',
+        notebook: 'Решать в ноутбуке',
+        resumeNotebook: 'Продолжить в ноутбуке',
         originalTitle: '',
-        data: 'Данные (astroedu.ru, zip)',
+        data: 'Скачать данные',
+        answer: 'Ответ',
         solution: 'Решение',
-        dataNote: 'Чтобы запустить тетрадку, положите файлы '
-            + 'из архива с данными в ту же папку.',
-        show: 'Показать решение',
-        loading: 'Загрузка…',
+        showCode: 'Код',
+        files: 'Скачать решение',
+        markSolved: 'Отметить решённой',
+        solved: 'Решено',
+        otherTasks: 'Соседние задачи',
     },
     en: {
         fileLabels: {
@@ -43,95 +59,84 @@ const text = defineText({
             py: 'Code .py',
             pdf: 'PDF',
         },
-        notFound: 'There is no such problem',
+        notFound: 'There is no such problem.',
         allTasks: 'All problems',
-        gist: 'The problem in brief',
-        statement: 'Full statement (astroedu.ru, in Russian)',
+        notebook: 'Solve in a notebook',
+        resumeNotebook: 'Continue in the notebook',
         originalTitle: 'Official title:',
-        data: 'Data (astroedu.ru, zip)',
+        data: 'Download the data',
+        answer: 'Answer',
         solution: 'Solution',
-        dataNote: 'To run the notebook, put the files '
-            + 'from the data archive in the same folder.',
-        show: 'Show solution',
-        loading: 'Loading…',
+        showCode: 'Code',
+        files: 'Download the solution',
+        markSolved: 'Mark as solved',
+        solved: 'Solved',
+        otherTasks: 'Neighbouring problems',
     },
 })
 
 
+type View = 'answer' | 'solution'
+
+
 /*
- * Страница задачи: суть условия своими словами,
- * ссылки на условие и данные на astroedu.ru,
- * файлы решения и само решение (по кнопке,
- * чтобы сначала можно было решить самой).
+ * Страница задачи: ноутбук и данные, официальное условие
+ * и в конце ответ с решением. Они открываются по отдельности,
+ * чтобы можно было свериться, не подглядывая в ход решения.
  */
-function PracticeTaskPage() {
+function PracticeTask({ taskId }: { taskId: string }) {
     const t = useText(text)
     const language = useLanguage()
-    const { taskId = '' } = useParams()
-    // задача и решение запоминаются вместе с языком,
-    // поэтому после переключения грузятся заново
-    const [loadedTask, setLoadedTask] = useState<{
-        key: string
-        task: PrakTask
+    const userId = useAuth().user?.id
+    const { solved, started, isReady } = usePrakProgress()
+    const openPage = usePageTransition()
+    // список запоминается вместе с языком,
+    // поэтому после переключения грузится заново
+    const [loadedTasks, setLoadedTasks] = useState<{
+        language: string
+        tasks: PrakTask[]
     } | null>(null)
-    const [loadedSolution, setLoadedSolution] = useState<{
-        key: string
-        solution: PrakSolution
-    } | null>(null)
-    const [isOpen, setIsOpen] = useState(false)
+    const [view, setView] = useState<View | null>(null)
+    const [showCode, setShowCode] = useState(true)
     const [error, setError] = useState<string | null>(null)
-    const loadKey = language + '/' + taskId
-    const task = loadedTask?.key === loadKey
-        ? loadedTask.task
+    const tasks = loadedTasks?.language === language
+        ? loadedTasks.tasks
         : null
-    const solution = loadedSolution?.key === loadKey
-        ? loadedSolution.solution
-        : null
+    const taskIndex = tasks?.findIndex(({ id }) => id === taskId) ?? -1
+    const task = tasks?.[taskIndex]
 
     useEffect(() => {
         loadPrakIndex(language)
-            .then((tasks) => {
-                const found = tasks.find((item) => item.id === taskId)
-
-                if (!found) {
-                    throw new Error(currentText(text).notFound)
-                }
-
-                setLoadedTask({ key: language + '/' + taskId, task: found })
+            .then((list) => {
+                setLoadedTasks({ language, tasks: list })
+                setError(null)
             })
             .catch((reason: Error) => setError(reason.message))
-    }, [language, taskId])
+    }, [language])
 
-    useEffect(() => {
-        if (isOpen && solution === null) {
-            loadPrakSolution(taskId, language)
-                .then((data) => setLoadedSolution({
-                    key: language + '/' + taskId,
-                    solution: data,
-                }))
-                .catch((reason: Error) => setError(reason.message))
-        }
-    }, [isOpen, language, solution, taskId])
+    const isSolved = solved.has(taskId)
+    const previousTask = tasks?.[taskIndex - 1]
+    const nextTask = tasks?.[taskIndex + 1]
+    const views: [View, string][] = [
+        ['answer', t.answer],
+        ['solution', t.solution],
+    ]
 
     return (
         <main className="page practice-task-page">
-            <Link
-                className="practice-back"
-                to="/practice"
-            >
-                <ArrowLeft size={16} />
-                {t.allTasks}
-            </Link>
+            <BackLink title={t.allTasks} to="/practice" />
 
-            {error ? (
-                <p className="practice-error">{error}</p>
+            {error ? <LoadError message={error} /> : null}
+
+            {tasks && !task ? (
+                <p className="page-lead">{t.notFound}</p>
             ) : null}
 
             {task ? (
                 <>
                     <header className="page-header">
-                        <p className="practice-task-series">
-                            {task.series} · {task.task}
+                        <p className="practice-task-code">
+                            {task.series} {task.task}
                         </p>
 
                         <h1>{task.title}</h1>
@@ -145,100 +150,189 @@ function PracticeTaskPage() {
                         ) : null}
                     </header>
 
-                    <section className="practice-block">
-                        <h2>{t.gist}</h2>
+                    <div className="practice-links">
+                        <Link
+                            className="btn btn--primary"
+                            onClick={(event) => openPage(
+                                event,
+                                `/practice/${task.id}/notebook`,
+                                'forward',
+                            )}
+                            to={`/practice/${task.id}/notebook`}
+                        >
+                            <SquareTerminal aria-hidden="true" size={18} />
+                            {started.has(taskId)
+                                ? t.resumeNotebook
+                                : t.notebook}
+                        </Link>
 
-                        <NotebookHtml
-                            className="nb-markdown"
-                            html={task.gist}
-                        />
+                        {task.dataUrl ? (
+                            <a className="btn" href={task.dataUrl}>
+                                <Download aria-hidden="true" size={16} />
+                                {t.data}
+                            </a>
+                        ) : null}
 
-                        <div className="practice-links">
+                        {task.extraLinks.map((link) => (
                             <a
-                                href={task.statementUrl}
+                                className="btn"
+                                href={link.url}
+                                key={link.url}
                                 rel="noreferrer"
                                 target="_blank"
                             >
-                                <ExternalLink size={14} />
-                                {t.statement}
+                                <ExternalLink aria-hidden="true" size={16} />
+                                {link.title}
                             </a>
+                        ))}
+                    </div>
 
-                            {task.dataUrl ? (
-                                <a
-                                    href={task.dataUrl}
-                                    rel="noreferrer"
-                                    target="_blank"
-                                >
-                                    <ExternalLink size={14} />
-                                    {t.data}
-                                </a>
-                            ) : null}
+                    <Statement task={task} />
 
-                            {task.extraLinks.map((link) => (
-                                <a
-                                    href={link.url}
-                                    key={link.url}
-                                    rel="noreferrer"
-                                    target="_blank"
-                                >
-                                    <ExternalLink size={14} />
-                                    {link.title}
-                                </a>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section className="practice-block">
-                        <h2>{t.solution}</h2>
-
-                        <div className="practice-downloads">
-                            {task.files.map((file) => (
-                                <a
-                                    className="btn"
-                                    download
-                                    href={prakFileUrl(task.id, file, language)}
-                                    key={file}
-                                >
-                                    <Download size={16} />
-                                    {t.fileLabels[file.split('.').pop() ?? '']
-                                        ?? file}
-                                </a>
-                            ))}
-                        </div>
-
-                        {task.dataUrl ? (
-                            <p className="practice-note">
-                                {t.dataNote}
-                            </p>
-                        ) : (
-                            <div className="practice-note" />
-                        )}
-
-                        {isOpen ? null : (
+                    <div className="practice-toolbar">
+                        {views.map(([value, label]) => (
                             <button
-                                className="btn btn--primary"
-                                onClick={() => setIsOpen(true)}
+                                aria-expanded={view === value}
+                                className="btn"
+                                key={value}
+                                onClick={() => setView(
+                                    view === value ? null : value,
+                                )}
                                 type="button"
                             >
-                                {t.show}
+                                {label}
                             </button>
-                        )}
+                        ))}
 
-                        {isOpen && solution === null && !error ? (
-                            <p className="page-lead">{t.loading}</p>
+                        {view === 'solution' ? (
+                            <label className="practice-code-toggle">
+                                <input
+                                    checked={showCode}
+                                    onChange={(event) =>
+                                        setShowCode(event.target.checked)
+                                    }
+                                    type="checkbox"
+                                />
+                                {t.showCode}
+                            </label>
+                        ) : null}
+                    </div>
+
+                    {view ? (
+                        <PrakAnswer
+                            part={view}
+                            showCode={showCode}
+                            taskId={task.id}
+                        />
+                    ) : null}
+
+                    {view === 'solution' ? (
+                        <section className="practice-files">
+                            <h2>{t.files}</h2>
+
+                            <div className="practice-downloads">
+                                {task.files.map((file) => (
+                                    <a
+                                        className="btn"
+                                        download
+                                        href={prakFileUrl(
+                                            task.id,
+                                            file,
+                                            language,
+                                        )}
+                                        key={file}
+                                    >
+                                        <Download
+                                            aria-hidden="true"
+                                            size={16}
+                                        />
+                                        {t.fileLabels[
+                                            file.split('.').pop() ?? ''
+                                        ] ?? file}
+                                    </a>
+                                ))}
+                            </div>
+                        </section>
+                    ) : null}
+
+                    <button
+                        aria-pressed={isSolved}
+                        className="btn practice-solved-button"
+                        disabled={!isReady}
+                        onClick={() => {
+                            if (userId !== undefined) {
+                                setPrakSolved(userId, taskId, !isSolved)
+                            }
+                        }}
+                        type="button"
+                    >
+                        <Check aria-hidden="true" size={16} />
+                        {isSolved ? t.solved : t.markSolved}
+                    </button>
+
+                    <nav
+                        aria-label={t.otherTasks}
+                        className="practice-neighbours"
+                    >
+                        {previousTask ? (
+                            <Link
+                                onClick={(event) => openPage(
+                                    event,
+                                    '/practice/' + previousTask.id,
+                                    'back',
+                                )}
+                                to={'/practice/' + previousTask.id}
+                            >
+                                <ArrowLeft aria-hidden="true" size={16} />
+                                <span>
+                                    <small>
+                                        {previousTask.series}
+                                        {' '}
+                                        {previousTask.task}
+                                    </small>
+                                    {previousTask.title}
+                                </span>
+                            </Link>
                         ) : null}
 
-                        {solution ? (
-                            <NotebookCells
-                                cells={solution.cells}
-                                folder={task.id}
-                            />
+                        {nextTask ? (
+                            <Link
+                                className="practice-next"
+                                onClick={(event) => openPage(
+                                    event,
+                                    '/practice/' + nextTask.id,
+                                    'forward',
+                                )}
+                                to={'/practice/' + nextTask.id}
+                            >
+                                <span>
+                                    <small>
+                                        {nextTask.series}
+                                        {' '}
+                                        {nextTask.task}
+                                    </small>
+                                    {nextTask.title}
+                                </span>
+                                <ArrowRight aria-hidden="true" size={16} />
+                            </Link>
                         ) : null}
-                    </section>
+                    </nav>
                 </>
             ) : null}
         </main>
     )
+}
+
+
+// У каждой задачи своё состояние: в соседней решение снова закрыто.
+function PracticeTaskPage() {
+    const { taskId = '' } = useParams()
+
+    useEffect(() => {
+        window.scrollTo(0, 0)
+    }, [taskId])
+
+    return <PracticeTask key={taskId} taskId={taskId} />
 }
 
 

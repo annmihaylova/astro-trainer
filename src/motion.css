@@ -1,0 +1,161 @@
+/*
+ * Движение: переходы между страницами и появление меню.
+ * Всё начинается только от действия человека, само ничего не
+ * движется. При «уменьшить движение» остаётся мгновенная смена.
+ */
+:root {
+    --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+    /* пружина с едва заметным перелётом */
+    --spring: linear(
+        0, 0.05, 0.165, 0.306, 0.449, 0.58, 0.692, 0.784,
+        0.856, 0.909, 0.948, 0.974, 0.992, 1.002, 1.008, 1.011,
+        1.011, 1.01, 1.009, 1.007, 1.006, 1.004, 1.003, 1.002,
+        1
+    );
+}
+
+
+/*
+ * Переход между страницами. Имена даём только на время перехода:
+ * элемент с именем перестаёт размывать то, что под ним.
+ */
+:root[data-nav] .site-nav {
+    view-transition-name: site-nav;
+}
+
+:root[data-nav] .site-brand {
+    view-transition-name: site-brand;
+}
+
+:root[data-nav] .account-menu {
+    view-transition-name: account;
+}
+
+:root[data-nav-tabs] .section-tabs {
+    view-transition-name: section-tabs;
+}
+
+::view-transition {
+    background: var(--bg);
+    pointer-events: none;
+}
+
+/* Старая страница быстро гаснет: два текста не читаются друг сквозь друга. */
+::view-transition-old(root) {
+    animation: page-out 90ms ease-out both;
+}
+
+::view-transition-new(root) {
+    animation: page-in 300ms var(--ease-out) 50ms both;
+    mix-blend-mode: normal;
+}
+
+:root[data-nav="forward"] {
+    --page-shift: 20px;
+}
+
+:root[data-nav="back"] {
+    --page-shift: -20px;
+}
+
+@keyframes page-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--page-shift, 0));
+    }
+}
+
+/* Шапка стоит на месте и живёт сама: в ней едет подложка. */
+::view-transition-old(site-nav),
+::view-transition-old(site-brand),
+::view-transition-old(account) {
+    display: none;
+}
+
+::view-transition-new(site-nav),
+::view-transition-new(site-brand),
+::view-transition-new(account) {
+    animation: none;
+}
+
+::view-transition-group(site-nav) {
+    border-radius: 999px;
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+}
+
+::view-transition-group(section-tabs) {
+    animation-duration: 320ms;
+    animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(section-tabs),
+::view-transition-new(section-tabs) {
+    width: auto;
+    height: 100%;
+    animation-duration: 200ms;
+}
+
+:root[data-nav-tabs="same"]::view-transition-old(section-tabs) {
+    display: none;
+}
+
+:root[data-nav-tabs="same"]::view-transition-new(section-tabs) {
+    animation: none;
+}
+
+
+/* Меню вырастает из своей кнопки. */
+.account-menu-dropdown,
+.place-menu {
+    transform-origin: top right;
+    transition:
+        opacity 140ms ease-out,
+        scale 340ms var(--spring);
+
+    @starting-style {
+        opacity: 0;
+        scale: 0.86;
+    }
+}
+
+.place-menu {
+    transform-origin: top left;
+}
+
+.dialog {
+    transition:
+        opacity 160ms ease-out,
+        scale 340ms var(--spring);
+}
+
+.dialog::backdrop {
+    transition: opacity 200ms ease-out;
+}
+
+@starting-style {
+    .dialog[open] {
+        opacity: 0;
+        scale: 0.95;
+    }
+
+    .dialog[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+/* Ответ проявляется на месте: ни панель, ни небо не сдвигаются. */
+.sky-panel,
+.blitz-answer {
+    transition: opacity 180ms ease-out;
+
+    @starting-style {
+        opacity: 0;
+    }
+}

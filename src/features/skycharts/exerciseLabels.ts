@@ -13,6 +13,12 @@ export const REFERENCE_POINT_LABELS: Readonly<Record<ReferencePointId, string>> 
     'ecliptic-galactic-intersection': 'ε',
 }
 
+// Знаки зодиака на экране: без этого символа часть систем
+// рисует вместо них цветные эмодзи.
+export function withTextGlyphs(label: string) {
+    return label.replace(/[♈-♓]/gu, '$&\uFE0E')
+}
+
 // Названия на двух языках: REFERENCE_POINT_NAMES[language][pointId].
 export const REFERENCE_POINT_NAMES = defineText<Readonly<Record<ReferencePointId, string>>>({
     ru: {

@@ -1,65 +1,77 @@
 /*
- * Тема сайта: спокойная тёмная.
+ * Темы сайта.
  *
- * Все цвета, отступы и скругления берутся
- * только из этих переменных. Новые цвета
- * в компонентах не заводим: если чего-то
- * не хватает, добавляем переменную сюда.
+ * Тёмная — ночное небо: синий фон, текст цвета
+ * звёзд. Светлая — отпечатанный звёздный атлас.
+ * Главное действие и всё выученное — фиолетовые
+ * (--star, --star-fill), ссылки и выбор — синие (--accent).
+ *
+ * Все цвета, отступы и скругления берутся только
+ * из этих переменных. Новые цвета в компонентах
+ * не заводим: если чего-то не хватает, добавляем
+ * переменную сюда, в обе темы.
  */
-:root {
+/*
+ * Цвета можно сменить и внутри страницы: data-scheme на
+ * карточке со звёздным небом следует виду карты, а не теме.
+ * Кнопки и окна над карточкой берут те же цвета.
+ */
+:root,
+[data-scheme="dark"],
+.full-bar:has(~ [data-scheme="dark"]),
+[data-scheme="dark"] ~ .dialog {
     color-scheme: dark;
 
-    /* Фон и поверхности (от тёмного к светлому) */
-    --bg: #15171a;
-    --surface: #1e2125;
-    --surface-raised: #25292e;
-    --surface-sunken: #111316;
+    /* Фон и поверхности */
+    --bg: #0f1628;
+    --surface: #161e35;
+    --surface-raised: #202a46;
+    --surface-sunken: #0b1120;
 
     /* Линии */
-    --border: #2c3035;
-    --border-strong: #3a3f45;
+    --border: #27314f;
+    --border-strong: #3d4969;
+    /* край поля ввода заметнее обычной линии */
+    --field-border: #6b7899;
 
     /* Текст */
-    --text: #ecedee;
-    --text-muted: #9ba1a6;
-    --text-faint: #7c8288;
+    --text: #edf0f9;
+    --text-muted: #a8b2cd;
+    --text-faint: #8591b0;
 
-    /* Акцент: спокойный синий, как ночное небо */
-    --accent: #7aa2f7;
-    --accent-hover: #93b4f9;
-    --accent-soft: rgba(122, 162, 247, 0.14);
+    /* Ссылки, выбор, фокус */
+    --accent: #9db8ff;
+    --accent-hover: #bccdff;
+    --accent-soft: rgba(157, 184, 255, 0.13);
     --on-accent: #0c1424;
 
-    /* Цвета разделов: только для значков
-       и небольших пометок, не для фона */
-    --section-nabla: #8fb3ff;
-    --section-nabla-soft: rgba(143, 179, 255, 0.12);
-    --section-blitz: #5fc4b8;
-    --section-blitz-soft: rgba(95, 196, 184, 0.12);
-    --section-practice: #9ccb7a;
-    --section-practice-soft: rgba(156, 203, 122, 0.12);
-    --section-theory: #e39ab3;
-    --section-theory-soft: rgba(227, 154, 179, 0.12);
+    /* Главное действие и «выучено» */
+    --star: #b9a5ff;
+    --star-soft: rgba(185, 165, 255, 0.18);
+    --star-fill: #a395ff;
+    --primary: #5d5bd8;
+    --primary-hover: #6b69e2;
+    --on-star: #ffffff;
 
     /* Смысловые цвета */
-    --success: #3e7d57;
-    --success-hover: #46906a;
-    --success-text: #7cc495;
-    --success-soft: rgba(124, 196, 149, 0.12);
+    --success: #2f7a58;
+    --success-hover: #33835f;
+    --success-text: #86d3a8;
+    --success-soft: rgba(134, 211, 168, 0.12);
 
-    --danger: #a3473b;
-    --danger-text: #e8907f;
-    --danger-border: #5a3530;
-    --danger-soft: rgba(232, 144, 127, 0.1);
+    --danger: #a84a43;
+    --danger-text: #f3a195;
+    --danger-border: #5d3a45;
+    --danger-soft: rgba(243, 161, 149, 0.1);
 
-    --warning-text: #e6c06a;
+    --warning-text: #ffb59a;
 
     /* Подсветка кода в решениях праков */
-    --code-keyword: #b8a4ec;
-    --code-string: #9ccb7a;
-    --code-number: #e6c06a;
-    --code-comment: #7c8288;
-    --code-function: #7aa2f7;
+    --code-keyword: #c3b1f5;
+    --code-string: #a5d6a0;
+    --code-number: #f4a9d0;
+    --code-comment: #8591b0;
+    --code-function: #9db8ff;
     /* Графики matplotlib рисуются на белом */
     --code-figure-bg: #ffffff;
 
@@ -72,19 +84,67 @@
     --chart-ecliptic: #b8720a;
     --chart-galactic: #7252c7;
 
+    /* Карта прогресса на главной */
+    --sky-disc: #0a1021;
+    --sky-line: #2a3658;
+    --sky-grid: #1b2542;
+    --sky-dot: #5a6890;
+
     /* Непрозрачные подсветки поверх карточки
        (для свайпа: сквозь карточку не видно фона) */
-    --success-tint: #293532;
-    --danger-tint: #322c2e;
+    --success-tint: #1a3340;
+    --danger-tint: #2f2439;
 
-    /* Полосы прогресса. */
-    --bar-height: 8px;
-    --bar-track: #3a3f45;
+    /* Полосы прогресса: выученное — --star, начатое — --progress */
+    --progress: #5f7cc4;
+    --bar-track: #2b3656;
 
-    /* Скругления */
-    --radius-sm: 6px;
-    --radius: 8px;
-    --radius-lg: 12px;
+    /*
+     * Стекло есть только у того, что плавает над содержанием:
+     * шапка, кнопки поверх неба, меню, окна. --glass — их заливка,
+     * --glass-bar — полосы, под которыми едет текст, --glass-strong —
+     * меню и окна, --glass-edge — блик на кромке: свет падает сверху
+     * слева и выходит снизу справа.
+     */
+    --glass: rgb(52 62 98 / 42%);
+    --glass-hover: rgb(78 90 134 / 54%);
+    --glass-bar: rgb(28 36 63 / 86%);
+    --glass-strong: rgb(27 34 58 / 86%);
+    --glass-edge: linear-gradient(
+        140deg,
+        rgb(255 255 255 / 48%),
+        rgb(255 255 255 / 9%) 34%,
+        rgb(255 255 255 / 5%) 64%,
+        rgb(255 255 255 / 28%)
+    );
+    --glass-shadow: 0 8px 28px rgb(0 0 0 / 22%);
+    --menu-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 9%),
+        0 16px 48px rgb(0 0 0 / 38%);
+
+    /*
+     * Обычные кнопки и поля на странице: ровная заливка без стекла.
+     * --thumb — подложка выбранного пункта.
+     */
+    --fill: rgb(138 156 214 / 14%);
+    --fill-hover: rgb(138 156 214 / 23%);
+    --thumb: rgb(150 168 228 / 24%);
+
+    /* Карточки с содержанием */
+    --material: var(--surface);
+    --material-rim: 0 0 0 1px rgb(150 168 228 / 9%);
+}
+
+:root {
+    /* рамка фокуса карточки лежит на странице, а не на небе */
+    --page-accent: #9db8ff;
+    --bar-height: 6px;
+
+    /* Скругления: чем крупнее деталь, тем больше радиус */
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 24px;
+    --radius-pill: 999px;
 
     /* Отступы */
     --space-1: 4px;
@@ -95,24 +155,27 @@
     --space-6: 32px;
     --space-7: 48px;
 
-    /* Ширина контента */
+    /* Ширина контента и высота шапки */
     --content-width: 1120px;
+    --header-height: 72px;
+    /* панель вкладок внизу, только на телефоне */
+    --tab-bar-height: 0px;
 
     /* Шрифты */
     --font:
-        system-ui, -apple-system, "Segoe UI", Roboto,
-        "Helvetica Neue", Arial, sans-serif;
+        "Golos Text Variable", system-ui, -apple-system,
+        "Segoe UI", Roboto, Arial, sans-serif;
     --font-mono:
         ui-monospace, SFMono-Regular, Menlo, Consolas,
         monospace;
 
     /* Размеры текста */
     --text-xs: 12px;
-    --text-sm: 13px;
-    --text-base: 15px;
-    --text-lg: 17px;
-    --text-xl: 20px;
-    --text-2xl: 26px;
+    --text-sm: 14px;
+    --text-base: 16px;
+    --text-lg: 18px;
+    --text-xl: 22px;
+    --text-2xl: 30px;
 
     font-family: var(--font);
     font-size: var(--text-base);
@@ -124,15 +187,123 @@
     -webkit-font-smoothing: antialiased;
 }
 
+:root[data-theme="light"],
+[data-scheme="light"],
+.full-bar:has(~ [data-scheme="light"]),
+[data-scheme="light"] ~ .dialog {
+    color-scheme: light;
+
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-raised: #e9edf6;
+    --surface-sunken: #eef1f8;
+
+    --border: #d9dfeb;
+    --border-strong: #b4bdd1;
+    --field-border: #7e89a4;
+
+    --text: #131a2e;
+    --text-muted: #4c5875;
+    --text-faint: #5a6581;
+
+    --accent: #2f4fb3;
+    --accent-hover: #213c91;
+    --accent-soft: rgba(47, 79, 179, 0.1);
+    --on-accent: #ffffff;
+
+    --star: #5a3fc9;
+    --star-soft: rgba(90, 63, 201, 0.14);
+    --star-fill: #6a58d6;
+    --primary: #5450cf;
+    --primary-hover: #4844bd;
+    --on-star: #ffffff;
+
+    --success: #2a7a55;
+    --success-hover: #216546;
+    --success-text: #1d6a47;
+    --success-soft: rgba(42, 122, 85, 0.1);
+
+    --danger: #b3453c;
+    --danger-text: #a4362d;
+    --danger-border: #e0b6b1;
+    --danger-soft: rgba(179, 69, 60, 0.08);
+
+    --warning-text: #a2441c;
+
+    --code-keyword: #6a3fb5;
+    --code-string: #2b6e2f;
+    --code-number: #a02c70;
+    --code-comment: #5a6581;
+    --code-function: #2f4fb3;
+
+    --sky-disc: #ffffff;
+    --sky-line: #cdd5e6;
+    --sky-grid: #e6eaf3;
+    --sky-dot: #9aa5bf;
+
+    --success-tint: #e4f3eb;
+    --danger-tint: #fbe9e7;
+
+    --progress: #9db4ee;
+    --bar-track: #d3daea;
+
+    --glass: rgb(255 255 255 / 62%);
+    --glass-hover: rgb(255 255 255 / 84%);
+    --glass-bar: rgb(255 255 255 / 70%);
+    --glass-strong: rgb(255 255 255 / 90%);
+    --glass-edge: linear-gradient(
+        140deg,
+        #ffffff,
+        rgb(60 76 130 / 14%) 34%,
+        rgb(60 76 130 / 16%) 64%,
+        rgb(255 255 255 / 90%)
+    );
+    --glass-shadow: 0 6px 24px rgb(38 50 96 / 14%);
+    --menu-shadow:
+        0 0 0 1px rgb(44 62 112 / 9%),
+        0 16px 48px rgb(38 50 96 / 22%);
+
+    --fill: rgb(70 88 150 / 9%);
+    --fill-hover: rgb(70 88 150 / 15%);
+    --thumb: rgb(70 88 150 / 14%);
+
+    --material: var(--surface);
+    --material-rim: 0 0 0 1px rgb(44 62 112 / 9%);
+}
+
+:root[data-theme="light"] {
+    --page-accent: #2f4fb3;
+}
+
+[data-scheme] {
+    color: var(--text);
+}
+
 * {
     box-sizing: border-box;
 }
 
+/*
+ * Место под полосу прокрутки занято всегда, поэтому страница не
+ * сдвигается, когда становится длиннее экрана. Сама полоса тонкая
+ * и в цветах темы.
+ */
+html {
+    scrollbar-color: var(--thumb) transparent;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+}
+
+/* На весь экран прокрутки страницы нет, и место не нужно. */
+html:has(.full-screen) {
+    scrollbar-gutter: auto;
+}
+
 body {
     min-width: 320px;
-    min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
-    background: var(--bg);
+    padding-bottom: var(--tab-bar-height);
 }
 
 h1,
@@ -173,7 +344,24 @@ a {
 }
 
 #root {
-    min-height: 100vh;
+    min-height: calc(100dvh - var(--tab-bar-height));
+}
+
+/* На телефоне прилипающие блоки держатся у края экрана. */
+@media (max-width: 640px) {
+    :root {
+        --header-height: 0px;
+        /* панель висит над краем экрана */
+        --tab-bar-bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px));
+        --tab-bar-height: calc(62px + var(--tab-bar-bottom));
+    }
+}
+
+/* Телефон боком: каждая строка высоты на счету. */
+@media (min-width: 641px) and (max-height: 500px) {
+    :root {
+        --header-height: 52px;
+    }
 }
 
 ::selection {
@@ -194,15 +382,17 @@ a {
 
 /*
  * Поля ввода: одинаковые на всём сайте.
+ * :where не добавляет веса, поэтому любой класс
+ * может переопределить эти правила.
  */
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+input:where(:not([type="checkbox"], [type="radio"], [type="range"])),
 select,
 textarea {
-    min-height: 38px;
+    min-height: 40px;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--field-border);
     border-radius: var(--radius);
-    background: var(--surface-sunken);
+    background: color-mix(in srgb, var(--surface-sunken) 70%, transparent);
     color: var(--text);
     transition: border-color 120ms ease;
 }
@@ -212,7 +402,7 @@ textarea::placeholder {
     color: var(--text-faint);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+input:where(:not([type="checkbox"], [type="radio"], [type="range"])):focus,
 select:focus,
 textarea:focus {
     border-color: var(--accent);
@@ -229,14 +419,14 @@ textarea:focus {
  */
 .btn {
     display: inline-flex;
-    min-height: 38px;
+    min-height: 40px;
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--fill);
     color: var(--text);
     font-size: var(--text-sm);
     font-weight: 500;
@@ -244,13 +434,16 @@ textarea:focus {
     text-decoration: none;
     cursor: pointer;
     transition:
-        background-color 120ms ease,
-        border-color 120ms ease;
+        background-color 140ms ease,
+        transform 140ms ease;
 }
 
 .btn:hover {
-    border-color: var(--text-faint);
-    background: var(--surface-raised);
+    background: var(--fill-hover);
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -259,35 +452,30 @@ textarea:focus {
 }
 
 .btn--primary {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--primary);
+    color: var(--on-star);
+    font-weight: 600;
 }
 
 .btn--primary:hover {
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
+    background: var(--primary-hover);
 }
 
 .btn--success {
-    border-color: var(--success);
     background: var(--success);
     color: #ffffff;
 }
 
 .btn--success:hover {
-    border-color: var(--success-hover);
     background: var(--success-hover);
 }
 
 .btn--danger {
-    border-color: var(--danger-border);
     color: var(--danger-text);
 }
 
 .btn--danger:hover {
-    border-color: var(--danger);
-    background: var(--danger-soft);
+    background: color-mix(in srgb, var(--danger) 24%, var(--fill-hover));
 }
 
 
@@ -310,11 +498,137 @@ kbd {
 
 
 /*
- * Карточка-поверхность.
+ * Переключатель из двух-трёх вариантов.
  */
-.panel {
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
+.segmented {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--fill);
+}
+
+.segmented button {
+    min-height: 34px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.segmented button:hover:not(:disabled) {
+    color: var(--text);
+}
+
+.segmented button[aria-pressed="true"] {
+    color: var(--text);
+}
+
+.segmented button:disabled {
+    cursor: default;
+}
+
+
+/*
+ * Фильтр-кнопка: включён или выключен.
+ */
+.chip {
+    min-height: 40px;
+    padding: 0 var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--fill);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+.chip:hover {
+    color: var(--text);
+}
+
+.chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+}
+
+.chip span {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+
+/*
+ * Поле поиска.
+ */
+.search-field {
+    display: flex;
+    min-width: 220px;
+    max-width: 420px;
+    min-height: 40px;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--fill);
+    color: var(--text-muted);
+}
+
+.search-field:focus-within {
+    outline: 2px solid var(--accent);
+}
+
+.search-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+}
+
+.search-field input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+
+/* короткая формула и знак препинания за ней */
+.math-with-tail {
+    white-space: nowrap;
+}
+
+
+/*
+ * Текст только для экранных чтецов.
+ */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+
+/*
+ * Палец крупнее курсора: Apple просит не меньше 44 на 44.
+ * Стоит в конце файла, чтобы перекрыть размеры выше.
+ */
+@media (hover: none) {
+    .btn,
+    .chip,
+    .search-field,
+    .segmented button {
+        min-height: 44px;
+    }
 }

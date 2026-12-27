@@ -16,6 +16,8 @@ type TextPart =
     | {
           kind: 'math'
           html: string
+          // знак препинания сразу после формулы
+          tail: string
       }
 
 
@@ -24,30 +26,30 @@ type TextPart =
  * знаками $…$, рендерится KaTeX в строчном режиме.
  * Если формула не разобралась, показываем её как
  * обычный текст, чтобы не терять содержание.
+ * Знак препинания после формулы остаётся с ней на строке.
  */
 function splitMathText(
     text: string,
 ): TextPart[] {
     return text
-        .split(/(\$[^$]+\$)/g)
+        .split(/(\$[^$]+\$[.,;:?!)»]*)/g)
         .filter((part) => part.length > 0)
         .map((part) => {
-            if (
-                part.length < 3
-                || !part.startsWith('$')
-                || !part.endsWith('$')
-            ) {
+            const match = /^\$([^$]+)\$([^$]*)$/.exec(part)
+
+            if (!match) {
                 return {
                     kind: 'text',
                     value: part,
                 }
             }
 
-            const source = part.slice(1, -1)
+            const [, source, tail] = match
 
             try {
                 return {
                     kind: 'math',
+                    tail,
                     html: katex.renderToString(
                         source,
                         {
@@ -60,10 +62,19 @@ function splitMathText(
             } catch {
                 return {
                     kind: 'text',
-                    value: source,
+                    value: source + tail,
                 }
             }
         })
+}
+
+
+/*
+ * KaTeX делит длинную формулу на куски, между которыми
+ * можно перенести строку. Из одного куска — переносить нечего.
+ */
+function isUnbreakable(html: string): boolean {
+    return html.split('class="katex-base"').length === 2
 }
 
 
@@ -84,12 +95,21 @@ function MathText({
                     </span>
                 ) : (
                     <span
-                        className="math-inline"
-                        dangerouslySetInnerHTML={{
-                            __html: part.html,
-                        }}
+                        className={
+                            part.tail && isUnbreakable(part.html)
+                                ? 'math-with-tail'
+                                : undefined
+                        }
                         key={index}
-                    />
+                    >
+                        <span
+                            className="math-inline"
+                            dangerouslySetInnerHTML={{
+                                __html: part.html,
+                            }}
+                        />
+                        {part.tail}
+                    </span>
                 ),
             )}
         </>

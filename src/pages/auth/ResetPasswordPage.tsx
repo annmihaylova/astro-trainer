@@ -12,42 +12,34 @@ import './AuthPage.css'
 const text = defineText({
     ru: {
         passwordsDiffer: 'Пароли не совпадают',
-        serverUnavailable: 'Не удалось связаться с сервером',
+        serverUnavailable: 'Нет связи. Проверьте интернет.',
         incompleteTitle: 'Ссылка неполная',
         incompleteLead:
             'Откройте ссылку из письма целиком '
             + 'или запросите новое письмо.',
         requestNew: 'Запросить новое письмо',
         changedTitle: 'Пароль изменён',
-        yourLogin: (login: string) => `Ваш логин: ${login}. `,
-        canSignIn: 'Теперь можно войти с новым паролем.',
+        yourLogin: (login: string) => `Ваш логин: ${login}`,
         signIn: 'Войти',
         title: 'Новый пароль',
-        lead:
-            'Придумайте новый пароль: '
-            + 'от 8 до 128 символов.',
-        newPassword: 'Новый пароль',
+        newPassword: 'Новый пароль (от 8 символов)',
         passwordRepeat: 'Повторите пароль',
         submitting: 'Сохраняем...',
         submit: 'Сохранить пароль',
     },
     en: {
         passwordsDiffer: 'The passwords do not match',
-        serverUnavailable: 'Could not reach the server',
+        serverUnavailable: 'No connection. Check your internet.',
         incompleteTitle: 'The link is incomplete',
         incompleteLead:
             'Open the full link from the email '
             + 'or request a new one.',
         requestNew: 'Request a new email',
         changedTitle: 'Password changed',
-        yourLogin: (login: string) => `Your username: ${login}. `,
-        canSignIn: 'You can now sign in with the new password.',
+        yourLogin: (login: string) => `Your username: ${login}`,
         signIn: 'Sign in',
         title: 'New password',
-        lead:
-            'Choose a new password '
-            + 'of 8 to 128 characters.',
-        newPassword: 'New password',
+        newPassword: 'New password (at least 8 characters)',
         passwordRepeat: 'Repeat the password',
         submitting: 'Saving...',
         submit: 'Save password',
@@ -117,8 +109,6 @@ function ResetPasswordPage() {
                 <section className="auth-card">
                     <AuthLanguageSwitch />
 
-                <AuthLanguageSwitch />
-
                     <header className="auth-heading">
                         <p className="auth-kicker">
                             Astro Trainer
@@ -149,8 +139,6 @@ function ResetPasswordPage() {
                 <section className="auth-card">
                     <AuthLanguageSwitch />
 
-                <AuthLanguageSwitch />
-
                     <header className="auth-heading">
                         <p className="auth-kicker">
                             Astro Trainer
@@ -158,16 +146,14 @@ function ResetPasswordPage() {
 
                         <h1>{t.changedTitle}</h1>
 
-                        <p>
-                            {changedLogin
-                                ? t.yourLogin(changedLogin)
-                                : ''}
-                            {t.canSignIn}
-                        </p>
+                        {changedLogin ? (
+                            <p>{t.yourLogin(changedLogin)}</p>
+                        ) : null}
                     </header>
 
                     <Link
                         className="auth-submit auth-submit--link"
+                        state={{ login: changedLogin }}
                         to="/login"
                     >
                         {t.signIn}
@@ -189,10 +175,6 @@ function ResetPasswordPage() {
                     </p>
 
                     <h1>{t.title}</h1>
-
-                    <p>
-                        {t.lead}
-                    </p>
                 </header>
 
                 <form

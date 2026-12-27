@@ -325,6 +325,11 @@ export function buildSkyChartExercise({
 
     const tasks: SkyChartExercise['tasks'][number][] = [
         {
+            id: 'task-asterisms',
+            kind: 'asterisms',
+            chartId,
+        },
+        {
             id: 'task-reference-points',
             kind: 'reference-points',
             chartId,
@@ -347,11 +352,6 @@ export function buildSkyChartExercise({
             kind: 'messier',
             chartId,
             messierNumbers,
-        },
-        {
-            id: 'task-asterisms',
-            kind: 'asterisms',
-            chartId,
         },
     ]
 

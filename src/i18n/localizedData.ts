@@ -49,7 +49,7 @@ export function localizeBlitzFormula(
         title: text.title,
         formulas: card.formulas.map((line, index) => ({
             ...line,
-            label: text.labels?.[index] ?? line.label,
+            ...text.fronts[index],
         })),
         note: text.note ?? card.note,
         details: text.details
@@ -78,19 +78,15 @@ export function blitzCategoryName(
 
 const blitzLevelTextEn: Record<BlitzLevel, {
     label: string
-    hint: string
 }> = {
     base: {
         label: 'Basic',
-        hint: 'school olympiad level, usually known already',
     },
     selection: {
-        label: 'Selection',
-        hint: 'needed for the selection tests',
+        label: 'Olympiad',
     },
     rare: {
         label: 'Rare',
-        hint: 'came up once or twice',
     },
 }
 

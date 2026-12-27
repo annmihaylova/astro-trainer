@@ -1,0 +1,174 @@
+/*
+ * Главная: слева действие и разделы,
+ * справа карта выученного.
+ */
+.home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    gap: var(--space-7);
+    align-items: start;
+    padding-top: var(--space-6);
+}
+
+.home h1 {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.01em;
+}
+
+/* .btn подключается позже, поэтому селектор точнее */
+.btn.home-next {
+    min-height: 48px;
+    margin: var(--space-4) 0 var(--space-5);
+    padding-inline: var(--space-5);
+    gap: var(--space-3);
+    font-size: var(--text-base);
+}
+
+.home-round {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--border);
+}
+
+.home-round h2 {
+    padding: var(--space-2) 0;
+    font-size: var(--text-base);
+    line-height: 24px;
+}
+
+.home-round h2 a {
+    text-decoration: none;
+}
+
+.home-round h2 a:hover {
+    color: var(--accent);
+}
+
+.home-soon {
+    padding: var(--space-2) 0;
+    color: var(--text-faint);
+    line-height: 24px;
+}
+
+
+/*
+ * Карта выученного.
+ */
+.home-sky {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-5));
+    margin: 0;
+}
+
+.home-sky svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.home-sky-disc {
+    fill: var(--sky-disc);
+    stroke: var(--border-strong);
+    stroke-width: 1;
+}
+
+.home-sky-grid {
+    fill: none;
+    stroke: var(--sky-grid);
+}
+
+.home-sky-lines {
+    fill: none;
+    stroke: var(--sky-line);
+    stroke-linejoin: round;
+}
+
+.home-sky-dot {
+    fill: var(--sky-dot);
+}
+
+/* яркость метки — это серия правильных ответов */
+.home-sky-mark {
+    fill: color-mix(
+        in srgb,
+        var(--star) calc(var(--light) * 100%),
+        var(--sky-dot)
+    );
+    transition: fill 600ms ease;
+}
+
+.home-sky-mark--messier {
+    fill: none;
+    stroke: color-mix(
+        in srgb,
+        var(--star) calc(var(--light) * 100%),
+        var(--sky-dot)
+    );
+    stroke-width: 1.2;
+}
+
+.home-sky-mark--messier.home-sky-mark--lit {
+    fill: var(--star);
+}
+
+.home-sky-mark--star.home-sky-mark--lit {
+    stroke: var(--star-soft);
+    stroke-width: 7;
+}
+
+.home-sky-cursor {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+}
+
+.home-sky figcaption {
+    min-height: 24px;
+    margin-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+.home-sky figcaption strong {
+    color: var(--text);
+    font-weight: 500;
+}
+
+
+@media (max-width: 960px) {
+    .home {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-5);
+        padding-top: var(--space-4);
+    }
+
+    .home-sky {
+        position: static;
+        width: min(100%, 460px);
+        margin-inline: auto;
+    }
+}
+
+@media (max-width: 460px) {
+    .btn.home-next {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .home-round {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-round h2 {
+        padding: 0;
+    }
+
+    .home-round h2 a {
+        display: flex;
+        min-height: 44px;
+        align-items: center;
+    }
+}

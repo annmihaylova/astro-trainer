@@ -1,281 +1,180 @@
-import {
-    BookOpen,
-    Code,
-    Telescope,
-    Zap,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 
+import HomeSky from '../components/HomeSky'
+import LoadError from '../components/LoadError'
+import { BlitzRows, NablaRows, StudyRow } from '../components/StudyRows'
+import { loadPrakIndex } from '../data/praks'
+import type { PrakTask } from '../data/praks'
+import { useStudyOverview } from '../hooks/useStudyOverview'
+import { useLanguage } from '../i18n/language'
+import { usePageTransition } from '../pageTransition'
 import { defineText, useText } from '../i18n/text'
+import { getLastTraining } from '../progress/lastTraining'
+import type { TrainingKey } from '../progress/lastTraining'
+import { usePrakProgress } from '../progress/prakProgress'
+import { sectionText, siteSections } from '../siteSections'
+import './home-page.css'
 
 
-type HomeSectionKey =
-    'nabla' | 'blitz' | 'practice' | 'theory'
-
-
-type HomeSection = {
-    // Ключ раздела: задаёт цвет значка
-    // (переменные --section-* в index.css).
-    key: HomeSectionKey
-    icon: LucideIcon
-    path: string
-    isReady: boolean
-    // Подписи тем лежат в text, в том же порядке.
-    topicPaths: readonly string[]
-}
-
-
-type HomeSectionText = {
-    title: string
-    subtitle: string
-    description: string
-    topics: readonly string[]
-}
-
-
-const text = defineText<{
-    title: string
-    lead: string
-    inProgress: string
-    sections: Record<HomeSectionKey, HomeSectionText>
-}>({
+const text = defineText({
     ru: {
         title: 'Подготовка к отборам',
-        lead:
-            'Тренажёры и материалы для повторения '
-            + 'перед отборами на международную олимпиаду '
-            + 'по астрономии и астрофизике.',
-        inProgress: 'В работе',
-        sections: {
-            nabla: {
-                title: 'Набла',
-                subtitle: 'наблюдательный тур',
-                description:
-                    'Объекты Мессье, звёзды, скайчарты и теория по работе с картой неба.',
-                topics: [
-                    'Мессье',
-                    'Звёзды',
-                    'Скайчарты',
-                    'Теория',
-                ],
-            },
-            blitz: {
-                title: 'Блиц',
-                subtitle: 'быстрое повторение',
-                description:
-                    'Карточки со всеми формулами, которые встречаются в задачах блица.',
-                topics: [
-                    'Формулы',
-                    'Теория',
-                ],
-            },
-            practice: {
-                title: 'Праки',
-                subtitle: 'практический тур',
-                description:
-                    'Решения прошлых практических туров в Jupyter и шпаргалка по Python, Astropy и SciPy.',
-                topics: [
-                    'Решения прошлых туров',
-                    'Шпаргалка по Python',
-                ],
-            },
-            theory: {
-                title: 'Теорка',
-                subtitle: 'теоретический тур',
-                description:
-                    'Астрофизический дивертисмент, конспекты сложных тем и подборки задач.',
-                topics: [
-                    'Дивертисмент',
-                    'Конспекты',
-                ],
-            },
-        },
+        start: 'Начать',
+        resume: 'Продолжить',
+        trainings: {
+            messier: 'Мессье',
+            stars: 'Звёзды',
+            skycharts: 'Скайчарты',
+            blitz: 'Карточки',
+        } as Record<TrainingKey, string>,
+        soon: 'Скоро',
+        error: 'Прогресс не загрузился.',
     },
     en: {
         title: 'Olympiad selection training',
-        lead:
-            'Trainers and review materials '
-            + 'for the selection rounds of the International '
-            + 'Olympiad on Astronomy and Astrophysics.',
-        inProgress: 'In progress',
-        sections: {
-            nabla: {
-                title: 'Nabla',
-                subtitle: 'observational round',
-                description:
-                    'Messier objects, stars, sky charts and the theory of working with a sky map.',
-                topics: [
-                    'Messier',
-                    'Stars',
-                    'Sky charts',
-                    'Theory',
-                ],
-            },
-            blitz: {
-                title: 'Blitz',
-                subtitle: 'quick review',
-                description:
-                    'Flashcards with every formula that comes up in blitz problems.',
-                topics: [
-                    'Formulas',
-                    'Theory',
-                ],
-            },
-            practice: {
-                title: 'Practicals',
-                subtitle: 'practical round',
-                description:
-                    'Solutions to past practical rounds in Jupyter and a cheat sheet on Python, Astropy and SciPy.',
-                topics: [
-                    'Past round solutions',
-                    'Python cheat sheet',
-                ],
-            },
-            theory: {
-                title: 'Theory',
-                subtitle: 'theory round',
-                description:
-                    'An astrophysics miscellany, notes on difficult topics and problem sets.',
-                topics: [
-                    'Miscellany',
-                    'Notes',
-                ],
-            },
+        start: 'Start',
+        resume: 'Continue',
+        trainings: {
+            messier: 'Messier',
+            stars: 'Stars',
+            skycharts: 'Sky charts',
+            blitz: 'Cards',
         },
+        soon: 'Coming soon',
+        error: 'Progress did not load.',
     },
 })
 
 
-/*
- * Разделы в порядке готовности: сначала те,
- * где уже есть тренажёры.
- */
-const homeSections: readonly HomeSection[] = [
-    {
-        key: 'nabla',
-        icon: Telescope,
-        path: '/nabla',
-        isReady: true,
-        topicPaths: [
-            '/nabla/messier',
-            '/nabla/stars',
-            '/nabla/skycharts',
-            '/nabla/theory',
-        ],
-    },
-    {
-        key: 'blitz',
-        icon: Zap,
-        path: '/blitz',
-        isReady: true,
-        topicPaths: [
-            '/blitz',
-            '/blitz/theory',
-        ],
-    },
-    {
-        key: 'practice',
-        icon: Code,
-        path: '/practice',
-        isReady: true,
-        topicPaths: [
-            '/practice',
-            '/practice/cheatsheet',
-        ],
-    },
-    {
-        key: 'theory',
-        icon: BookOpen,
-        path: '/theory',
-        isReady: false,
-        topicPaths: [
-            '/theory',
-            '/theory',
-        ],
-    },
-]
+const TRAINING_PATHS: Record<TrainingKey, string> = {
+    messier: '/nabla/messier',
+    stars: '/nabla/stars',
+    skycharts: '/nabla/skycharts',
+    blitz: '/blitz/cards',
+}
 
 
-function HomePage() {
-    const t = useText(text)
+// Название раздела ведёт на его страницу.
+function RoundTitle({
+    round,
+}: {
+    round: 'nabla' | 'blitz' | 'practice' | 'theory'
+}) {
+    const names = useText(sectionText)
+    const openPage = usePageTransition()
+    const path = siteSections.find(({ key }) => key === round)?.path ?? '/'
 
     return (
-        <main className="page">
-            <header className="page-header">
+        <h2>
+            <Link
+                onClick={(event) => openPage(event, path, 'forward')}
+                to={path}
+            >
+                {names.sections[round]}
+            </Link>
+        </h2>
+    )
+}
+
+
+/*
+ * Главная: что делать дальше, карта выученного
+ * и все разделы с прогрессом.
+ */
+function HomePage() {
+    const t = useText(text)
+    const names = useText(sectionText)
+    const openPage = usePageTransition()
+    const language = useLanguage()
+    const { overview, hasError, retry } = useStudyOverview()
+    const solvedPraks = usePrakProgress().solved
+    const [praks, setPraks] = useState<PrakTask[]>([])
+    const [lastTraining] = useState(getLastTraining)
+
+    useEffect(() => {
+        loadPrakIndex(language)
+            .then(setPraks)
+            .catch(() => {
+                // без числа задач строка остаётся ссылкой
+            })
+    }, [language])
+
+    const nextTraining = lastTraining ?? 'messier'
+    const [nextTitle, nextPath] = typeof nextTraining === 'string'
+        ? [t.trainings[nextTraining], TRAINING_PATHS[nextTraining]]
+        : [
+            nextTraining.taskId.replace('_', ' '),
+            `/practice/${nextTraining.taskId}/notebook`,
+        ]
+    const hasStarted =
+        lastTraining !== null
+        || Boolean(overview?.messier.length)
+
+    return (
+        <main className="page home">
+            <div className="home-main">
                 <h1>{t.title}</h1>
 
-                <p className="page-lead">
-                    {t.lead}
-                </p>
-            </header>
+                <Link
+                    className="btn btn--primary home-next"
+                    onClick={(event) => openPage(event, nextPath)}
+                    to={nextPath}
+                >
+                    <span>
+                        {hasStarted ? t.resume : t.start}
+                        {': '}
+                        {nextTitle}
+                    </span>
 
-            <div className="home-grid">
-                {homeSections.map((section) => {
-                    const sectionText =
-                        t.sections[section.key]
+                    <ArrowRight
+                        aria-hidden="true"
+                        size={18}
+                    />
+                </Link>
 
-                    return (
-                        <article
-                            className={
-                                section.isReady
-                                    ? 'home-card'
-                                    : 'home-card home-card--soon'
-                            }
-                            key={section.path}
-                        >
-                            <div className="home-card-header">
-                                <span
-                                    aria-hidden="true"
-                                    className={
-                                        'section-icon '
-                                        + `section-icon--${section.key}`
-                                    }
-                                >
-                                    <section.icon
-                                        size={20}
-                                        strokeWidth={1.75}
-                                    />
-                                </span>
+                {hasError ? (
+                    <LoadError message={t.error} onRetry={retry} />
+                ) : null}
 
-                                <div className="home-card-heading">
-                                    <Link
-                                        className="home-card-title"
-                                        to={section.path}
-                                    >
-                                        {sectionText.title}
-                                    </Link>
+                <section className="home-round">
+                    <RoundTitle round="nabla" />
 
-                                    <span className="home-card-subtitle">
-                                        {' · '}
-                                        {sectionText.subtitle}
-                                    </span>
-                                </div>
+                    <NablaRows overview={overview} />
+                </section>
 
-                                {section.isReady ? null : (
-                                    <span className="status-badge">
-                                        {t.inProgress}
-                                    </span>
-                                )}
-                            </div>
+                <section className="home-round">
+                    <RoundTitle round="blitz" />
 
-                            <p className="home-card-description">
-                                {sectionText.description}
-                            </p>
+                    <BlitzRows overview={overview} />
+                </section>
 
-                            <ul className="home-card-links">
-                                {section.topicPaths.map((path, index) => (
-                                    <li key={index}>
-                                        <Link to={path}>
-                                            {sectionText.topics[index]}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </article>
-                    )
-                })}
+                <section className="home-round">
+                    <RoundTitle round="practice" />
+
+                    <ul className="study-rows">
+                        <StudyRow
+                            done={praks.filter(({ id }) => solvedPraks.has(id)).length}
+                            title={names.places.tasks}
+                            to="/practice"
+                            total={praks.length}
+                        />
+                        <StudyRow
+                            title={names.places.cheatsheet}
+                            to="/practice/cheatsheet"
+                        />
+                    </ul>
+                </section>
+
+                <section className="home-round">
+                    <RoundTitle round="theory" />
+
+                    <p className="home-soon">{t.soon}</p>
+                </section>
             </div>
+
+            <HomeSky overview={overview} />
         </main>
     )
 }

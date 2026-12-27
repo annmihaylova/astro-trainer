@@ -20,6 +20,9 @@ export type SkyChartMarkerLabelPlacement = (
 
 export type SkyChartMarker = {
     id: string
+
+    // К какому пункту задания относится отметка.
+    targetId?: string
     x: number
     y: number
     label?: string
@@ -36,4 +39,28 @@ export type SkyChartMarker = {
     // Для звёзд отсутствует, потому что там выбирается конкретная
     // каталожная звезда, а не произвольная координата.
     toleranceRadius?: number
+}
+
+// Куда может встать отметка: куда угодно в круге, только на
+// границу карты или только на звезду.
+export type SkyChartSnap = 'free' | 'rim' | 'star'
+
+export type SkyChartPlace = {
+    point: { x: number, y: number }
+    starId: string | null
+}
+
+// Отметка, которую поставит следующее нажатие.
+export type SkyChartPlacing = {
+    label: string
+    shape: SkyChartMarkerShape
+    labelPlacement?: SkyChartMarkerLabelPlacement
+}
+
+// Перетаскивание из панели: карта ловит точку экрана.
+export type SkyChartHandle = {
+    // показывает тень; false — там отметку не поставить
+    hoverAt: (clientX: number, clientY: number) => boolean
+    placeAt: (clientX: number, clientY: number) => SkyChartPlace | null
+    clearHover: () => void
 }

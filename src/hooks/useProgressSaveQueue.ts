@@ -12,14 +12,10 @@ import { getProgressErrorMessage } from '../progress/progressSync'
 
 const text = defineText({
     ru: {
-        sessionEnded:
-            'Не удалось сохранить: '
-            + 'сессия завершена.',
+        sessionEnded: 'Войдите снова.',
     },
     en: {
-        sessionEnded:
-            'Could not save: '
-            + 'your session has ended.',
+        sessionEnded: 'Please sign in again.',
     },
 })
 

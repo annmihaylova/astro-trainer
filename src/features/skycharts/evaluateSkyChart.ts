@@ -1,4 +1,13 @@
 import {
+    buildShapeLines,
+    coversFigure,
+    isMostlyFigure,
+    measureFigureSize,
+    MIN_LINE_SHARE,
+    shareAlong,
+} from './asterismShape'
+import type { ShapeLine } from './asterismShape'
+import {
     buildAsterismSky,
     findStraightCover,
     findTipLineIds,
@@ -55,6 +64,12 @@ const BIG_DIPPER_HIP_IDS = {
 } as const
 
 /*
+ * Созвездие засчитывается, если выполнено хоть одно:
+ * 1. нарисованы все линии одного из эталонов, кроме необязательных;
+ * 2. рисунок совпал с одним из эталонов по форме (asterismShape.ts).
+ * Первое правило держит ручную калибровку, второе — всё остальное:
+ * россыпи слабых звёзд и отличия между атласами.
+ *
  * Линии эталона Stellarium, без которых фигура
  * всё равно узнаваема. Решения владельца
  * проекта (калибровка 7 августа 2026,
@@ -157,6 +172,11 @@ const REPLACED_LINE_HIP_PAIRS: Readonly<
  * цепочка лишних отрезков без развилок и циклов.
  */
 const MAX_EXTRA_BRANCH_SEGMENTS = 3
+
+// На сколько меньше привычной фигуры может быть виден другой её вариант.
+const MAX_VISIBLE_SHARE_LOSS = 0.1
+// Или какой длины он должен остаться по сравнению с привычной.
+const MIN_VARIANT_LENGTH = 0.8
 
 export function buildSkyChartLineId(
     firstStarId: string,
@@ -449,6 +469,46 @@ function chooseReferenceVariant(
     }
 }
 
+// Какая доля отрезков фигуры видна на карте.
+function visibleShare(
+    chains: readonly (readonly string[])[],
+    visibleCount: number,
+) {
+    const totalCount = chains.reduce(
+        (sum, chain) => sum + Math.max(0, chain.length - 1),
+        0,
+    )
+
+    return totalCount === 0 ? 0 : visibleCount / totalCount
+}
+
+function measureLength(
+    lines: readonly SkyChartLine[],
+    sky: ReturnType<typeof buildAsterismSky>,
+) {
+    return buildShapeLines(lines, sky)
+        .reduce((sum, line) => sum + line.lengthDeg, 0)
+}
+
+// Линии пользователя, которые идут вдоль линий фигуры.
+function findNearbyLineIds(
+    userShapes: readonly ShapeLine[],
+    figureLines: readonly SkyChartLine[],
+    mainLines: readonly SkyChartLine[],
+    sky: ReturnType<typeof buildAsterismSky>,
+) {
+    const figure = buildShapeLines(figureLines, sky)
+    const sizeDeg = measureFigureSize(buildShapeLines(mainLines, sky))
+
+    return new Set(
+        userShapes
+            .filter((line) => (
+                shareAlong(line, figure, sizeDeg) >= MIN_LINE_SHARE
+            ))
+            .map((line) => line.id),
+    )
+}
+
 export function evaluateSkyChart(
     visibleStars: readonly ProjectedStar[],
     constellations: readonly BoundStellariumConstellation[],
@@ -472,14 +532,19 @@ export function evaluateSkyChart(
         constellation: BoundStellariumConstellation
         fullReferenceLines: readonly SkyChartLine[]
         alternativeLines: readonly SkyChartLine[] | null
-        // Рисунки из новых версий Stellarium: засчитываются
+        // Рисунки новых версий Stellarium и атласов: засчитываются
         // наравне с привычным, но в ответах не показываются.
         newerVersions: readonly (readonly SkyChartLine[])[]
+        // Видимые линии всех вариантов, даже сильно обрезанных.
+        variantLines: readonly SkyChartLine[]
         familiarLineIds: ReadonlySet<string>
         // Что нарисовано той же прямой, но через другие звёзды.
         straightCoveredIds: ReadonlySet<string>
         straightUsedIds: ReadonlySet<string>
+        // Линии пользователя, которые идут вдоль этой фигуры.
+        nearbyLineIds: ReadonlySet<string>
     }[] = []
+    const userShapes = buildShapeLines(userLines, sky)
 
     function addLineOwner(lineId: string, iau: string) {
         const owners = lineOwnersById.get(lineId)
@@ -496,12 +561,34 @@ export function evaluateSkyChart(
             constellation.lines,
             visibleStarIds,
         )
-        const newerVersions = constellation.alternatives
-            .map((lines) => buildVisibleConstellationLines(
+        const fullShare = visibleShare(
+            constellation.lines,
+            fullReferenceLines.length,
+        )
+        const visibleVersions = constellation.alternatives
+            .map((lines) => ({
                 lines,
-                visibleStarIds,
+                visibleLines: buildVisibleConstellationLines(
+                    lines,
+                    visibleStarIds,
+                ),
+            }))
+            .filter(({ visibleLines }) => visibleLines.length > 0)
+        // Линии любого варианта лишними не бывают, но заменить привычную
+        // фигуру он может, только если край карты срезал от него
+        // не заметно больше: иначе остаток — уже не фигура.
+        const variantLines = visibleVersions.flatMap(
+            ({ visibleLines }) => visibleLines,
+        )
+        const fullLength = measureLength(fullReferenceLines, sky)
+        const newerVersions = visibleVersions
+            .filter(({ lines, visibleLines }) => (
+                measureLength(visibleLines, sky)
+                    >= fullLength * MIN_VARIANT_LENGTH
+                || visibleShare(lines, visibleLines.length)
+                    >= fullShare - MAX_VISIBLE_SHARE_LOSS
             ))
-            .filter((lines) => lines.length > 0)
+            .map(({ visibleLines }) => visibleLines)
 
         const familiarLineIds = buildHipLineIds(
             FAMILIAR_LINE_HIP_PAIRS[constellation.iau.toUpperCase()],
@@ -509,7 +596,7 @@ export function evaluateSkyChart(
         )
 
         for (const lineId of [
-            ...newerVersions.flat().map((line) => line.id),
+            ...variantLines.map((line) => line.id),
             ...familiarLineIds,
         ]) {
             validReferenceLineIds.add(lineId)
@@ -542,7 +629,18 @@ export function evaluateSkyChart(
             straightCovers.flatMap((cover) => [...cover.usedLineIds]),
         )
 
-        for (const lineId of straightUsedIds) {
+        const nearbyLineIds = findNearbyLineIds(
+            userShapes,
+            [
+                ...fullReferenceLines,
+                ...variantLines,
+                ...(alternativeLines ?? []),
+            ],
+            fullReferenceLines,
+            sky,
+        )
+
+        for (const lineId of [...straightUsedIds, ...nearbyLineIds]) {
             validReferenceLineIds.add(lineId)
             addLineOwner(lineId, constellation.iau)
         }
@@ -552,11 +650,13 @@ export function evaluateSkyChart(
             fullReferenceLines,
             alternativeLines,
             newerVersions,
+            variantLines,
             familiarLineIds,
             straightCoveredIds: new Set(
                 straightCovers.flatMap((cover) => [...cover.coveredLineIds]),
             ),
             straightUsedIds,
+            nearbyLineIds,
         })
     }
 
@@ -577,24 +677,27 @@ export function evaluateSkyChart(
         fullReferenceLines,
         alternativeLines,
         newerVersions,
+        variantLines,
         familiarLineIds,
         straightCoveredIds,
         straightUsedIds,
+        nearbyLineIds,
     } of constellationReferences) {
         const fullLineIds = new Set(
             fullReferenceLines.map((line) => line.id),
         )
         const newerLineIds = new Set(
-            newerVersions.flat().map((line) => line.id),
+            variantLines.map((line) => line.id),
         )
         const drawnNewerLines = userLines.filter((line) => (
             newerLineIds.has(line.id) && !fullLineIds.has(line.id)
         ))
+        const hipOptionalLineIds = buildHipLineIds(
+            OPTIONAL_LINE_HIP_PAIRS[constellation.iau.toUpperCase()],
+            starIdByHip,
+        )
         const optionalLineIds = new Set([
-            ...buildHipLineIds(
-                OPTIONAL_LINE_HIP_PAIRS[constellation.iau.toUpperCase()],
-                starIdByHip,
-            ),
+            ...hipOptionalLineIds,
             ...[fullReferenceLines, ...newerVersions].flatMap(
                 (lines) => [...findTipLineIds(lines, sky)],
             ),
@@ -671,6 +774,7 @@ export function evaluateSkyChart(
             ...newerLineIds,
             ...familiarLineIds,
             ...straightUsedIds,
+            ...nearbyLineIds,
         ])
         // Лишняя ветка — все лишние отрезки, связанные с фигурой
         // напрямую или через другие лишние отрезки. Иначе длинная
@@ -685,7 +789,7 @@ export function evaluateSkyChart(
         ))
         const reachedStarIds = new Set([
             ...constellationStarIdSet,
-            ...newerVersions.flat().flatMap(
+            ...variantLines.flatMap(
                 (line) => [line.startStarId, line.endStarId],
             ),
         ])
@@ -710,12 +814,35 @@ export function evaluateSkyChart(
                 }
             }
         }
-        const isCorrect = (
+        const matchesLines = (
             (fullComplete || alternativeComplete || newerComplete)
             && isSingleExtraBranch(
                 userLines.filter((line) => extraLineIds.has(line.id)),
             )
         )
+        const matchesShape = () => {
+            const ownShapes = userShapes.filter(
+                (line) => allowedLineIds.has(line.id),
+            )
+
+            return (
+                isMostlyFigure(
+                    ownShapes,
+                    userShapes.filter((line) => extraLineIds.has(line.id)),
+                )
+                && [
+                    fullReferenceLines.filter(
+                        (line) => !hipOptionalLineIds.has(line.id),
+                    ),
+                    ...newerVersions,
+                    ...(alternativeLines ? [alternativeLines] : []),
+                ].some((figure) => coversFigure(
+                    buildShapeLines(figure, sky),
+                    ownShapes,
+                ))
+            )
+        }
+        const isCorrect = matchesLines || matchesShape()
 
         extraLineIds.forEach((lineId) => {
             constellationExtraLineIds.add(lineId)
@@ -739,9 +866,19 @@ export function evaluateSkyChart(
                 ? selectedVariant.missingLines
                 : undrawnLines
 
-            shownLines.forEach((line) => {
-                missingLinesById.set(line.id, line)
-            })
+            // Линию, рядом с которой уже есть похожая, не подсказываем.
+            const figureSizeDeg = measureFigureSize(
+                buildShapeLines(fullReferenceLines, sky),
+            )
+
+            shownLines
+                .filter((line) => buildShapeLines([line], sky).every(
+                    (shape) => shareAlong(shape, userShapes, figureSizeDeg)
+                        < MIN_LINE_SHARE,
+                ))
+                .forEach((line) => {
+                    missingLinesById.set(line.id, line)
+                })
         }
 
         evaluatedConstellations.push({

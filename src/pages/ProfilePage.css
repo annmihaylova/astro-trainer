@@ -1,5 +1,5 @@
 /*
- * Личный кабинет: данные аккаунта и прогресс.
+ * Личный кабинет: прогресс и данные аккаунта.
  */
 
 .profile-card {
@@ -14,11 +14,6 @@
     gap: var(--space-1);
 }
 
-.profile-kicker {
-    color: var(--text-muted);
-    font-size: var(--text-sm);
-}
-
 .profile-heading h1 {
     font-size: var(--text-2xl);
 }
@@ -30,9 +25,9 @@
 .profile-details {
     display: grid;
     margin: 0;
-    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--surface);
+    background: var(--material);
+    box-shadow: var(--material-rim);
 }
 
 .profile-details > div {
@@ -56,57 +51,12 @@
     overflow-wrap: anywhere;
 }
 
-.profile-email-status {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.profile-email-status::before {
-    width: 8px;
-    height: 8px;
-    content: "";
-    border-radius: 50%;
-    background: currentColor;
-}
-
-.profile-email-status--verified {
-    color: var(--success-text);
-}
-
-.profile-email-status--pending {
-    color: var(--warning-text);
-}
-
 .profile-email-actions {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
     margin-top: var(--space-3);
-}
-
-.profile-email-button {
-    min-height: 34px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    color: var(--text);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    transition:
-        background-color 120ms ease,
-        border-color 120ms ease;
-}
-
-.profile-email-button:hover:not(:disabled) {
-    border-color: var(--text-faint);
-    background: var(--surface-raised);
-}
-
-.profile-email-button:disabled {
-    cursor: wait;
-    opacity: 0.6;
 }
 
 .profile-email-message {
@@ -120,7 +70,7 @@
 
 
 /*
- * Прогресс по колодам.
+ * Прогресс по колодам, под ним аккаунт.
  */
 .profile-progress {
     display: flex;
@@ -128,23 +78,17 @@
     gap: var(--space-4);
 }
 
-.profile-progress-heading h2 {
+.profile-progress > h2 {
     font-size: var(--text-xl);
 }
 
 .profile-progress-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-}
-
-.profile-progress-stars-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
 }
 
-.profile-progress-stars-grid > * {
+.profile-progress-list > * {
     min-width: 0;
 }
 
@@ -154,9 +98,9 @@
     align-items: flex-start;
     gap: var(--space-3);
     padding: var(--space-5);
-    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--surface);
+    background: var(--material);
+    box-shadow: var(--material-rim);
     color: var(--text-muted);
 }
 
@@ -164,20 +108,6 @@
     border-color: var(--danger-border);
     color: var(--danger-text);
 }
-
-.profile-progress-state button {
-    min-height: 34px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    color: var(--text);
-    font-size: var(--text-sm);
-}
-
-.profile-progress-state button:hover {
-    background: var(--surface-raised);
-}
-
 
 @media (max-width: 760px) {
     .profile-heading h1 {
@@ -190,7 +120,7 @@
         padding: var(--space-3) var(--space-4);
     }
 
-    .profile-progress-stars-grid {
+    .profile-progress-list {
         grid-template-columns: minmax(0, 1fr);
     }
 }

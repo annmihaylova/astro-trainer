@@ -7,13 +7,9 @@
 .cheat-header {
     flex-direction: row;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-}
-
-.cheat-header h1 {
-    margin-bottom: var(--space-2);
 }
 
 .cheat-layout {
@@ -29,43 +25,16 @@
  */
 .cheat-side {
     position: sticky;
-    top: calc(56px + var(--space-4));
+    top: calc(var(--header-height) + var(--space-4));
     display: flex;
-    max-height: calc(100vh - 56px - var(--space-6));
+    max-height: calc(100dvh - var(--header-height) - var(--space-6));
     flex-direction: column;
     gap: var(--space-3);
 }
 
-.cheat-search {
-    display: flex;
-    min-height: 38px;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0 var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface-sunken);
-    color: var(--text-faint);
-}
-
-.cheat-search:focus-within {
-    border-color: var(--accent);
-}
-
-/* классов много, чтобы перебить общий стиль полей ввода */
-.cheat-layout .cheat-side .cheat-search input.cheat-search-input[type='search'] {
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    outline: none;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: var(--text-sm);
+.search-field.cheat-search {
+    flex: none;
+    max-width: none;
 }
 
 .cheat-toc {
@@ -115,7 +84,7 @@
  * Карточки.
  */
 .cheat-section {
-    scroll-margin-top: calc(56px + var(--space-4));
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
 .cheat-section + .cheat-section {
@@ -129,10 +98,10 @@
 
 .cheat-card {
     padding: var(--space-5);
-    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--surface);
-    scroll-margin-top: calc(56px + var(--space-4));
+    background: var(--material);
+    box-shadow: var(--material-rim);
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
 .cheat-card + .cheat-card {
@@ -150,12 +119,6 @@
 
 .cheat-card .nb-markdown > :last-child {
     margin-bottom: 0;
-}
-
-.cheat-card .nb-markdown table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
 }
 
 .cheat-card .nb-markdown a {
@@ -183,10 +146,10 @@
 }
 
 
-@media (max-width: 900px) {
+@media (max-width: 860px) {
     .cheat-layout {
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-5);
+        gap: var(--space-4);
     }
 
     .cheat-side {
@@ -194,27 +157,13 @@
         max-height: none;
     }
 
-    /* на телефоне оглавление — строка разделов с прокруткой */
     .cheat-toc {
-        display: flex;
-        gap: var(--space-2);
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .cheat-toc > div {
-        flex-shrink: 0;
-    }
-
-    .cheat-toc .cheat-toc-section {
-        padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        white-space: nowrap;
-    }
-
-    .cheat-toc-cards {
         display: none;
+    }
+
+    .cheat-section,
+    .cheat-card {
+        scroll-margin-top: calc(var(--header-height) + 68px);
     }
 
     .cheat-card {

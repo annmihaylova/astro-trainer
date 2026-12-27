@@ -1,4 +1,4 @@
-import type { MilkyWayMap } from './milkyWay'
+import { loadMilkyWay } from './loadMilkyWay'
 import { PDF_FONTS } from './pdfText'
 import type { PdfFont } from './pdfText'
 import type { PrintAssets } from './printPdf'
@@ -31,37 +31,6 @@ async function loadFont(name: string) {
     }
 
     return btoa(binary)
-}
-
-async function loadMilkyWay(): Promise<MilkyWayMap> {
-    const bitmap = await createImageBitmap(
-        await (await fetchAsset('milky-way.png')).blob(),
-    )
-    const canvas = document.createElement('canvas')
-    const { width, height } = bitmap
-
-    canvas.width = width
-    canvas.height = height
-
-    const context = canvas.getContext('2d')
-
-    if (!context) {
-        throw new Error('Браузер не дал нарисовать карту.')
-    }
-
-    context.drawImage(bitmap, 0, 0)
-
-    const { data } = context.getImageData(0, 0, width, height)
-
-    // Картинка серая: хватает одного канала из четырёх.
-    return {
-        width,
-        height,
-        values: Uint8Array.from(
-            { length: width * height },
-            (_, index) => data[index * 4],
-        ),
-    }
 }
 
 async function loadAll(): Promise<PrintAssets> {
