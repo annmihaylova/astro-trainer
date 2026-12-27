@@ -86,7 +86,6 @@ function TheoryTopicList({
                     >
                         <header className="theory-topic-header">
                             <h2>{topic.title}</h2>
-                            <p>{topic.summary}</p>
                         </header>
 
                         <ul className="theory-topic-rules">

@@ -137,7 +137,6 @@ function localizeTopic(
     return {
         ...topic,
         title: text.title,
-        summary: text.summary,
         rules: text.rules,
         table: text.table ?? topic.table,
         formulas: text.formulas,

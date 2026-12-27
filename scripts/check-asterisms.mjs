@@ -3,7 +3,7 @@
  * Запуск: npm run check:asterisms
  *
  * Звёзды заданы номерами HIP. Если меняете пороги в
- * asterismShape.ts или evaluateSkyChart.ts, прогоните этот список.
+ * asterismStructure.ts или evaluateSkyChart.ts, прогоните этот список.
  */
 import fs from 'node:fs'
 import { createServer } from 'vite'
@@ -135,6 +135,18 @@ for (const offset of [0, 1, 2]) {
     ])
 }
 
+check('Орион: лишняя линия через фигуру', false, 'Ori', [
+    ...figure('Ori'),
+    ...draw([BETELGEUSE, 24436]),
+])
+check('Орион: линия от щита к Ригелю', false, 'Ori', [
+    ...figure('Ori'),
+    ...draw([23123, 24436]),
+])
+check('Лев: лишняя ветка', false, 'Leo', [
+    ...figure('Leo'),
+    ...draw([57632, 49669]),
+])
 check('Орион без пояса и ног', false, 'Ori', draw([25930, BELLATRIX, BETELGEUSE, 26727]))
 check('Орион без Ригеля', false, 'Ori', draw(
     [BETELGEUSE, 26727, 27366],

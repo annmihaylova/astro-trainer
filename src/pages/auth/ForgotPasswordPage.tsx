@@ -17,7 +17,7 @@ const text = defineText({
         checkSpam: 'Проверьте и папку «Спам».',
         submitting: 'Отправляем...',
         submit: 'Прислать логин и ссылку для сброса',
-        backToLogin: 'Вспомнили пароль? Войти',
+        backToLogin: 'Войти',
     },
     en: {
         serverUnavailable: 'No connection. Check your internet.',
@@ -26,7 +26,7 @@ const text = defineText({
         checkSpam: 'Check your spam folder too.',
         submitting: 'Sending...',
         submit: 'Email my username and reset link',
-        backToLogin: 'Remembered your password? Sign in',
+        backToLogin: 'Sign in',
     },
 })
 

@@ -23,7 +23,7 @@ const text = defineText({
         submitting: 'Входим...',
         submit: 'Войти',
         forgot: 'Забыли пароль или логин?',
-        register: 'Нет аккаунта? Создать',
+        register: 'Создать аккаунт',
     },
     en: {
         serverUnavailable: 'No connection. Check your internet.',
@@ -33,7 +33,7 @@ const text = defineText({
         submitting: 'Signing in...',
         submit: 'Sign in',
         forgot: 'Forgot your password or username?',
-        register: 'No account yet? Create one',
+        register: 'Create account',
     },
 })
 

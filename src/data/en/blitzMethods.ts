@@ -10,7 +10,6 @@ import type { TheoryTopicText } from '../theoryTopic'
 export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     "units": {
         "title": "Units and small angles",
-        "summary": "Half of a blitz test comes down to converting units and the small-angle rule.",
         "rules": [
             "For $d \\ll D$ the angle in radians is $\\theta \\approx d/D$; $1\\ \\text{rad} = 206\\,265''$.",
             "A convenient form: 1 AU seen from a distance of 1 pc subtends $1''$, so $\\theta[''] = d[\\text{AU}]\\,/\\,D[\\text{pc}]$.",
@@ -36,7 +35,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "logarithms": {
         "title": "Logarithms and magnitudes",
-        "summary": "Magnitudes form a logarithmic scale, so only fluxes can be added.",
         "rules": [
             "A difference in magnitudes is a ratio of fluxes: $5^m$ means a factor of 100, and $1^m$ a factor of about 2.512.",
             "Useful values: $\\lg 2 \\approx 0.301$, $\\lg 3 \\approx 0.477$, $\\ln 10 \\approx 2.303$.",
@@ -67,7 +65,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "small-quantities": {
         "title": "Small quantities and differentials",
-        "summary": "When a quantity changes by a few percent, it is easier to calculate the change itself.",
         "rules": [
             "For $|x| \\ll 1$: $(1+x)^n \\approx 1 + nx$, $\\sqrt{1+x} \\approx 1 + x/2$, $\\frac{1}{1+x} \\approx 1 - x$.",
             "For angles in radians, $\\sin x \\approx \\tan x \\approx x$ and $\\cos x \\approx 1 - x^2/2$; also $e^x \\approx 1 + x$ and $\\ln(1+x) \\approx x$.",
@@ -90,7 +87,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "scaling": {
         "title": "Ratios instead of substitution",
-        "summary": "When a problem asks “by what factor”, the constants cancel and there is no need to substitute them.",
         "rules": [
             "Divide the formula for one case by the same formula for the other, and everything that does not change cancels out.",
             "First find how the answer depends on the data ($\\propto$), and then substitute one known value (the “calibration”).",
@@ -116,7 +112,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "vectors": {
         "title": "Vectors",
-        "summary": "Angles between directions, the normal to the orbital plane, and projections.",
         "rules": [
             "The dot product gives the angle and the projection: $\\vec a \\cdot \\vec b = a_x b_x + a_y b_y + a_z b_z = ab\\cos\\theta$.",
             "The cross product is perpendicular to both vectors, and its magnitude $ab\\sin\\theta$ is the area of the parallelogram they span.",
@@ -147,7 +142,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "rotation-matrices": {
         "title": "Rotation matrices",
-        "summary": "Transformations between the equatorial, ecliptic and orbital coordinate systems.",
         "rules": [
             "The matrix $R_x(\\theta)$ rotates a vector by an angle $\\theta$ about the $x$ axis, counterclockwise as seen from the tip of the axis.",
             "The coordinates of the same vector in axes rotated by $\\theta$ are given by the inverse matrix $R(-\\theta) = R(\\theta)^{\\mathsf T}$.",
@@ -187,7 +181,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "spherical-trigonometry": {
         "title": "Spherical trigonometry",
-        "summary": "Triangles on the celestial sphere and on the surfaces of planets.",
         "rules": [
             "The sides of a spherical triangle are arcs of great circles and are measured in angles.",
             "The parallactic triangle pole–zenith–object has sides $90^\\circ - \\varphi$, $90^\\circ - \\delta$ and $z$; its angle at the pole is the hour angle $t$.",
@@ -222,7 +215,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "plane-geometry": {
         "title": "Plane geometry",
-        "summary": "Sun–Earth–planet triangles, the horizon, shadows and tangents.",
         "rules": [
             "The laws of cosines and sines solve almost any problem about planetary configurations.",
             "An inferior planet appears farthest from the Sun when the line of sight is tangent to its orbit: $\\sin\\varepsilon_{\\max} = a/a_\\oplus$.",
@@ -248,7 +240,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "graphs": {
         "title": "Graphs and linearization",
-        "summary": "To read a law off a graph, turn the graph into a straight line.",
         "rules": [
             "A power law $y = Ax^n$ is a straight line in the coordinates $\\lg y$ versus $\\lg x$, with slope $n$.",
             "An exponential $y = Ae^{-x/x_0}$ is a straight line in the coordinates $\\ln y$ versus $x$, with slope $-1/x_0$ (in $\\lg y$ the slope is $-0.434/x_0$).",
@@ -274,7 +265,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "errors": {
         "title": "Uncertainties and statistics",
-        "summary": "How uncertainties in the data propagate into the answer, and how long an observation has to be.",
         "rules": [
             "For sums and differences the squares of the absolute uncertainties add up; for products of powers the squares of the relative uncertainties add up, weighted by the exponents.",
             "Photon counts follow Poisson statistics: $\\sigma_N = \\sqrt N$, and the signal-to-noise ratio is $\\sqrt N$.",
@@ -305,7 +295,6 @@ export const blitzMethodsEn: Readonly<Record<string, TheoryTopicText>> = {
     },
     "integrals": {
         "title": "Integrals and averages",
-        "summary": "Mass from a density profile, power laws and random orientation.",
         "rules": [
             "The mass of a sphere from its density is $M(r) = \\int_0^r 4\\pi r'^2 \\rho(r')\\,dr'$; for $\\rho \\propto r^{-k}$ ($k < 3$), $M(r) \\propto r^{3-k}$.",
             "$\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}$: if $n + 1 < 0$, the integral to infinity is determined by the lower limit.",
