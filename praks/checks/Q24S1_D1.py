@@ -1,5 +1,7 @@
 answer("P", "Период системы", "Period of the system", "сут|d", "P", rel=0.01, astropy="d")
+# a sine curve with a negative amplitude is the same curve with another phase
 answer("K", "Орбитальная скорость компоненты", "Orbital speed of the component", "км/с|km/s", "abs(K)", astropy="km/s",
+       accept=["-abs(K)"],
        mistakes=[("2 * abs(K)", "Похоже на полный размах лучевой скорости: орбитальная скорость равна его половине.",
                   "This looks like the full range of the radial velocity: the orbital speed is half of it.")])
 answer("gamma", "Лучевая скорость всей системы", "Radial velocity of the whole system", "км/с|km/s", "gamma",

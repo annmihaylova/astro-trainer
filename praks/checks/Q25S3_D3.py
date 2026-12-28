@@ -48,7 +48,7 @@ plot("profile", "Плотность logΣ от расстояния до бар�
      x=(None, "R, Мпк|R, Mpc", ["r", "расстоян", "distance", "радиус", "radius"]),
      y=(None, "logΣ", ["σ", "Σ", "\\Sigma", "log", "lg", "плотн", "density"]), required=True)
 # each curve may be normalized to one or to its share of galaxies
-plot("kde", "Распределения Dn4000 для трёх диапазонов масс", "Dn4000 distributions for three mass ranges", ["line"],
+plot("kde", "Распределения Dn4000 для трёх диапазонов масс", "Dn4000 distributions for three mass ranges", ["line", "hist"],
      x=(None, "Dn4000", ["dn4000", "dn", "d_n", "d", "d4000", "4000"]),
      y=(None, "плотность распределения|probability density", ["плотн", "density", "kde", "pdf", "p", "f", "n", "вероятн", "доля", "probability"]),
      required=True)

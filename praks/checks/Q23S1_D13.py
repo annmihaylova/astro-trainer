@@ -7,8 +7,15 @@ answer("V", "Объём исследуемой области", "Volume of the r
        mistakes=[("4 / 3 * np.pi * (10 ** (0.2 * df['mu'] + 1)).max() ** 3 / 1e18",
                   "Не учтено поглощение: истинный модуль расстояния равен μ − A.",
                   "Extinction is not included: the true distance modulus is μ − A.")])
+# np.cos of degrees gives a Hubble constant that looks right
+turns = ["np.cos(df['l'] - 93) * np.cos(df['b'] + 4)",
+         "np.cos(180 - abs(180 - abs(df['l'] - 93))) * np.cos(df['b'] + 4)"]
+slip = [(f"((df['Vh'] {sign} 316 * {turn}) * {D}).sum() / ({D} ** 2).sum()", 0.2)
+        for turn in turns for sign in "+-" for D in ("D", "(10 ** (0.2 * df['mu'] + 1) / 1e6)")]
 answer("H", "Постоянная Хаббла", "Hubble constant", "км/с/Мпк|km/s/Mpc", "H", tol=9, astropy="km / (s Mpc)",
-       mistakes=[(90.7, "Похоже, что в расстояниях не учтено поглощение: истинный модуль равен μ − A.",
+       mistakes=[*((value, "Похоже, что косинус взят от градусов: np.cos нужны радианы.",
+                    "It looks like the cosine is taken of degrees: np.cos needs radians.") for value in slip),
+                 (90.7, "Похоже, что в расстояниях не учтено поглощение: истинный модуль равен μ − A.",
                   "It looks like extinction is not included in the distances: the true modulus is μ − A.")])
 answer("dH", "Ошибка постоянной Хаббла", "Error of the Hubble constant", "км/с/Мпк|km/s/Mpc", "dH", tol=1.3,
        astropy="km / (s Mpc)", weight=0.5)
