@@ -275,3 +275,15 @@ export function projectEvaluatedConstellationBoundaries(
 
     return highlights
 }
+
+// Созвездие, в границах которого лежит точка карты.
+export function findHighlightAt(
+    highlights: readonly ProjectedConstellationHighlight[],
+    point: { x: number, y: number },
+) {
+    const context = document.createElement('canvas').getContext('2d')
+
+    return highlights.find(({ paths }) => paths.some((path) => (
+        context?.isPointInPath(new Path2D(path), point.x, point.y, 'evenodd')
+    ))) ?? null
+}

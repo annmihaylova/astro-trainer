@@ -486,7 +486,7 @@
 
 .skychart-constellation-results {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: var(--space-1) var(--space-2);
     margin: 0;
     padding: 0;
@@ -510,26 +510,11 @@
     white-space: nowrap;
 }
 
-/* «Должно быть засчитано»: флажок, после отправки галочка. */
-.skychart-complaint {
-    position: relative;
-    display: grid;
-    width: 28px;
-    height: 28px;
+/* Об этом созвездии уже написали авторам. */
+.skychart-complaint-sent {
     flex-shrink: 0;
-    padding: 0;
-    place-items: center;
-    border-radius: var(--radius-sm);
     color: var(--text-muted);
-}
-
-.skychart-complaint:hover {
-    background: var(--fill);
-    color: var(--text);
-}
-
-.skychart-complaint--sent {
-    color: var(--success-text);
+    line-height: 0;
 }
 
 .skychart-complaint-note {
@@ -560,13 +545,6 @@
 .skychart-complaint-form [role="alert"] {
     color: var(--danger-text);
     font-size: var(--text-sm);
-}
-
-@media (hover: none) {
-    .skychart-complaint {
-        width: 44px;
-        height: 44px;
-    }
 }
 
 

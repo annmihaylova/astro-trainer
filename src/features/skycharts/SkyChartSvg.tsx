@@ -34,6 +34,7 @@ import {
     clientPointToChartPoint,
     isInsideChart,
 } from './chartViewport'
+import { findHighlightAt } from './constellationBoundaries'
 import type {
     ProjectedConstellationHighlight,
 } from './constellationBoundaries'
@@ -130,6 +131,9 @@ export type SkyChartSvgProps = {
     extraLineIds?: ReadonlySet<string>
     missingLines?: readonly SkyChartLine[]
     constellationHighlights?: readonly ProjectedConstellationHighlight[]
+    // Правая кнопка или долгое касание на выделенном созвездии.
+    // false — с ним сейчас ничего не сделать.
+    onConstellationMenu?: (constellationId: string) => boolean
     // инструменты задания, стоят вместе с кнопками масштаба
     tools?: ReactNode
 }
@@ -175,6 +179,7 @@ function SkyChartSvg({
     extraLineIds,
     missingLines = NO_LINES,
     constellationHighlights = NO_HIGHLIGHTS,
+    onConstellationMenu,
     tools,
 }: SkyChartSvgProps) {
     const t = useText(text)
@@ -300,6 +305,16 @@ function SkyChartSvg({
         return line !== null
     }
 
+    function openConstellationMenu(point: Point2) {
+        const constellation = onConstellationMenu && isInsideChart(point)
+            ? findHighlightAt(constellationHighlights, point)
+            : null
+
+        return constellation
+            ? onConstellationMenu?.(constellation.id) ?? false
+            : false
+    }
+
     // Правая кнопка и долгое касание убирают то, что под ними.
     function removeUnder(
         point: Point2,
@@ -415,13 +430,14 @@ function SkyChartSvg({
             setMoving(null)
         },
         onHold: (pointer) => {
-            const isRemoved = removeUnder(pointer.point, pointer.hitRadius)
+            const isHandled = removeUnder(pointer.point, pointer.hitRadius)
+                || openConstellationMenu(pointer.point)
 
-            if (isRemoved) {
+            if (isHandled) {
                 navigator.vibrate?.(12)
             }
 
-            return isRemoved
+            return isHandled
         },
     })
 
@@ -589,8 +605,11 @@ function SkyChartSvg({
 
         const point = screenToChart(event.clientX, event.clientY)
 
-        if (point) {
-            removeUnder(point, (pixels) => pixels * unitsPerPixel)
+        if (
+            point
+            && !removeUnder(point, (pixels) => pixels * unitsPerPixel)
+        ) {
+            openConstellationMenu(point)
         }
     }
 

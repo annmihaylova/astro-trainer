@@ -86,6 +86,7 @@ import {
 import type { PointAnswer } from './skycharts/answerUpdates'
 import AsterismResult from './skycharts/AsterismResult'
 import BayerFields from './skycharts/BayerFields'
+import ComplaintDialog from './skycharts/ComplaintDialog'
 import {
     DEFAULT_VISIBLE_PARAMETERS,
     normalizeParameters,
@@ -227,6 +228,8 @@ function SkyChartsPage() {
     // созвездия, о которых уже написали авторам
     const [sentComplaints, setSentComplaints] =
         useState<ReadonlySet<string>>(new Set())
+    const [disputed, setDisputed] =
+        useState<EvaluatedConstellation | null>(null)
     const chartRef = useRef<SkyChartHandle | null>(null)
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const activeTaskButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -953,6 +956,24 @@ function SkyChartsPage() {
         return `${session?.exercise.id}:${iau}`
     }
 
+    // Незасчитанное созвездие, на которое нажали правой кнопкой.
+    function openComplaint(constellationId: string) {
+        const constellation = evaluation?.constellations.find(({ iau }) => (
+            normalizeConstellationId(iau) === constellationId
+        ))
+
+        if (
+            !constellation
+            || constellation.isCorrect
+            || sentComplaints.has(complaintKey(constellation.iau))
+        ) {
+            return false
+        }
+
+        setDisputed(constellation)
+        return true
+    }
+
     // Всё, что нужно, чтобы разобрать спорный рисунок по письму.
     function buildComplaint(constellation: EvaluatedConstellation) {
         function labelStar(starId: string) {
@@ -1010,10 +1031,6 @@ function SkyChartsPage() {
                     evaluation={evaluation}
                     showReference={showReference}
                     onShowReferenceChange={setShowReference}
-                    buildComplaint={buildComplaint}
-                    onComplaintSent={(iau) => setSentComplaints(
-                        new Set([...sentComplaints, complaintKey(iau)]),
-                    )}
                     sentComplaints={new Set(
                         evaluation.constellations
                             .map(({ iau }) => iau)
@@ -1385,9 +1402,24 @@ function SkyChartsPage() {
                             ? constellationHighlights
                             : undefined
                     }
+                    onConstellationMenu={
+                        asterismsActive ? openComplaint : undefined
+                    }
                     tools={chartTools}
                 />
             )}
+
+            {disputed ? (
+                <ComplaintDialog
+                    complaint={buildComplaint(disputed)}
+                    name={disputed.name}
+                    onClose={() => setDisputed(null)}
+                    onSent={() => setSentComplaints(new Set([
+                        ...sentComplaints,
+                        complaintKey(disputed.iau),
+                    ]))}
+                />
+            ) : null}
 
             {openDialog === 'newChart' ? (
                 <NewChartDialog
