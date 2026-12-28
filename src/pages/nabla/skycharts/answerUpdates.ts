@@ -205,6 +205,27 @@ export function toggleStarAbsent(
 
 // Выбор каталожной звезды для отметки: одна и та же звезда колоды
 // не может быть выбрана дважды.
+// Обозначение можно записать и до того, как звезда нашлась на карте.
+export function changeStarDesignation(
+    answer: StarsAnswer,
+    starId: string,
+    selectedDesignation: string,
+): StarsAnswer {
+    const marker = answer.markers.find(
+        ({ selectedStarId }) => selectedStarId === starId,
+    )
+
+    return marker
+        ? patchStarMarker(answer, marker.id, { selectedDesignation })
+        : {
+            ...answer,
+            draftDesignations: {
+                ...answer.draftDesignations,
+                [starId]: selectedDesignation,
+            },
+        }
+}
+
 export function patchStarMarker(
     answer: StarsAnswer,
     markerId: string,
@@ -331,7 +352,9 @@ export function placeTarget(
                         catalogStarId: starId,
                         selectedStarId: targetId,
                         selectedDesignation:
-                            current?.selectedDesignation ?? '',
+                            current?.selectedDesignation
+                            ?? answer.draftDesignations?.[targetId]
+                            ?? '',
                     },
                 ],
                 absentStarIds: answer.absentStarIds.filter(

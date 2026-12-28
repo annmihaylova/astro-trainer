@@ -15,6 +15,7 @@ from email.utils import formataddr
 from os import getenv
 
 from app.i18n import t
+from app.schemas import SkyChartComplaint
 
 
 SMTP_HOST = getenv("SMTP_HOST", "smtp.gmail.com")
@@ -24,6 +25,8 @@ SMTP_USER = getenv("SMTP_USER")
 SMTP_PASSWORD = "".join((getenv("SMTP_PASSWORD") or "").split()) or None
 MAIL_FROM_NAME = getenv("MAIL_FROM_NAME", "Astro Trainer")
 SMTP_TIMEOUT_SECONDS = 15
+# Куда приходят жалобы на проверку. По умолчанию — в почту сайта.
+FEEDBACK_EMAIL = getenv("FEEDBACK_EMAIL") or SMTP_USER or "почта сайта"
 
 
 def is_email_configured() -> bool:
@@ -78,6 +81,41 @@ def send_email(
             server.starttls(context=context)
             server.login(SMTP_USER, SMTP_PASSWORD)
             server.send_message(message)
+
+
+def send_sky_chart_complaint_email(
+    login: str,
+    complaint: SkyChartComplaint,
+) -> None:
+    # На сайте без почты жалоба пропала бы, а ученик увидел бы
+    # «отправлено». Локально письмо печатается в консоль.
+    if getenv("VERCEL") and not is_email_configured():
+        raise RuntimeError("Не заданы SMTP_USER и SMTP_PASSWORD")
+
+    # Письмо читают авторы сайта, поэтому оно всегда на русском.
+    def describe_lines(lines: list[list[str]]) -> str:
+        return "\n".join(
+            f"  {start} — {end}" for start, end in lines
+        ) or "  нет"
+
+    parameters = complaint.parameters.model_dump()
+    chart = ", ".join(
+        f"{name} = {value}" for name, value in parameters.items()
+    )
+
+    send_email(
+        FEEDBACK_EMAIL,
+        f"Скайчарт: {complaint.constellation} не засчитано",
+        (
+            f"{login} считает, что созвездие "
+            f"{complaint.constellation} нужно засчитать.\n\n"
+            f"Комментарий: {complaint.comment.strip() or 'нет'}\n\n"
+            f"Верные линии:\n{describe_lines(complaint.correct_lines)}\n\n"
+            f"Не хватает:\n{describe_lines(complaint.missing_lines)}\n\n"
+            f"Лишние:\n{describe_lines(complaint.extra_lines)}\n\n"
+            f"Карта: {chart}, seed = {complaint.seed}\n"
+        ),
+    )
 
 
 def send_verification_email(

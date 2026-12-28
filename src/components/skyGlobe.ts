@@ -35,6 +35,8 @@ export type GlobeMark = {
     size: number
     // 0 — не начато, 1 — выучено
     light: number
+    // не начато: кружок с дыркой
+    isHollow: boolean
 }
 
 export type GlobeScene = {
@@ -57,6 +59,8 @@ const EDGE_PX = 2
 const HOVER_MARK_PX = 14
 const HOVER_LINE_PX = 7
 const LINE_STEP_DEG = 4
+// у меньшего кружка дырки не видно
+const MIN_HOLLOW_SIZE = 2.8
 const FULL_TURN = 2 * Math.PI
 
 const backgroundStars =
@@ -392,7 +396,9 @@ export function drawGlobe(
         // У края метки плавно пропадают, а не гаснут разом.
         const fade = Math.min(1, depth * 5)
         const isLearned = mark.light >= 1
-        const radius = mark.size * markScale
+        const radius = markScale * (
+            mark.isHollow ? Math.max(mark.size, MIN_HOLLOW_SIZE) : mark.size
+        )
         const color = colors[mark.kind]
 
         context.fillStyle = color
@@ -404,14 +410,21 @@ export function drawGlobe(
             context.fill()
         }
 
-        context.globalAlpha = fade * (isLearned ? 1 : 0.55 + mark.light * 0.3)
         addCircle(x, y, radius)
 
-        if (mark.kind === 'star' || isLearned) {
+        if (mark.isHollow) {
+            // линии созвездий под дыркой не видны
+            context.globalAlpha = fade
+            context.fillStyle = colors.disc
             context.fill()
-        } else {
+            context.globalAlpha = fade * 0.6
             context.lineWidth = 1.3
             context.stroke()
+        } else {
+            context.globalAlpha = fade * (
+                isLearned ? 1 : 0.65 + mark.light * 0.25
+            )
+            context.fill()
         }
 
         if (mark.id === hoveredId) {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search, SlidersHorizontal } from 'lucide-react'
 
 import {
     blitzFormulaCategories,
@@ -36,6 +36,7 @@ import './BlitzFormulaTrainer.css'
 const text = defineText({
     ru: {
         level: 'Формулы',
+        filter: 'Выбрать формулы',
         search: 'Найти формулу',
         nothingFound: 'Ничего не нашлось.',
         sectionsNav: 'Разделы списка формул',
@@ -43,6 +44,7 @@ const text = defineText({
     },
     en: {
         level: 'Formulas',
+        filter: 'Choose formulas',
         search: 'Find a formula',
         nothingFound: 'Nothing found.',
         sectionsNav: 'Formula list sections',
@@ -112,6 +114,8 @@ function BlitzFormulaList() {
     )
 
     const [query, setQuery] = useState('')
+    // На телефоне уровни убраны под кнопку.
+    const [areLevelsOpen, setAreLevelsOpen] = useState(false)
 
     // Поиск идёт по всем формулам, уровни помогают листать список.
     const shownLevels = query.trim() || selectedLevels.length === 0
@@ -238,9 +242,24 @@ function BlitzFormulaList() {
                     />
                 </label>
 
+                <button
+                    aria-expanded={areLevelsOpen}
+                    aria-label={t.filter}
+                    className={selectedLevels.length > 0
+                        ? 'btn blitz-catalog-toggle blitz-catalog-toggle--on'
+                        : 'btn blitz-catalog-toggle'}
+                    onClick={() => setAreLevelsOpen(!areLevelsOpen)}
+                    title={t.filter}
+                    type="button"
+                >
+                    <SlidersHorizontal aria-hidden="true" size={18} />
+                </button>
+
                 <div
                     aria-label={t.level}
-                    className="blitz-catalog-levels"
+                    className={areLevelsOpen
+                        ? 'blitz-catalog-levels blitz-catalog-levels--open'
+                        : 'blitz-catalog-levels'}
                     role="group"
                 >
                     {levels.map((level) => (

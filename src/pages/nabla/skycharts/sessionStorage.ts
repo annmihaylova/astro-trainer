@@ -213,6 +213,14 @@ function isValidStoredAnswer(
                     && isString(marker.selectedDesignation)
                 ))
                 && isStringArray(value.absentStarIds)
+                && (
+                    value.draftDesignations === undefined
+                    || (
+                        isRecord(value.draftDesignations)
+                        && Object.values(value.draftDesignations)
+                            .every(isString)
+                    )
+                )
             )
 
         case 'messier':

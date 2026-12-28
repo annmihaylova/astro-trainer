@@ -23,8 +23,19 @@
     letter-spacing: -0.01em;
 }
 
+/* Заголовок и одна кнопка: в строку. */
+.page-header--row {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
 .page-header .btn {
     align-self: flex-start;
+}
+
+.page-header--row .btn {
+    align-self: auto;
 }
 
 .page-header a:not(.btn) {
@@ -135,5 +146,16 @@
     .section-tab,
     .page-back {
         min-height: 44px;
+    }
+}
+
+/* Внизу экрана вкладки: раздел открывается ими. */
+@media (max-width: 640px) {
+    .page-back {
+        display: none;
+    }
+
+    .page-header--row {
+        margin-bottom: var(--space-3);
     }
 }

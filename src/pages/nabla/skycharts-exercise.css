@@ -265,10 +265,40 @@
     gap: var(--space-2);
 }
 
+.skychart-bayer label {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-1);
+}
+
+.skychart-bayer label > span {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .skychart-bayer select,
 .skychart-bayer input {
     width: 100%;
     min-width: 0;
+}
+
+/*
+ * Открыта клавиатура: панель стоит прямо над ней, и в панели
+ * только текущая звезда и её обозначение.
+ */
+.skychart-panel--typing {
+    top: auto;
+}
+
+.skychart-panel--typing .skychart-task-strip,
+.skychart-panel--typing .skychart-task-button,
+.skychart-panel--typing .skychart-target-chips,
+.skychart-panel--typing .skychart-target-actions,
+.skychart-panel--typing .skychart-global-check {
+    display: none;
 }
 
 /*
@@ -456,7 +486,7 @@
 
 .skychart-constellation-results {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: var(--space-1) var(--space-2);
     margin: 0;
     padding: 0;
@@ -471,12 +501,72 @@
     font-size: var(--text-sm);
 }
 
-.skychart-constellation-results li > span:last-child {
+.skychart-constellation-results li > span:nth-child(2) {
     min-width: 0;
+    flex: 1;
     overflow: hidden;
     color: var(--text);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* «Должно быть засчитано»: флажок, после отправки галочка. */
+.skychart-complaint {
+    position: relative;
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+}
+
+.skychart-complaint:hover {
+    background: var(--fill);
+    color: var(--text);
+}
+
+.skychart-complaint--sent {
+    color: var(--success-text);
+}
+
+.skychart-complaint-note {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+}
+
+.skychart-complaint-form {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.skychart-complaint-form label {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.skychart-complaint-form textarea {
+    width: 100%;
+    /* мельче 16 пикселей Safari приближает страницу */
+    font-size: var(--text-base);
+    resize: vertical;
+}
+
+.skychart-complaint-form [role="alert"] {
+    color: var(--danger-text);
+    font-size: var(--text-sm);
+}
+
+@media (hover: none) {
+    .skychart-complaint {
+        width: 44px;
+        height: 44px;
+    }
 }
 
 
@@ -650,8 +740,8 @@
         font-size: var(--text-lg);
     }
 
-    .skychart-bayer:has(:disabled),
-    .skychart-bayer:not(:has(:disabled)) ~ .skychart-target-chips {
+    .skychart-bayer:not(.skychart-bayer--placed),
+    .skychart-bayer--placed ~ .skychart-target-chips {
         display: none;
     }
 }

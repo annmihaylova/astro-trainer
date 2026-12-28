@@ -425,6 +425,16 @@ function SkyChartSvg({
         },
     })
 
+    // Приближенная карта выходит из круга, и инструменты отъезжают
+    // к краю экрана. Под мышью они стоят на месте: «+» и «−»
+    // нажимают несколько раз подряд.
+    const [isOverTools, setIsOverTools] = useState(false)
+    const [isAside, setIsAside] = useState(isZoomed)
+
+    if (!isOverTools && isAside !== isZoomed) {
+        setIsAside(isZoomed)
+    }
+
     // Отметки одного размера при любом масштабе.
     const unitsPerPixel = viewBox.width / (svgSize || 1000)
 
@@ -743,7 +753,15 @@ function SkyChartSvg({
                 </svg>
             </div>
 
-            <div className="sky-chart-tools">
+            <div
+                className={isAside
+                    ? 'sky-chart-tools sky-chart-tools--aside'
+                    : 'sky-chart-tools'}
+                onPointerEnter={(event) => {
+                    setIsOverTools(event.pointerType === 'mouse')
+                }}
+                onPointerLeave={() => setIsOverTools(false)}
+            >
                 {tools}
 
                 <div className="sky-chart-tool-group sky-chart-zoom-tools">

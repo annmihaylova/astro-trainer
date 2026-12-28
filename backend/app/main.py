@@ -71,6 +71,7 @@ from app.schemas import (
     REQUIRED_STREAK,
     SKY_CHART_HISTORY_LIMIT,
     SKY_CHART_RESULTS_LIMIT,
+    SkyChartComplaint,
     SkyChartResultRead,
     SkyChartResultsRead,
     SkyChartResultWrite,
@@ -93,6 +94,7 @@ from app.config import (
 )
 from app.email_service import (
     send_password_reset_email,
+    send_sky_chart_complaint_email,
     send_verification_email,
 )
 from app.i18n import (
@@ -105,6 +107,7 @@ from app.rate_limit import (
     PASSWORD_RESETS_PER_EMAIL,
     PASSWORD_RESETS_PER_IP,
     REGISTRATIONS_PER_IP,
+    SKY_CHART_COMPLAINTS_PER_USER,
     VERIFICATION_REQUESTS_PER_USER,
     ensure_not_limited,
     get_client_ip,
@@ -1734,6 +1737,47 @@ def save_sky_chart_result(
         result = existing_result
 
     return sky_chart_result_to_read(result)
+
+
+@app.post(
+    "/progress/skycharts/complaints",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def send_sky_chart_complaint(
+    complaint: SkyChartComplaint,
+    current_user: CurrentUser,
+    database: DatabaseSession,
+) -> None:
+    complaint_key = f"skychart-complaint-user:{current_user.id}"
+
+    ensure_not_limited(
+        database,
+        complaint_key,
+        SKY_CHART_COMPLAINTS_PER_USER,
+    )
+
+    record_attempt(
+        database,
+        complaint_key,
+    )
+
+    try:
+        send_sky_chart_complaint_email(
+            current_user.login,
+            complaint,
+        )
+    except Exception as error:
+        print(f"Не удалось отправить жалобу: {error!r}")
+
+        raise HTTPException(
+            status_code=(
+                status.HTTP_503_SERVICE_UNAVAILABLE
+            ),
+            detail=t(
+                "Не удалось отправить. Попробуйте позже.",
+                "Could not send. Please try again later.",
+            ),
+        ) from error
 
 
 @app.delete(

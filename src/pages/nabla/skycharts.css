@@ -235,14 +235,26 @@
 
 
 /*
- * Инструменты у края круга: масштаб всегда на одном месте,
- * рисование, ластик и отмена появляются рядом с ним.
+ * Инструменты у края круга: рисование, ластик и отмена появляются
+ * рядом с масштабом. Приближенная карта занимает весь экран,
+ * и они отъезжают к его правому краю.
  */
 .sky-chart-tools {
     position: absolute;
     top: 50%;
     left: calc(var(--chart-x) + var(--chart-size) + var(--gap));
     z-index: 3;
+    transition: left 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sky-chart-tools--aside {
+    left: calc(100% - var(--edge-right) - var(--tools-width));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sky-chart-tools {
+        transition: none;
+    }
 }
 
 .sky-chart-tool-group {
@@ -482,7 +494,7 @@
 }
 
 /*
- * Стоймя: сверху карта, сразу под ней инструменты, снизу задания.
+ * Стоймя: сверху карта, под ней задания, у нижнего края инструменты.
  * Круг не меняет места, какое бы задание ни открыли.
  */
 @media (max-width: 920px) and (orientation: portrait) {
@@ -514,11 +526,6 @@
         pointer-events: none;
     }
 
-    .skychart--with-panel .sky-chart-tools {
-        top: calc(var(--chart-y) + var(--chart-size) + var(--space-2));
-        bottom: auto;
-    }
-
     .sky-chart-tool-group {
         flex-direction: row;
         pointer-events: auto;
@@ -536,7 +543,7 @@
     .skychart-panel {
         top: auto;
         right: var(--edge-right);
-        bottom: var(--edge-bottom);
+        bottom: calc(var(--edge-bottom) + var(--tools-space));
         width: auto;
         max-height: calc(
             100dvh - var(--bar-space) - var(--chart-size)

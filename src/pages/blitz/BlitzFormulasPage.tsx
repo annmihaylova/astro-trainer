@@ -21,7 +21,7 @@ function BlitzFormulasPage() {
 
     return (
         <>
-            <header className="page-header">
+            <header className="page-header page-header--row">
                 <h1>{t.title}</h1>
 
                 <a

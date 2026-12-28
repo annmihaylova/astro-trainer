@@ -167,9 +167,15 @@ function PracticeTask({ taskId }: { taskId: string }) {
                         </Link>
 
                         {task.dataUrl ? (
-                            <a className="btn" href={task.dataUrl}>
+                            <a
+                                className="btn"
+                                href={task.dataUrl}
+                                title={t.data}
+                            >
                                 <Download aria-hidden="true" size={16} />
-                                {t.data}
+                                <span className="practice-data-label">
+                                    {t.data}
+                                </span>
                             </a>
                         ) : null}
 
@@ -255,68 +261,74 @@ function PracticeTask({ taskId }: { taskId: string }) {
                         </section>
                     ) : null}
 
-                    <button
-                        aria-pressed={isSolved}
-                        className="btn practice-solved-button"
-                        disabled={!isReady}
-                        onClick={() => {
-                            if (userId !== undefined) {
-                                setPrakSolved(userId, taskId, !isSolved)
-                            }
-                        }}
-                        type="button"
-                    >
-                        <Check aria-hidden="true" size={16} />
-                        {isSolved ? t.solved : t.markSolved}
-                    </button>
+                    <div className="practice-end">
+                        <button
+                            aria-pressed={isSolved}
+                            className="btn practice-solved-button"
+                            disabled={!isReady}
+                            onClick={() => {
+                                if (userId !== undefined) {
+                                    setPrakSolved(userId, taskId, !isSolved)
+                                }
+                            }}
+                            type="button"
+                        >
+                            <Check aria-hidden="true" size={16} />
+                            {isSolved ? t.solved : t.markSolved}
+                        </button>
 
-                    <nav
-                        aria-label={t.otherTasks}
-                        className="practice-neighbours"
-                    >
-                        {previousTask ? (
-                            <Link
-                                onClick={(event) => openPage(
-                                    event,
-                                    '/practice/' + previousTask.id,
-                                    'back',
-                                )}
-                                to={'/practice/' + previousTask.id}
-                            >
-                                <ArrowLeft aria-hidden="true" size={16} />
-                                <span>
-                                    <small>
-                                        {previousTask.series}
-                                        {' '}
-                                        {previousTask.task}
-                                    </small>
-                                    {previousTask.title}
-                                </span>
-                            </Link>
-                        ) : null}
+                        <nav
+                            aria-label={t.otherTasks}
+                            className="practice-neighbours"
+                        >
+                            {previousTask ? (
+                                <Link
+                                    onClick={(event) => openPage(
+                                        event,
+                                        '/practice/' + previousTask.id,
+                                        'back',
+                                    )}
+                                    to={'/practice/' + previousTask.id}
+                                >
+                                    <ArrowLeft aria-hidden="true" size={16} />
+                                    <span>
+                                        <small>
+                                            {previousTask.series}
+                                            {' '}
+                                            {previousTask.task}
+                                        </small>
+                                        <span className="practice-neighbour-title">
+                                            {previousTask.title}
+                                        </span>
+                                    </span>
+                                </Link>
+                            ) : null}
 
-                        {nextTask ? (
-                            <Link
-                                className="practice-next"
-                                onClick={(event) => openPage(
-                                    event,
-                                    '/practice/' + nextTask.id,
-                                    'forward',
-                                )}
-                                to={'/practice/' + nextTask.id}
-                            >
-                                <span>
-                                    <small>
-                                        {nextTask.series}
-                                        {' '}
-                                        {nextTask.task}
-                                    </small>
-                                    {nextTask.title}
-                                </span>
-                                <ArrowRight aria-hidden="true" size={16} />
-                            </Link>
-                        ) : null}
-                    </nav>
+                            {nextTask ? (
+                                <Link
+                                    className="practice-next"
+                                    onClick={(event) => openPage(
+                                        event,
+                                        '/practice/' + nextTask.id,
+                                        'forward',
+                                    )}
+                                    to={'/practice/' + nextTask.id}
+                                >
+                                    <span>
+                                        <small>
+                                            {nextTask.series}
+                                            {' '}
+                                            {nextTask.task}
+                                        </small>
+                                        <span className="practice-neighbour-title">
+                                            {nextTask.title}
+                                        </span>
+                                    </span>
+                                    <ArrowRight aria-hidden="true" size={16} />
+                                </Link>
+                            ) : null}
+                        </nav>
+                    </div>
                 </>
             ) : null}
         </main>

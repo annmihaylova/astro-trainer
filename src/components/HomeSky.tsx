@@ -179,6 +179,8 @@ function HomeSky({
         const items = new Map<string, SkyItem>()
         const marks: GlobeMark[] = []
         const constellationLight = new Map<string, number>()
+        // гостю показываем просто небо
+        const hasProgress = Boolean(overview)
 
         for (const item of [
             ...(overview?.stars ?? []),
@@ -197,6 +199,7 @@ function HomeSky({
                 place,
                 size: 3.2,
                 light: streak / REQUIRED_STREAK,
+                isHollow: hasProgress && streak === 0,
             })
         }
 
@@ -224,6 +227,7 @@ function HomeSky({
                 place: vectorFromRaDec(coordinates[0], coordinates[1]),
                 size: starSize(coordinates[2]),
                 light: streak / REQUIRED_STREAK,
+                isHollow: hasProgress && streak === 0,
             })
         }
 

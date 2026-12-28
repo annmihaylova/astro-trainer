@@ -43,6 +43,36 @@ export type SkyChartResultsRead = {
 }
 
 
+// Линия — подписи двух её звёзд.
+type LabelledLine = [string, string]
+
+export type SkyChartComplaint = {
+    constellation: string
+    parameters: SkyChartParameters
+    seed: number
+    correct_lines: LabelledLine[]
+    missing_lines: LabelledLine[]
+    extra_lines: LabelledLine[]
+    comment: string
+}
+
+
+// Письмо авторам: созвездие стоило засчитать.
+export function sendSkyChartComplaint(
+    token: string,
+    complaint: SkyChartComplaint,
+): Promise<null> {
+    return apiRequest<null>(
+        '/progress/skycharts/complaints',
+        {
+            method: 'POST',
+            token,
+            body: complaint,
+        },
+    )
+}
+
+
 export function getSkyChartResults(
     token: string,
 ): Promise<SkyChartResultsRead> {

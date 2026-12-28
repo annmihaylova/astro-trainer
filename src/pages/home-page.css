@@ -161,7 +161,7 @@
 }
 
 .home-sky-legend-messier {
-    border: 2px solid var(--sky-messier);
+    background: var(--sky-messier);
 }
 
 .home-sky-legend i.home-sky-legend-constellation {

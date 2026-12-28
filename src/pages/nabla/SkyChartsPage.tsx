@@ -58,6 +58,9 @@ import {
     chooseSelectableStars,
 } from '../../features/skycharts/selectableStars'
 import type {
+    EvaluatedConstellation,
+} from '../../features/skycharts/evaluateSkyChart'
+import type {
     BoundStellariumReference,
 } from '../../features/skycharts/stellariumReference'
 import type {
@@ -65,6 +68,7 @@ import type {
     SkyChartLine,
     SkyChartParameters,
 } from '../../features/skycharts/types'
+import { useKeyboardInset } from '../../hooks/useKeyboardInset'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useLanguage } from '../../i18n/language'
 import LoadError from '../../components/LoadError'
@@ -73,7 +77,7 @@ import { rememberTraining } from '../../progress/lastTraining'
 import { describeSkyChart } from '../../progress/skyChartResults'
 import {
     moveMarker,
-    patchStarMarker,
+    changeStarDesignation,
     placeTarget,
     toggleTargetAbsent,
     withoutMarker,
@@ -156,6 +160,8 @@ const text = defineText({
 
 const EMPTY_LINES: readonly SkyChartLine[] = []
 const EMPTY_STAR_IDS: ReadonlySet<string> = new Set<string>()
+// столько линий принимает сервер
+const MAX_COMPLAINT_LINES = 200
 const MAX_UNDO_STEPS = 100
 const ACTIVE_TASK_ID = 'skychart-active-task'
 
@@ -171,7 +177,7 @@ type AnswerHistory = {
         // пункт, который меняли: после отмены он снова текущий
         targetId: string | null
         // звезда, у которой набирали обозначение: весь набор — один шаг
-        designatedMarkerId?: string
+        designatedStarId?: string
     }[]
 }
 
@@ -217,6 +223,10 @@ function SkyChartsPage() {
     const [isPanelOpen, setIsPanelOpen] = useState(true)
     // На телефоне задания — строка вкладок, а не список.
     const isCompact = useMediaQuery('(max-width: 920px)')
+    const keyboardInset = useKeyboardInset()
+    // созвездия, о которых уже написали авторам
+    const [sentComplaints, setSentComplaints] =
+        useState<ReadonlySet<string>>(new Set())
     const chartRef = useRef<SkyChartHandle | null>(null)
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const activeTaskButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -496,7 +506,7 @@ function SkyChartsPage() {
     function changeAnswer(
         nextAnswer: SkyChartTaskAnswer,
         targetId: string | null = null,
-        designatedMarkerId?: string,
+        designatedStarId?: string,
     ) {
         if (
             !session
@@ -508,8 +518,8 @@ function SkyChartsPage() {
             return
         }
 
-        const isSameInput = designatedMarkerId !== undefined
-            && historySteps.at(-1)?.designatedMarkerId === designatedMarkerId
+        const isSameInput = designatedStarId !== undefined
+            && historySteps.at(-1)?.designatedStarId === designatedStarId
 
         if (!isSameInput) {
             setHistory({
@@ -520,7 +530,7 @@ function SkyChartsPage() {
                         taskId: activeTask.id,
                         answer: activeAnswer,
                         targetId,
-                        designatedMarkerId,
+                        designatedStarId,
                     },
                 ].slice(-MAX_UNDO_STEPS),
             })
@@ -652,9 +662,21 @@ function SkyChartsPage() {
             return
         }
 
-        // У звезды остаётся обозначение, поэтому дальше не идём.
-        changeAnswer(placeTarget(activeAnswer, targetId, place), targetId)
-        setSelectedTargetId(targetId)
+        const nextAnswer = placeTarget(activeAnswer, targetId, place)
+        const isDesignated = nextAnswer.kind === 'stars'
+            && nextAnswer.markers.some((marker) => (
+                marker.selectedStarId === targetId
+                && isDesignationComplete(marker.selectedDesignation)
+            ))
+
+        changeAnswer(nextAnswer, targetId)
+
+        // Без обозначения звезда не готова, поэтому дальше не идём.
+        if (isDesignated) {
+            selectNextTarget(nextAnswer, targetId)
+        } else {
+            setSelectedTargetId(targetId)
+        }
     }
 
     function handleMarkerMove(marker: SkyChartMarker, place: SkyChartPlace) {
@@ -703,33 +725,35 @@ function SkyChartsPage() {
             (marker) => marker.selectedStarId === activeTarget.id,
         ) ?? null
         : null
+    const activeDesignation = activeStarMarker?.selectedDesignation
+        ?? (activeAnswer?.kind === 'stars' && activeTarget
+            ? activeAnswer.draftDesignations?.[activeTarget.id]
+            : undefined)
+        ?? ''
 
     function changeDesignation(
         selectedDesignation: string,
         // false — букву ещё листают стрелками
         isFinal: boolean,
     ) {
-        if (!activeStarMarker || activeAnswer?.kind !== 'stars') {
+        if (!activeTarget || activeAnswer?.kind !== 'stars') {
             return
         }
 
-        const nextAnswer = patchStarMarker(
+        const nextAnswer = changeStarDesignation(
             activeAnswer,
-            activeStarMarker.id,
-            { selectedDesignation },
+            activeTarget.id,
+            selectedDesignation,
         )
 
-        changeAnswer(
-            nextAnswer,
-            activeStarMarker.selectedStarId,
-            activeStarMarker.id,
-        )
+        changeAnswer(nextAnswer, activeTarget.id, activeTarget.id)
 
-        // Дописали обозначение — к следующей звезде.
+        // Дописали обозначение — к следующей звезде, а если эта
+        // ещё не отмечена, клавиатура уступает место карте.
         if (
             isFinal
             && isDesignationComplete(selectedDesignation)
-            && !isDesignationComplete(activeStarMarker.selectedDesignation)
+            && !isDesignationComplete(activeDesignation)
         ) {
             goToNextTarget(nextAnswer)
         }
@@ -925,6 +949,46 @@ function SkyChartsPage() {
         />
     ) : null
 
+    function complaintKey(iau: string) {
+        return `${session?.exercise.id}:${iau}`
+    }
+
+    // Всё, что нужно, чтобы разобрать спорный рисунок по письму.
+    function buildComplaint(constellation: EvaluatedConstellation) {
+        function labelStar(starId: string) {
+            const star = projectedStarsById.get(starId)
+
+            return [
+                star?.name,
+                star?.hip ? `HIP ${star.hip}` : starId,
+            ].filter(Boolean).join(', ').slice(0, 80)
+        }
+
+        function labelLines(
+            source: readonly SkyChartLine[],
+            ids: ReadonlySet<string>,
+        ) {
+            return source
+                .filter(({ id }) => ids.has(id))
+                .map(({ startStarId, endStarId }): [string, string] => (
+                    [labelStar(startStarId), labelStar(endStarId)]
+                ))
+        }
+
+        return {
+            constellation: constellation.iau,
+            parameters: chartParameters,
+            seed: session?.exercise.seed ?? 0,
+            correct_lines: labelLines(lines, constellation.correctLineIds),
+            missing_lines: labelLines(
+                constellation.referenceLines,
+                constellation.missingLineIds,
+            ),
+            extra_lines: labelLines(lines, constellation.extraLineIds)
+                .slice(0, MAX_COMPLAINT_LINES),
+        }
+    }
+
     function renderTaskPanel() {
         if (
             activeTask?.kind === 'orientation'
@@ -946,6 +1010,17 @@ function SkyChartsPage() {
                     evaluation={evaluation}
                     showReference={showReference}
                     onShowReferenceChange={setShowReference}
+                    buildComplaint={buildComplaint}
+                    onComplaintSent={(iau) => setSentComplaints(
+                        new Set([...sentComplaints, complaintKey(iau)]),
+                    )}
+                    sentComplaints={new Set(
+                        evaluation.constellations
+                            .map(({ iau }) => iau)
+                            .filter((iau) => (
+                                sentComplaints.has(complaintKey(iau))
+                            )),
+                    )}
                 />
             )
         }
@@ -992,10 +1067,9 @@ function SkyChartsPage() {
                         autoFocus={
                             activeStarMarker?.selectedDesignation === ''
                         }
-                        designation={
-                            activeStarMarker?.selectedDesignation ?? ''
-                        }
-                        disabled={activeTaskLocked || !activeStarMarker}
+                        designation={activeDesignation}
+                        disabled={activeTaskLocked || !activeTarget}
+                        isPlaced={activeStarMarker !== null}
                         onChange={changeDesignation}
                         onSubmit={() => goToNextTarget()}
                         starId={activeTarget?.id ?? null}
@@ -1161,7 +1235,12 @@ function SkyChartsPage() {
             {isPanelOpen ? (
                 <section
                     aria-label={t.tasks}
-                    className="skychart-panel"
+                    className={keyboardInset > 0
+                        ? 'skychart-panel skychart-panel--typing'
+                        : 'skychart-panel'}
+                    style={keyboardInset > 0
+                        ? { bottom: keyboardInset }
+                        : undefined}
                 >
                     {session && isCompact && (
                         <div className="skychart-task-strip">

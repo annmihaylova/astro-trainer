@@ -1,6 +1,6 @@
 """
-Ограничение частоты запросов к входу, регистрации
-и повторной отправке письма с подтверждением.
+Ограничение частоты запросов к входу, регистрации,
+повторной отправке письма с подтверждением и жалобам.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -21,6 +21,7 @@ REGISTRATIONS_PER_IP = (5, 60 * 60)
 VERIFICATION_REQUESTS_PER_USER = (3, 60 * 60)
 PASSWORD_RESETS_PER_IP = (5, 60 * 60)
 PASSWORD_RESETS_PER_EMAIL = (3, 60 * 60)
+SKY_CHART_COMPLAINTS_PER_USER = (20, 24 * 60 * 60)
 
 # Старше этого записи больше не нужны ни одному лимиту.
 ATTEMPT_RETENTION = timedelta(days=1)

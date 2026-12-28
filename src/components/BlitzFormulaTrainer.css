@@ -110,6 +110,10 @@
     gap: var(--space-2);
 }
 
+.btn.blitz-catalog-toggle {
+    display: none;
+}
+
 .blitz-catalog-empty {
     grid-column: 1 / -1;
 }
@@ -238,14 +242,46 @@
 @media (max-width: 860px) {
     .blitz-catalog {
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-4);
+        gap: var(--space-2);
     }
 
     .blitz-catalog-navigation {
         display: none;
     }
 
+    /* название раздела уже написано в списке над ним */
+    .blitz-catalog-section:first-child .blitz-catalog-section-header {
+        display: none;
+    }
+
     .blitz-catalog-section {
         scroll-margin-top: calc(var(--header-height) + 68px);
+    }
+}
+
+/* Телефон: сверху только поиск, остальное место формулам. */
+@media (max-width: 640px) {
+    .blitz-catalog-filter {
+        gap: var(--space-2);
+    }
+
+    .btn.blitz-catalog-toggle {
+        position: relative;
+        display: grid;
+        width: 44px;
+        padding: 0;
+        place-items: center;
+    }
+
+    .btn.blitz-catalog-toggle--on {
+        color: var(--accent);
+    }
+
+    .blitz-catalog-levels:not(.blitz-catalog-levels--open) {
+        display: none;
+    }
+
+    .blitz-catalog-items {
+        padding-inline: var(--space-4);
     }
 }

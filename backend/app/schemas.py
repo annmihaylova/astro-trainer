@@ -1103,6 +1103,47 @@ class SkyChartResultWrite(SkyChartModel):
         return self
 
 
+SkyChartStarLabel = Annotated[
+    str,
+    Field(min_length=1, max_length=80),
+]
+
+SkyChartLabelledLine = Annotated[
+    list[SkyChartStarLabel],
+    Field(min_length=2, max_length=2),
+]
+
+SkyChartLabelledLines = Annotated[
+    list[SkyChartLabelledLine],
+    Field(max_length=200),
+]
+
+
+class SkyChartComplaint(SkyChartModel):
+    """
+    «Это созвездие должно быть засчитано»: уходит
+    письмом авторам сайта, в базе не хранится.
+    """
+
+    constellation: SkyChartConstellation
+    parameters: SkyChartParameters
+
+    seed: int = Field(
+        ge=0,
+        le=SKY_CHART_MAX_SEED,
+    )
+
+    # Линии созвездия: каждая — подписи двух её звёзд.
+    correct_lines: SkyChartLabelledLines
+    missing_lines: SkyChartLabelledLines
+    extra_lines: SkyChartLabelledLines
+
+    comment: str = Field(
+        default="",
+        max_length=1000,
+    )
+
+
 class SkyChartResultRead(BaseModel):
     id: int
     exercise_id: str

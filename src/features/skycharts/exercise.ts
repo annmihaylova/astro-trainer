@@ -165,6 +165,9 @@ export type StarsAnswer = {
     // Звёзды из предложенного списка, которые пользователь считает
     // отсутствующими на карте.
     absentStarIds: readonly string[]
+
+    // Обозначения звёзд, которых ещё нет на карте. У отметки оно своё.
+    draftDesignations?: Readonly<Record<string, string>>
 }
 
 
