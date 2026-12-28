@@ -17,18 +17,58 @@
     font-size: var(--text-sm);
 }
 
+.check-card {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.check-card + .check-card,
+.check-hint + .check-card {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.check-card h3 {
+    font-size: var(--text-base);
+}
+
 .check-answer {
     display: grid;
     gap: var(--space-2);
 }
 
-.check-field {
-    display: grid;
-    gap: var(--space-1);
+.check-answer + .check-answer {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
 }
 
-.check-field select {
+.check-answer select {
     width: 100%;
+}
+
+/* Что нашлось и где. */
+.check-found {
+    display: flex;
+    padding-left: var(--space-6);
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.check-found strong {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.check-found code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--fill);
+    font-family: var(--font-mono);
+    font-size: 0.95em;
 }
 
 .check-input {
@@ -98,11 +138,32 @@
 }
 
 .check-run {
-    display: flex;
-    min-height: 44px;
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
+}
+
+.check-run > .check-bar,
+.check-run > .check-hint {
+    grid-column: 1 / -1;
+}
+
+.check-bar {
+    height: var(--bar-height);
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--bar-track);
+}
+
+.check-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width 400ms ease;
+}
+
+.check-bar[data-full] > span {
+    background: var(--learned);
 }
 
 .check-run p {
@@ -112,25 +173,18 @@
 
 .check-run strong {
     color: var(--text);
-    font-size: var(--text-lg);
+    font-size: var(--text-xl);
     font-variant-numeric: tabular-nums;
 }
 
-.check-plots {
-    display: grid;
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border);
-    gap: var(--space-4);
-}
-
-.check-plot-name {
+.check-name {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     column-gap: var(--space-4);
 }
 
-.check-plot-name .check-link {
+.check-name .check-link {
     font-size: var(--text-sm);
 }
 

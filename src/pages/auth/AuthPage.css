@@ -14,10 +14,6 @@
 .auth-card {
     position: relative;
     width: min(100%, 440px);
-    padding: var(--space-6);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--rim);
 }
 
 /*
@@ -26,8 +22,8 @@
  */
 .auth-language {
     position: absolute;
-    top: calc(var(--space-5) - 5px);
-    right: var(--space-6);
+    top: -5px;
+    right: 0;
 }
 
 .auth-heading {
@@ -220,15 +216,6 @@
 
 
 @media (max-width: 480px) {
-    .auth-card {
-        padding: var(--space-5);
-    }
-
-    .auth-language {
-        top: calc(var(--space-5) - 5px);
-        right: var(--space-5);
-    }
-
     .auth-name-row {
         grid-template-columns: minmax(0, 1fr);
     }

@@ -191,10 +191,6 @@
 .blitz-catalog-items {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--rim);
 }
 
 .blitz-catalog-item {
@@ -204,6 +200,18 @@
         minmax(0, 1fr);
     padding: var(--space-4) 0;
     gap: var(--space-2) var(--space-5);
+}
+
+/* Широкий экран: короткие формулы темы встают в два столбца. */
+@media (min-width: 1680px) {
+    .blitz-catalog-item .blitz-formula-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--space-5);
+    }
+
+    .blitz-catalog-item .blitz-formula-panel:only-child {
+        grid-column: 1 / -1;
+    }
 }
 
 .blitz-catalog-item + .blitz-catalog-item {
@@ -279,9 +287,5 @@
 
     .blitz-catalog-levels:not(.blitz-catalog-levels--open) {
         display: none;
-    }
-
-    .blitz-catalog-items {
-        padding-inline: var(--space-4);
     }
 }

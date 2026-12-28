@@ -142,7 +142,7 @@
     --bar-size: 60px;
 
     /* Ширина контента и место под верхнюю строку */
-    --content-width: 1120px;
+    --content-width: 1920px;
     --header-height: calc(var(--bar-size) + 2 * var(--bar-gap));
     /* панель вкладок внизу, только на телефоне */
     --tab-bar-height: 0px;

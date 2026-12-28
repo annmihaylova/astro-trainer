@@ -4,7 +4,14 @@ import { defineText, plural } from '../../i18n/text'
 // Слова для кодов, которые возвращает check.py.
 export const checkText = defineText({
     ru: {
-        hint: 'Подойдёт число, выражение или имя переменной из кода.',
+        hint: 'Ответы берутся из переменных и вывода ячеек, вписывать их не нужно.',
+        fieldHint: 'Число, выражение или имя переменной.',
+        conclusions: 'Выводы',
+        conclusionsHint: 'По коду их не проверить. Можно выбрать ответ и проверить себя, пустые поля оценку не снижают.',
+        typeOwn: 'Указать самому',
+        takeFromCode: 'Взять из кода',
+        variable: 'переменная',
+        missing: 'В коде не нашлось',
         list: 'через запятую',
         choose: 'Выберите',
         check: 'Проверить',
@@ -76,7 +83,14 @@ export const checkText = defineText({
         others: 'Оси без подписей',
     },
     en: {
-        hint: 'Enter a number, an expression or a variable name from the code.',
+        hint: 'Answers are taken from variables and cell output, there is no need to type them.',
+        fieldHint: 'A number, an expression or a variable name.',
+        conclusions: 'Conclusions',
+        conclusionsHint: 'These cannot be checked from the code. Pick an answer to test yourself, empty fields do not lower the score.',
+        typeOwn: 'Enter it yourself',
+        takeFromCode: 'Take it from the code',
+        variable: 'variable',
+        missing: 'Not found in the code',
         list: 'separated by commas',
         choose: 'Choose',
         check: 'Check',
@@ -145,8 +159,8 @@ export const checkText = defineText({
 })
 
 
-function toSuperscript(power: number): string {
+export function toSuperscript(power: number): string {
     return [...String(power)]
-        .map((digit) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(digit)])
+        .map((digit) => digit === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(digit)])
         .join('')
 }

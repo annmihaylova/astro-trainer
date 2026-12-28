@@ -15,7 +15,8 @@ const text = defineText({
 
 type Named = { id: string, name: TextPair<string> }
 
-export type CheckField = Named & (
+// manual — ответ читают с графика или из рассуждений, в коде его нет
+export type CheckField = Named & { manual?: boolean } & (
     | { kind: 'number' | 'numbers', unit: TextPair<string> }
     | { kind: 'choice', options: { id: string, ru: string, en: string }[] }
     | { kind: 'names' }

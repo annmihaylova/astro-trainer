@@ -230,8 +230,21 @@ def test(task_id, data, scope, figures, printed, source):
     for found, plot in zip(full["plots"], data["plots"]):
         if not found.get("data", 0) >= 0.8 or not found["kind"] or (found["x"], found["y"]) != ("ok", "ok") or found["swapped"]:
             problems.append(f"plot {plot['id']}: {found}")
+    # nothing typed: the checker has to find the answers in the code itself
     blank = check.check_work(data, {}, scope, figures, printed, source)
-    lost = {step for r in blank["answers"] for step in r["left"]}
+    for item, found in zip(data["answers"], blank["answers"]):
+        if found["status"] == "missing":
+            # the solution reads it off a plot or the text, so does the student
+            item["manual"] = True
+        elif found["status"] not in ("ok", "open"):
+            problems.append(f"answer {item['id']}: found something else in the solution, {found}")
+    blank = check.check_work(data, {}, scope, figures, printed, source)
+    if blank["score"] < 100:
+        problems.append(f"the solution without typed answers gets {blank['score']}")
+    # with every answer wrong, all the steps still have to be there
+    wrong = check.check_work(data, {item["id"]: "?" for item in data["answers"]},
+                             scope, figures, printed, source)
+    lost = {step for r in wrong["answers"] for step in r["left"]}
     if lost:
         problems.append(f"steps not found in the solution: {sorted(lost)}")
     problems += [f"answer {item['id']} has no steps" for item in data["answers"]
@@ -249,7 +262,7 @@ def test(task_id, data, scope, figures, printed, source):
             value = item["accept"][0]["value"]
             if check.check_answer(item, repr(value * 1.3), {})["status"] == "ok":
                 print(f"  ! {task_id} answer {item['id']}: 30 % off still counts")
-    return blank["score"], problems
+    return problems
 
 
 def build(task_id):
@@ -264,11 +277,12 @@ def build(task_id):
         data = {"answers": spec.answers, "steps": spec.steps, "plots": spec.plots}
         data = json.loads(json.dumps(data, ensure_ascii=False, allow_nan=False))
         clean = {k: v for k, v in scope.items() if k not in ("display",)}
-        blank, problems = test(task_id, data, clean, figures, printed, source)
+        problems = test(task_id, data, clean, figures, printed, source)
     SITE.mkdir(parents=True, exist_ok=True)
     (SITE / f"{task_id}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8", newline="\n")
+    manual = [item["id"] for item in data["answers"] if item.get("manual")]
     lines = [f"{task_id}: {len(spec.answers)} answers, {len(spec.steps)} steps, {len(spec.plots)} plots, "
-             f"without answers {blank} %" + ("" if problems else ", ok")]
+             f"typed by hand: {', '.join(manual) or 'none'}" + ("" if problems else ", ok")]
     lines += ["  " + line for line in out.getvalue().splitlines() if line.strip().startswith("!")]
     return "\n".join(lines + [f"  PROBLEM {line}" for line in problems]), bool(problems)
 
@@ -285,7 +299,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ids = sys.argv[1:] or sorted(path.stem for path in (ROOT / "checks").glob("Q*.py"))
     # one solution per process: they do not share matplotlib or variables
-    with ProcessPoolExecutor(max_workers=min(len(ids), 6), max_tasks_per_child=1) as pool:
+    with ProcessPoolExecutor(max_workers=min(len(ids), int(os.environ.get("JOBS", 6))), max_tasks_per_child=1) as pool:
         results = list(pool.map(safe_build, ids))
     print("\n".join(text for text, _ in results))
     sys.exit(any(bad for _, bad in results))

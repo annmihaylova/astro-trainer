@@ -25,7 +25,12 @@ export type LiveAnswer = { own: string[], names: string[] }
  */
 export type AnswerCheck = {
     id: string
-    status: 'ok' | 'wrong' | 'empty' | 'unread'
+    // missing — в коде не нашлось, open — из кода этого не узнать
+    status: 'ok' | 'wrong' | 'empty' | 'unread' | 'missing' | 'open'
+    // что нашлось и где: в переменной или в выводе ячейки
+    value?: number
+    values?: number[]
+    from?: { name?: string, cell?: string }
     code?: 'sign' | 'power' | 'factor' | 'near' | 'mistake'
         | 'names' | 'numbers'
     power?: number

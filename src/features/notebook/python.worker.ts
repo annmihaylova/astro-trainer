@@ -217,7 +217,7 @@ function check({ spec, answers, cells }: CheckRequest): WorkCheck | null {
             spec,
             JSON.stringify(answers),
             cells.map(({ id }) => id).join('\n'),
-            cells.map(({ id }) => printed.get(id) ?? '').join('\n'),
+            JSON.stringify(cells.map(({ id }) => [id, printed.get(id) ?? ''])),
             cells.map(({ source }) => source).join('\n'),
         ) as string
 

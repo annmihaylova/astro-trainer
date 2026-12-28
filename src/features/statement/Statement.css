@@ -1,12 +1,9 @@
 /*
- * Условие задачи. Картинка из PDF сливается с карточкой: белый
+ * Условие задачи. Картинка из PDF сливается со страницей: белый
  * фон убирает смешивание, а в тёмной теме лист ещё и обращён.
  */
 .statement {
     position: relative;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--rim);
 }
 
 .statement[aria-busy="true"] {
@@ -14,7 +11,7 @@
 }
 
 .statement-message {
-    padding: var(--space-5);
+    padding: var(--space-5) 0;
     color: var(--text-muted);
 }
 
@@ -23,11 +20,10 @@
 }
 
 .statement-sheets {
-    padding: var(--space-5);
+    padding: var(--space-3) 0;
     overflow-x: auto;
-    border-radius: inherit;
     /* смешивается только с тем, что внутри этого слоя */
-    background: var(--surface);
+    background: var(--bg);
     isolation: isolate;
     scrollbar-width: thin;
 }
@@ -40,6 +36,8 @@
     display: block;
     width: 100%;
     height: auto;
+    /* крайние точки листа смешиваются не до конца и видны линией */
+    clip-path: inset(2px);
     filter: invert(1) hue-rotate(180deg);
     mix-blend-mode: screen;
 }
@@ -59,10 +57,6 @@
 }
 
 @media (max-width: 640px) {
-    .statement-sheets {
-        padding: var(--space-3);
-    }
-
     .statement--zoomed .statement-sheets canvas {
         width: 640px;
     }

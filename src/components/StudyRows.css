@@ -24,12 +24,13 @@
 }
 
 .study-row-title {
-    flex: 1;
+    min-width: 160px;
 }
 
 .study-row-bar {
-    width: 88px;
+    min-width: 48px;
     height: var(--bar-height);
+    flex: 1;
     overflow: hidden;
     border-radius: 999px;
     background: var(--bar-track);
@@ -43,11 +44,14 @@
 }
 
 .study-row-note {
-    min-width: 76px;
+    min-width: 84px;
+    flex-shrink: 0;
+    margin-left: auto;
     color: var(--text-muted);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     text-align: right;
+    white-space: nowrap;
 }
 
 @media (hover: none) {
@@ -56,14 +60,22 @@
     }
 }
 
+@media (max-width: 480px) {
+    .study-row-title {
+        min-width: 0;
+        flex: 1;
+    }
 
-/*
- * Страница тура: те же строки крупнее.
- */
-.round-page {
-    max-width: 720px;
+    .study-row-bar {
+        max-width: 88px;
+    }
 }
 
+
+/*
+ * Страница тура: те же строки крупнее, счёт рядом с названием,
+ * а полоса занимает остальную ширину.
+ */
 .round-page header {
     margin-bottom: var(--space-4);
 }
@@ -71,13 +83,6 @@
 .round-page h1 {
     font-size: var(--text-2xl);
     letter-spacing: -0.01em;
-}
-
-.round-page .study-rows {
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--rim);
 }
 
 .round-page .study-row {
@@ -90,12 +95,32 @@
 }
 
 .round-page .study-row-title {
+    min-width: 220px;
     font-size: var(--text-lg);
     font-weight: 500;
+}
+
+.round-page .study-row-note {
+    min-width: 120px;
+    margin-left: 0;
+    text-align: left;
+}
+
+.round-page .study-row-bar {
+    order: 1;
 }
 
 @media (max-width: 480px) {
     .round-page .study-row-bar {
         display: none;
+    }
+
+    .round-page .study-row-title {
+        min-width: 0;
+    }
+
+    .round-page .study-row-note {
+        margin-left: auto;
+        text-align: right;
     }
 }

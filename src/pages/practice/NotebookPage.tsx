@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+    CheckCheck,
     ChevronsRight,
     Download,
     Play,
@@ -30,6 +31,7 @@ import CheckPanel from '../../features/notebook/CheckPanel'
 import type { CellOutput } from '../../features/notebook/messages'
 import { getSuggestions } from '../../features/notebook/suggestions'
 import { useNotebookCode } from '../../features/notebook/useNotebookCode'
+import { usePrakCheck } from '../../features/notebook/usePrakCheck'
 import { usePython } from '../../features/notebook/usePython'
 import type { CellRun, PythonState } from '../../features/notebook/usePython'
 import Statement from '../../features/statement/Statement'
@@ -56,6 +58,7 @@ const text = defineText({
         answer: 'Ответ',
         solution: 'Решение',
         check: 'Проверка',
+        checkWork: 'Проверить',
         runAll: 'Запустить всё',
         stop: 'Остановить',
         restart: 'Забыть все переменные',
@@ -93,6 +96,7 @@ const text = defineText({
         answer: 'Answer',
         solution: 'Solution',
         check: 'Check',
+        checkWork: 'Check',
         runAll: 'Run all',
         stop: 'Stop',
         restart: 'Forget all variables',
@@ -279,8 +283,10 @@ function getPythonStatus(
  * Код ученика. Пишется сам на сервер; о связи и о Python говорим,
  * только когда есть что сказать.
  */
-function NotebookWork({ task, python, notebook }: {
+function NotebookWork({ task, python, notebook, isChecking, onCheck }: {
     task: PrakTask
+    isChecking: boolean
+    onCheck: () => void
     python: ReturnType<typeof usePython>
     notebook: ReturnType<typeof useNotebookCode>
 }) {
@@ -376,6 +382,17 @@ function NotebookWork({ task, python, notebook }: {
         { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' },
     )
     const isBad = Boolean(notebook.problem) || python.state.name === 'failed'
+    const checkButton = (
+        <button
+            className="btn btn--primary"
+            disabled={isChecking}
+            onClick={onCheck}
+            type="button"
+        >
+            <CheckCheck aria-hidden="true" size={18} />
+            <span>{t.checkWork}</span>
+        </button>
+    )
 
     return (
         <div className="notebook-work" ref={workRef}>
@@ -396,6 +413,8 @@ function NotebookWork({ task, python, notebook }: {
                         : <ChevronsRight aria-hidden="true" size={18} />}
                     <span>{python.isBusy ? t.stop : t.runAll}</span>
                 </button>
+
+                {checkButton}
 
                 <p
                     className="notebook-status"
@@ -487,6 +506,8 @@ function NotebookWork({ task, python, notebook }: {
                     {t.addCell}
                 </button>
 
+                {checkButton}
+
                 {removed ? (
                     <button
                         className="btn"
@@ -561,6 +582,14 @@ function Notebook({ task }: { task: PrakTask }) {
     const notebook = useNotebookCode(task.id)
     const [view, setView] = useState<'task' | 'code'>('code')
     const [reading, setReading] = useState<Reading>('statement')
+    const check = usePrakCheck(task.id, notebook.cells, python.check)
+
+    function checkWork() {
+        setView('task')
+        setReading('check')
+        taskRef.current?.scrollTo(0, 0)
+        void check.check()
+    }
 
     function showCell(id: string) {
         setView('code')
@@ -632,18 +661,24 @@ function Notebook({ task }: { task: PrakTask }) {
 
                     <div hidden={reading !== 'check'}>
                         <CheckPanel
-                            cells={notebook.cells}
-                            onCheck={python.check}
+                            canCheck={notebook.cells !== null}
+                            check={check}
+                            failed={(notebook.cells ?? [])
+                                .filter(({ id }) => (
+                                    python.runs[id]?.state === 'error'
+                                ))
+                                .map(({ id }) => id)}
                             onShowCell={showCell}
                             runs={python.runs}
                             status={getPythonStatus(python.state, t)}
-                            taskId={task.id}
                         />
                     </div>
                 </div>
 
                 <NotebookWork
+                    isChecking={check.isChecking || !check.spec}
                     notebook={notebook}
+                    onCheck={checkWork}
                     python={python}
                     task={task}
                 />

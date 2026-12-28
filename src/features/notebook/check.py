@@ -1,8 +1,9 @@
 # Проверка прака. Работает в том же Python, что и код ученика,
 # поэтому видит его переменные и графики.
 #
-# Порядок такой: сначала итоговые ответы и графики. Если ответ неверный
-# или его нет, ищем в работе промежуточные величины решения и смотрим,
+# Порядок такой: сначала итоговые ответы и графики. Ответы вписывать не
+# нужно: ищем их среди переменных и в выводе ячеек (search_answer). Если
+# ответа нет, ищем в работе промежуточные величины решения и смотрим,
 # согласован ли ответ с другими ответами: тогда формула верна, а ошибка
 # раньше. Что с чем сравнивать, лежит в check.json задачи, его собирает
 # praks/tools/build_checks.py.
@@ -11,6 +12,7 @@
 import json
 import math
 import re
+from functools import lru_cache
 import sys
 
 # Постоянные у всех свои, поэтому по умолчанию хватает 5 %.
@@ -277,9 +279,13 @@ def is_same_array(array, signature, free_length):
     return False
 
 
+# Доля случайных совпадений, с которой ещё можно мириться у шагов.
+STEP_LUCK = {"name": 0.25, "print": 0.1, "table": 0.05}
+
+
 def is_among(scalars, target, window):
     """Есть ли такое число, если не считать случайных совпадений."""
-    for source, luck in (("name", 0.5), ("print", 0.2), ("table", 0.1)):
+    for source, luck in STEP_LUCK.items():
         numbers = {number for _, number, kind in scalars if kind == source}
         size = abs(target) or 1
         near = sum(abs(number - target) < size / 2 for number in numbers)
@@ -440,21 +446,40 @@ def is_label_right(label, expected):
     return False
 
 
+# столько отрезков кривой сверяется за один раз
+BLOCK = 64
+
+
 def distances(points, series, reach):
-    """От каждой точки эталона до ближайшей точки или отрезка на графике."""
+    """
+    От каждой точки эталона до ближайшей точки или отрезка на графике.
+    Дальше reach расстояние не нужно, там может остаться бесконечность.
+    """
     np = sys.modules["numpy"]
     best = np.full(len(points), np.inf)
     for x, y, is_line in series:
         if is_line and len(x) > 1:
-            ax, ay = x[:-1], y[:-1]
-            dx, dy = x[1:] - ax, y[1:] - ay
-            length = dx * dx + dy * dy
-            length[length == 0] = 1
-            px, py = points[:, :1] - ax, points[:, 1:] - ay
-            t = np.clip((px * dx + py * dy) / length, 0, 1)
-            gap = np.hypot(px - t * dx, py - t * dy)
-            if gap.size:
-                best = np.fmin(best, np.min(np.where(np.isnan(gap), np.inf, gap), axis=1))
+            # кривую сверяем кусками: каждому нужны только точки рядом с ним
+            starts = np.arange(0, len(x) - 1, BLOCK)
+            ends = np.minimum(starts + BLOCK, len(x) - 1)
+            close = True
+            for side, place in ((x, points[:, 0]), (y, points[:, 1])):
+                low = np.fmin(np.fmin.reduceat(side, starts), side[ends])
+                high = np.fmax(np.fmax.reduceat(side, starts), side[ends])
+                close = close & (place >= low[:, None] - reach) & (
+                    place <= high[:, None] + reach)
+            for block in np.flatnonzero(close.any(axis=1)):
+                start = starts[block]
+                bx, by = x[start:start + BLOCK + 1], y[start:start + BLOCK + 1]
+                near = np.flatnonzero(close[block])
+                ax, ay = bx[:-1], by[:-1]
+                dx, dy = bx[1:] - ax, by[1:] - ay
+                length = dx * dx + dy * dy
+                length[length == 0] = 1
+                px, py = points[near, :1] - ax, points[near, 1:] - ay
+                t = np.clip((px * dx + py * dy) / length, 0, 1)
+                gap = np.hypot(px - t * dx, py - t * dy)
+                best[near] = np.fmin(best[near], np.fmin.reduce(gap, axis=1))
             continue
         # точек бывает сто тысяч: смотрим только на соседей по x
         starts = np.searchsorted(x, points[:, 0] - reach)
@@ -571,19 +596,23 @@ def match_points(plot, axes):
     best = (0.0, False)
     with np.errstate(all="ignore"):
         for swapped in (False, True):
-            first, second = [], []
-            for x, y, is_line in raw:
-                if swapped:
-                    x, y = y, x
-                if not is_line:
-                    order = np.argsort(x)
-                    x, y = x[order], y[order]
-                first.append(x)
-                second.append(y)
-            for how_x in candidates(first, 0):
-                for how_y in candidates(second, 1):
-                    series = [(convert(x, 0, how_x), convert(y, 1, how_y), item[2])
-                              for x, y, item in zip(first, second, raw)]
+            pairs = [(y, x) if swapped else (x, y) for x, y, _ in raw]
+            fits_x = candidates([x for x, _ in pairs], 0)
+            fits_y = candidates([y for _, y in pairs], 1)
+            drawn = [(x, y, True) for (x, y), item in zip(pairs, raw) if item[2]]
+            clouds = [pair for pair, item in zip(pairs, raw) if not item[2]]
+            if clouds:
+                # все точки разом, слева направо
+                x, y = (np.concatenate(side) for side in zip(*clouds))
+                order = np.argsort(x)
+                order = order[np.isfinite(x[order])]
+                drawn.append((x[order], y[order], False))
+            sides_y = [[convert(y, 1, how) for _, y, _ in drawn] for how in fits_y]
+            for how_x in fits_x:
+                side_x = [convert(x, 0, how_x) for x, _, _ in drawn]
+                for side_y in sides_y:
+                    series = [(x, y, item[2])
+                              for x, y, item in zip(side_x, side_y, drawn)]
                     tol = plot.get("tol", 0.03)
                     # большинство вариантов отпадает по нескольким точкам
                     if len(goal) > 24 and np.mean(
@@ -795,6 +824,333 @@ def check_answer(item, text, scope):
     return result
 
 
+# --- ответы, которые есть в самом коде -----------------------------------
+
+# Во сколько раз единица больше основной в своей группе. Ученик мог
+# посчитать расстояние в метрах, а в условии просят километры.
+UNIT_GROUPS = [
+    {"m": 1, "м": 1, "cm": 0.01, "см": 0.01, "mm": 1e-3, "мм": 1e-3, "km": 1e3, "км": 1e3,
+     "au": 1.496e11, "а. е.": 1.496e11, "pc": 3.0857e16, "пк": 3.0857e16,
+     "kpc": 3.0857e19, "кпк": 3.0857e19, "Mpc": 3.0857e22, "Мпк": 3.0857e22},
+    {"s": 1, "с": 1, "min": 60, "мин": 60, "h": 3600, "ч": 3600, "d": 86400, "сут": 86400,
+     "дни": 86400, "год": 3.15576e7, "млн лет": 3.15576e13, "Gyr": 3.15576e16,
+     "млрд лет": 3.15576e16},
+    {"deg": 1, "°": 1, "rad": 180 / math.pi, "угл. мин": 1 / 60, "arcsec": 1 / 3600,
+     "mas": 1 / 3.6e6, "мс дуги": 1 / 3.6e6},
+    {"kg": 1, "g": 1e-3, "solMass": 1.989e30, "M☉": 1.989e30, "M⊙": 1.989e30, "M⊕": 5.972e24},
+    {"km/s": 1, "км/с": 1, "m/s": 1e-3, "м/с": 1e-3, "cm/s": 1e-5},
+    {"J": 1, "Дж": 1, "erg": 1e-7, "эрг": 1e-7},
+    {"%": 1, "доля": 100},
+]
+
+
+def unit_scales(item):
+    """На что умножить число ученика, чтобы получить единицы ответа."""
+    unit = item.get("astropyUnit", "").lower().replace("solmass", "solMass")
+    for name in (item.get("astropyUnit"), unit, item.get("unit", {}).get("ru", "")):
+        for group in UNIT_GROUPS:
+            if name in group:
+                return [1.0] + sorted({size / group[name] for size in group.values()} - {1.0})
+    return [1.0]
+
+
+COMMON_WORDS = {"чис", "числ", "для", "при", "как", "все", "что", "все", "num", "numb", "the",
+                "for", "and", "with", "from", "знач", "вели"}
+
+
+@lru_cache(maxsize=20000)
+def words_of(text):
+    """Основы слов: «в одной паре» и «в одну пару» — об одном."""
+    stems = {word[:max(3, min(5, len(word) - 1))]
+             for word in re.findall(r"[^\W\d_]{3,}", text.lower())}
+    return frozenset(stems - COMMON_WORDS)
+
+
+def count_common(words, title):
+    """Сколько слов подписи есть в названии: «комет» и «кометам» — одно слово."""
+    return sum(word in title or len(word) >= 4 and any(
+        len(other) >= 4 and (other.startswith(word) or word.startswith(other))
+        for other in title) for word in words)
+
+
+NUMBER = r"(?<![\w.])-?\d+(?:\.\d+)?(?:e[-+]?\d+)?"
+# порядок числа пишут отдельно: 2.2 ± 0.2 · 10^4
+POWER = re.compile(r"\s*(?:(?:±|\+/-)\s*[\d.]+\s*)?[·×*]\s*10\s*(?:\^|\*\*)\s*\(?(-?\d+)")
+# 383 041 и 383,041: разряды отделены
+GROUPED = re.compile(r"(?<![\w.,])-?\d{1,3}(?:[ \u00a0\u202f,]\d{3})+(?![\d])(?:\.\d+)?")
+ANGLE = re.compile(r"([-+]?)(\d+)([hd])\s?(\d+)m\s?([\d.]+)s")
+
+
+def read_prints(printed):
+    """Числа из вывода ячеек вместе со словами перед ними."""
+    found = []
+    for cell, text in printed:
+        for line in text.splitlines()[:2000]:
+            for item in ANGLE.finditer(line):
+                value = int(item[2]) + int(item[4]) / 60 + float(item[5]) / 3600
+                value *= (15 if item[3] == "h" else 1) * (-1 if item[1] == "-" else 1)
+                found.append((line[:item.start()], value, cell, 6))
+            for item in GROUPED.finditer(line):
+                found.append((line[:item.start()],
+                              float(re.sub(r"[^\d.-]", "", item[0])), cell, 6))
+            end, last = 0, ""
+            for item in re.finditer(NUMBER, line, re.I):
+                label = line[end:item.start()]
+                if last and not words_of(label) and "=" not in label:
+                    # «от 0.6 до 1.75», «443 ± 1»: подпись стоит у первого числа
+                    label = last + label
+                last = label.replace("±", "")
+                end = item.end()
+                value = float(item[0])
+                power = POWER.match(line, end)
+                if power:
+                    value *= 10.0 ** int(power[1])
+                for word, size in THOUSANDS:
+                    if re.match(rf"\s*(?:{word})", line[end:], re.I):
+                        value *= size
+                digits = re.sub(r"e.*|\D", "", item[0], flags=re.I).strip("0")
+                found.append((label, value, cell, len(digits)))
+    return found
+
+
+def is_about(label, item):
+    """Подписано ли число так, что ясно: это тот самый ответ."""
+    titles = item["name"]
+    own = item["id"]
+    is_error = bool(re.search("погрешн|ошибка", titles["ru"].lower()))
+    if "±" in label:
+        # после ± стоит погрешность: её подпись — сама величина
+        if not is_error:
+            return False
+        own = own.removeprefix("e").removeprefix("d")
+        label = label.replace("±", "")
+    names = [name.replace("_", "") for name in re.findall(r"[^\W\d]\w*", label)]
+    names = names[:1] + names[-2:]
+    # одну букву сверяем строго: m и M — разные величины
+    if own and (own in names if len(own) == 1 else own.lower() in map(str.lower, names)):
+        return True
+    words = words_of(label)
+    if not words:
+        return False
+    # moid5['e'] — это столбец e: имени таблицы для узнавания мало
+    words |= set(re.findall(r"\['(\w{1,2})'\]", label))
+    # одного общего слова хватает, если подпись вся из него и состоит
+    return any(count_common(words, words_of(title))
+               >= min(2, len(words), len(words_of(title)) or 2)
+               for title in titles.values())
+
+
+def answer_pool(scalars, prints):
+    """Всё, что может быть ответом: (число, подпись, откуда, вид)."""
+    result = [(number, name, {"name": name}, source)
+              for name, number, source in scalars if source != "print"]
+    # одну цифру в выводе не отличить от номера, если рядом нет слов
+    result += [(number, label, {"cell": cell}, "print" if size > 1 else "digit")
+               for label, number, cell, size in prints]
+    return result
+
+
+# Насколько такому источнику можно верить: доля случайных совпадений.
+LUCK = {"name": 0.2, "print": 0.2, "table": 0.03, "digit": 0}
+
+
+def find_number(item, target, tol, pool, scales=(1.0,)):
+    """Самое убедительное число в пределах допуска; None — такого нет."""
+    best = None
+    size = abs(target)
+    # ноль и маленькое целое есть в любом коде: без подписи им не верим
+    needs_label = size <= tol or (float(target).is_integer() and size <= 20)
+    for scale in scales:
+        for kind, luck in LUCK.items():
+            numbers = [(number * scale, label, where)
+                       for number, label, where, source in pool if source == kind]
+            near = {number for number, _, _ in numbers if abs(number - target) < size / 2}
+            # чем гуще рядом чужие числа, тем точнее должно быть совпадение
+            chance = len(near) * 2 * tol / size if size else 1
+            trust = luck if scale == 1 else luck / 10
+            limit = tol * min(1, trust / chance) if chance else tol
+            for number, label, where in numbers:
+                gap = abs(number - target)
+                if gap > tol:
+                    continue
+                about = is_about(label, item)
+                if about and scale == 1 or not needs_label and gap <= limit:
+                    rank = (about, scale == 1, kind in ("name", "print"), -gap)
+                    if best is None or rank > best[0]:
+                        best = (rank, number, where)
+    return best and {"value": best[1], "from": best[2]}
+
+
+def search_number(item, pool):
+    scales = unit_scales(item)
+    for option in item["accept"]:
+        found = find_number(item, option["value"], option["tol"], pool, scales)
+        if found:
+            return {"status": "ok", **found}
+
+    # ответа нет, но, может быть, видно, на чём ошиблись
+    target = item["accept"][0]["value"]
+    for number, label, where, source in pool:
+        about = is_about(label, item)
+        if source in ("table", "digit") and not about:
+            continue
+        for mistake in item.get("mistakes", []):
+            if abs(number - mistake["value"]) <= mistake["tol"] * (1 if about else 0.2):
+                return {"status": "wrong", "value": number, "from": where,
+                        "code": "mistake", "text": mistake["text"]}
+        if about and number:
+            hint = find_factor(number, target)
+            if not hint and target and abs(number / target - 1) < 0.15:
+                hint = {"code": "near"}
+            if hint:
+                return {"status": "wrong", "value": number, "from": where, **hint}
+    return {"status": "missing"}
+
+
+def small_groups(scope):
+    """Короткие ряды значений: списки, массивы, столбцы и указатели таблиц."""
+    groups = []
+
+    def take(name, value, depth=0):
+        if isinstance(value, (str, bytes)) or callable(value) or depth > 2:
+            return
+        if isinstance(value, dict):
+            groups.append((name, list(value.keys())))
+            groups.append((name, list(value.values())))
+            items = list(value.items())
+        elif hasattr(value, "colnames") or hasattr(value, "columns"):
+            names = getattr(value, "colnames", None) or list(value.columns)
+            if hasattr(value, "index"):
+                groups.append((name, list(value.index)))
+            items = [(key, value[key]) for key in names]
+        else:
+            plain = getattr(value, "value", value)
+            try:
+                kind = getattr(getattr(plain, "dtype", None), "kind", "O")
+                # длинный ряд чисел ответом не бывает, а названия нужны
+                if len(plain) > 40 and (kind not in "OUST" or hasattr(value, "ra")):
+                    return
+                values = list(plain)
+            except Exception:
+                return
+            groups.append((name, values))
+            # value_counts() хранит названия в указателе
+            if hasattr(value, "index") and hasattr(value, "iloc"):
+                groups.append((name, list(value.index)))
+            items = list(enumerate(values)) if len(values) <= 12 else []
+        for key, item in items[:60]:
+            if hasattr(item, "__len__"):
+                take(f"{name}[{key!r}]", item, depth + 1)
+
+    for name, value in list(scope.items()):
+        if name.startswith("_") or type(value).__name__ == "module":
+            continue
+        try:
+            take(name, value)
+        except Exception:
+            continue
+    return groups
+
+
+def search_numbers(item, pool, groups):
+    best = 0
+    for option in item["accept"]:
+        target, tols = option["values"], option["tols"]
+        for name, values in groups:
+            if len(values) != len(target):
+                continue
+            numbers = [to_float(value) for value in values]
+            if None in numbers:
+                continue
+            for scale in unit_scales(item):
+                scaled = [number * scale for number in numbers]
+                for order in (scaled, sorted(scaled)):
+                    if all(abs(a - b) <= tol for a, b, tol in zip(order, target, tols)):
+                        return {"status": "ok", "values": order, "from": {"name": name}}
+        # каждое число могло остаться в своей переменной
+        found = [find_number(item, goal, tol, pool, unit_scales(item))
+                 for goal, tol in zip(target, tols)]
+        if all(found):
+            return {"status": "ok", "values": [part["value"] for part in found],
+                    "from": found[0]["from"]}
+        best = max(best, sum(part is not None for part in found))
+    total = len(item["accept"][0]["values"])
+    result = {"status": "missing"}
+    if 2 * best >= total and total > 2:
+        result.update(found=best, total=total)
+    return result
+
+
+def search_names(item, scope, groups, printed, code):
+    """Названия в коротком списке, в выводе или в комментарии, без лишних."""
+    aliases = [set(map(normal_name, names)) for names in item["names"]]
+    total = item.get("enough", len(aliases))
+
+    def count(values):
+        found = {index for value in values for index, names in enumerate(aliases)
+                 if value in names}
+        return len(found), sum(not any(value in names for names in aliases)
+                               for value in values)
+
+    singles = [(name, [value]) for name, value in scope.items()
+               if isinstance(value, str) and not name.startswith("_")]
+    columns = {normal_name(str(column)) for value in scope.values()
+               for column in getattr(value, "colnames", None) or getattr(value, "columns", [])}
+    # всё, что вообще бывает в каталоге: по нему видно лишние названия
+    known = set()
+    for name, values in singles + groups:
+        texts = [normal_name(str(value)) for value in values
+                 if type(value).__name__ in ("str", "str_", "bytes_", "int", "int64", "int32")]
+        if not texts or len(texts) != len(values):
+            continue
+        if len(texts) > 2 * len(aliases) + 5:
+            known.update(text for text in texts if len(text) > 2)
+            continue
+        found, extra = count(set(texts))
+        if found >= total and not extra:
+            return {"status": "ok", "from": {"name": name}}
+
+    own = {name for names in aliases for name in names}
+    notes = " ".join(re.findall(r"#.*|\"[^\"\n]*\"|'[^'\n]*'", code))
+    # сначала по строкам: в соседних могут быть другие названия
+    texts = [({"cell": cell}, line) for cell, text in printed for line in text.splitlines()[:500]]
+    texts += [({"cell": cell}, text) for cell, text in printed] + [({}, notes)]
+    for where, text in texts:
+        flat = " " + re.sub(r"[\W_]+", " ", text.lower().replace("ё", "е")) + " "
+        found = sum(any(" " + re.sub(r"[\W_]+", " ", name.lower().replace("ё", "е")).strip() + " "
+                        in flat for name in names if len(normal_name(name)) > 2)
+                    for names in item["names"])
+        if found < total:
+            continue
+        tokens = set(flat.split())
+        pairs = flat.split()
+        tokens.update(a + b for a, b in zip(pairs, pairs[1:]))
+        parts = {word for name in own for word in re.findall(r"[^\W\d]+|\d+", name)}
+        # числа в выводе — не номера из каталога
+        others = {word for word in tokens & known if not word.isdigit()}
+        if not others - own - parts - columns:
+            return {"status": "ok", "from": where}
+    return {"status": "missing"}
+
+
+def search_answer(item, work):
+    """Ответ, который не вписали: ищем его в самой работе."""
+    kind = item["kind"]
+    if kind == "choice":
+        # вывод словами из кода не прочитать
+        return {"status": "open"}
+    if kind == "names":
+        result = search_names(item, work["scope"], work["groups"], work["printed"], work["code"])
+    elif kind == "numbers":
+        result = search_numbers(item, work["pool"], work["groups"])
+    else:
+        result = search_number(item, work["pool"])
+    # manual ставит сборщик: такого ответа нет и в коде самого решения
+    if item.get("manual") and result["status"] == "missing":
+        return {"status": "open"}
+    return result
+
+
 def check_formula(item, result, values, scalars):
     """Верна ли формула, если подставить в неё числа самого ученика."""
     formula = item.get("formula")
@@ -833,9 +1189,15 @@ def check_work(spec, answers, scope, figures, printed="", code=""):
     """
     spec     — check.json задачи;
     answers  — что вписано в поля, по id;
-    figures  — [(ячейка, описание осей), ...] со всех запущенных ячеек.
+    figures  — [(ячейка, описание осей), ...] со всех запущенных ячеек;
+    printed  — [(ячейка, что она напечатала), ...] или просто текст.
     """
-    scalars, arrays = harvest(scope, printed)
+    if isinstance(printed, str):
+        printed = [("", printed)]
+    # импортированный класс (Table, DataFrame) — не данные ученика
+    scope = {name: value for name, value in scope.items()
+             if not isinstance(value, type)}
+    scalars, arrays = harvest(scope, "\n".join(text for _, text in printed))
 
     # Импорт — ещё не шаг решения. А в комментарии бывает вывод формулы.
     code = re.sub(r"^\s*(?:from\s.+?\simport\s*\([^)]*\)|(?:from|import)\s.*)$",
@@ -854,8 +1216,15 @@ def check_work(spec, answers, scope, figures, printed="", code=""):
                 used.append(id(found["axes"]))
             seen.add(id(found["axes"]))
 
-    checked = {item["id"]: check_answer(item, answers.get(item["id"], ""), scope)
-               for item in spec["answers"]}
+    work = {"scope": scope, "printed": printed, "code": code,
+            "pool": answer_pool(scalars, read_prints(printed)),
+            "groups": small_groups(scope)}
+    checked = {}
+    for item in spec["answers"]:
+        typed = answers.get(item["id"], "")
+        # вписанное важнее найденного: ученик сам показал свой ответ
+        checked[item["id"]] = check_answer(item, typed, scope) if typed.strip() \
+            else search_answer(item, work)
     values = {key: result.get("value") for key, result in checked.items()}
     steps = {step["id"]: find_step(step, scalars, arrays, code, plots)
              for step in spec["steps"]}
@@ -873,6 +1242,11 @@ def check_work(spec, answers, scope, figures, printed="", code=""):
             result["done"] = done
             result["left"] = [step["id"] for step in own if step["id"] not in done]
             share = STEPS_SHARE * len(done) / len(own) if own else 0.0
+            if result["status"] == "open":
+                # за вывод, который не выбрали, балл не снимаем: считаются
+                # только расчёты, на которых он держится
+                share = len(done) / len(own) if own else 0.0
+                weight = weight if own else 0
             if result["status"] == "wrong" \
                     and check_formula(item, result, values, scalars):
                 result["formula"] = True
@@ -902,5 +1276,5 @@ def check_work(spec, answers, scope, figures, printed="", code=""):
 
 def check_json(spec, answers, scope, figures, printed, code):
     result = check_work(json.loads(spec), json.loads(answers), scope, figures,
-                        printed, code)
+                        json.loads(printed), code)
     return json.dumps(result, ensure_ascii=False)

@@ -133,203 +133,208 @@ function PracticeTask({ taskId }: { taskId: string }) {
             ) : null}
 
             {task ? (
-                <>
-                    <header className="page-header">
-                        <p className="practice-task-code">
-                            {task.series} {task.task}
-                        </p>
-
-                        <h1>{task.title}</h1>
-
-                        {task.originalTitle ? (
-                            <p className="practice-original-title">
-                                {t.originalTitle}
-                                {' '}
-                                <span lang="ru">{task.originalTitle}</span>
+                <div className="practice-task">
+                    <div className="practice-side">
+                        <header className="page-header">
+                            <p className="practice-task-code">
+                                {task.series} {task.task}
                             </p>
-                        ) : null}
-                    </header>
 
-                    <div className="practice-links">
-                        <Link
-                            className="btn btn--primary"
-                            onClick={(event) => openPage(
-                                event,
-                                `/practice/${task.id}/notebook`,
-                                'forward',
-                            )}
-                            to={`/practice/${task.id}/notebook`}
-                        >
-                            <SquareTerminal aria-hidden="true" size={18} />
-                            {started.has(taskId)
-                                ? t.resumeNotebook
-                                : t.notebook}
-                        </Link>
+                            <h1>{task.title}</h1>
 
-                        {task.dataUrl ? (
-                            <a
-                                className="btn"
-                                href={task.dataUrl}
-                                title={t.data}
+                            {task.originalTitle ? (
+                                <p className="practice-original-title">
+                                    {t.originalTitle}
+                                    {' '}
+                                    <span lang="ru">{task.originalTitle}</span>
+                                </p>
+                            ) : null}
+                        </header>
+
+                        <div className="practice-links">
+                            <Link
+                                className="btn btn--primary"
+                                onClick={(event) => openPage(
+                                    event,
+                                    `/practice/${task.id}/notebook`,
+                                    'forward',
+                                )}
+                                to={`/practice/${task.id}/notebook`}
                             >
-                                <Download aria-hidden="true" size={16} />
-                                <span className="practice-data-label">
-                                    {t.data}
-                                </span>
-                            </a>
-                        ) : null}
+                                <SquareTerminal aria-hidden="true" size={18} />
+                                {started.has(taskId)
+                                    ? t.resumeNotebook
+                                    : t.notebook}
+                            </Link>
 
-                        {task.extraLinks.map((link) => (
-                            <a
-                                className="btn"
-                                href={link.url}
-                                key={link.url}
-                                rel="noreferrer"
-                                target="_blank"
-                            >
-                                <ExternalLink aria-hidden="true" size={16} />
-                                {link.title}
-                            </a>
-                        ))}
+                            {task.dataUrl ? (
+                                <a
+                                    className="btn"
+                                    href={task.dataUrl}
+                                    title={t.data}
+                                >
+                                    <Download aria-hidden="true" size={16} />
+                                    <span className="practice-data-label">
+                                        {t.data}
+                                    </span>
+                                </a>
+                            ) : null}
+
+                            {task.extraLinks.map((link) => (
+                                <a
+                                    className="btn"
+                                    href={link.url}
+                                    key={link.url}
+                                    rel="noreferrer"
+                                    target="_blank"
+                                >
+                                    <ExternalLink aria-hidden="true" size={16} />
+                                    {link.title}
+                                </a>
+                            ))}
+                        </div>
+
                     </div>
 
-                    <Statement task={task} />
+                    <div className="practice-main">
+                        <Statement task={task} />
 
-                    <div className="practice-toolbar">
-                        {views.map(([value, label]) => (
-                            <button
-                                aria-expanded={view === value}
-                                className="btn"
-                                key={value}
-                                onClick={() => setView(
-                                    view === value ? null : value,
-                                )}
-                                type="button"
-                            >
-                                {label}
-                            </button>
-                        ))}
+                        <div className="practice-toolbar">
+                            {views.map(([value, label]) => (
+                                <button
+                                    aria-expanded={view === value}
+                                    className="btn"
+                                    key={value}
+                                    onClick={() => setView(
+                                        view === value ? null : value,
+                                    )}
+                                    type="button"
+                                >
+                                    {label}
+                                </button>
+                            ))}
+
+                            {view === 'solution' ? (
+                                <label className="practice-code-toggle">
+                                    <input
+                                        checked={showCode}
+                                        onChange={(event) =>
+                                            setShowCode(event.target.checked)
+                                        }
+                                        type="checkbox"
+                                    />
+                                    {t.showCode}
+                                </label>
+                            ) : null}
+                        </div>
+
+                        {view ? (
+                            <PrakAnswer
+                                part={view}
+                                showCode={showCode}
+                                taskId={task.id}
+                            />
+                        ) : null}
 
                         {view === 'solution' ? (
-                            <label className="practice-code-toggle">
-                                <input
-                                    checked={showCode}
-                                    onChange={(event) =>
-                                        setShowCode(event.target.checked)
-                                    }
-                                    type="checkbox"
-                                />
-                                {t.showCode}
-                            </label>
+                            <section className="practice-files">
+                                <h2>{t.files}</h2>
+
+                                <div className="practice-downloads">
+                                    {task.files.map((file) => (
+                                        <a
+                                            className="btn"
+                                            download
+                                            href={prakFileUrl(
+                                                task.id,
+                                                file,
+                                                language,
+                                            )}
+                                            key={file}
+                                        >
+                                            <Download
+                                                aria-hidden="true"
+                                                size={16}
+                                            />
+                                            {t.fileLabels[
+                                                file.split('.').pop() ?? ''
+                                            ] ?? file}
+                                        </a>
+                                    ))}
+                                </div>
+                            </section>
                         ) : null}
-                    </div>
 
-                    {view ? (
-                        <PrakAnswer
-                            part={view}
-                            showCode={showCode}
-                            taskId={task.id}
-                        />
-                    ) : null}
+                        <div className="practice-end">
+                            <button
+                                aria-pressed={isSolved}
+                                className="btn practice-solved-button"
+                                disabled={!isReady}
+                                onClick={() => {
+                                    if (userId !== undefined) {
+                                        setPrakSolved(userId, taskId, !isSolved)
+                                    }
+                                }}
+                                type="button"
+                            >
+                                <Check aria-hidden="true" size={16} />
+                                {isSolved ? t.solved : t.markSolved}
+                            </button>
 
-                    {view === 'solution' ? (
-                        <section className="practice-files">
-                            <h2>{t.files}</h2>
-
-                            <div className="practice-downloads">
-                                {task.files.map((file) => (
-                                    <a
-                                        className="btn"
-                                        download
-                                        href={prakFileUrl(
-                                            task.id,
-                                            file,
-                                            language,
+                            <nav
+                                aria-label={t.otherTasks}
+                                className="practice-neighbours"
+                            >
+                                {previousTask ? (
+                                    <Link
+                                        onClick={(event) => openPage(
+                                            event,
+                                            '/practice/' + previousTask.id,
+                                            'back',
                                         )}
-                                        key={file}
+                                        to={'/practice/' + previousTask.id}
                                     >
-                                        <Download
-                                            aria-hidden="true"
-                                            size={16}
-                                        />
-                                        {t.fileLabels[
-                                            file.split('.').pop() ?? ''
-                                        ] ?? file}
-                                    </a>
-                                ))}
-                            </div>
-                        </section>
-                    ) : null}
-
-                    <div className="practice-end">
-                        <button
-                            aria-pressed={isSolved}
-                            className="btn practice-solved-button"
-                            disabled={!isReady}
-                            onClick={() => {
-                                if (userId !== undefined) {
-                                    setPrakSolved(userId, taskId, !isSolved)
-                                }
-                            }}
-                            type="button"
-                        >
-                            <Check aria-hidden="true" size={16} />
-                            {isSolved ? t.solved : t.markSolved}
-                        </button>
-
-                        <nav
-                            aria-label={t.otherTasks}
-                            className="practice-neighbours"
-                        >
-                            {previousTask ? (
-                                <Link
-                                    onClick={(event) => openPage(
-                                        event,
-                                        '/practice/' + previousTask.id,
-                                        'back',
-                                    )}
-                                    to={'/practice/' + previousTask.id}
-                                >
-                                    <ArrowLeft aria-hidden="true" size={16} />
-                                    <span>
-                                        <small>
-                                            {previousTask.series}
-                                            {' '}
-                                            {previousTask.task}
-                                        </small>
-                                        <span className="practice-neighbour-title">
-                                            {previousTask.title}
+                                        <ArrowLeft aria-hidden="true" size={16} />
+                                        <span>
+                                            <small>
+                                                {previousTask.series}
+                                                {' '}
+                                                {previousTask.task}
+                                            </small>
+                                            <span className="practice-neighbour-title">
+                                                {previousTask.title}
+                                            </span>
                                         </span>
-                                    </span>
-                                </Link>
-                            ) : null}
+                                    </Link>
+                                ) : null}
 
-                            {nextTask ? (
-                                <Link
-                                    className="practice-next"
-                                    onClick={(event) => openPage(
-                                        event,
-                                        '/practice/' + nextTask.id,
-                                        'forward',
-                                    )}
-                                    to={'/practice/' + nextTask.id}
-                                >
-                                    <span>
-                                        <small>
-                                            {nextTask.series}
-                                            {' '}
-                                            {nextTask.task}
-                                        </small>
-                                        <span className="practice-neighbour-title">
-                                            {nextTask.title}
+                                {nextTask ? (
+                                    <Link
+                                        className="practice-next"
+                                        onClick={(event) => openPage(
+                                            event,
+                                            '/practice/' + nextTask.id,
+                                            'forward',
+                                        )}
+                                        to={'/practice/' + nextTask.id}
+                                    >
+                                        <span>
+                                            <small>
+                                                {nextTask.series}
+                                                {' '}
+                                                {nextTask.task}
+                                            </small>
+                                            <span className="practice-neighbour-title">
+                                                {nextTask.title}
+                                            </span>
                                         </span>
-                                    </span>
-                                    <ArrowRight aria-hidden="true" size={16} />
-                                </Link>
-                            ) : null}
-                        </nav>
+                                        <ArrowRight aria-hidden="true" size={16} />
+                                    </Link>
+                                ) : null}
+                            </nav>
+                        </div>
                     </div>
-                </>
+                </div>
             ) : null}
         </main>
     )
