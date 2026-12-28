@@ -182,56 +182,58 @@ function PracticeListPage() {
                 </p>
             ) : null}
 
-            {groups.map(([series, list]) => (
-                <section
-                    className="practice-group"
-                    key={series}
-                >
-                    <h2>{series}</h2>
+            <div className="practice-groups">
+                {groups.map(([series, list]) => (
+                    <section
+                        className="practice-group"
+                        key={series}
+                    >
+                        <h2>{series}</h2>
 
-                    <ul>
-                        {list.map((task) => (
-                            <li key={task.id}>
-                                <Link
-                                    className="practice-row"
-                                    onClick={(event) => {
-                                        lastView.scrollY = window.scrollY
-                                        openPage(event, '/practice/' + task.id)
-                                    }}
-                                    to={'/practice/' + task.id}
-                                >
-                                    <span className="practice-row-code">
-                                        {task.task}
-                                    </span>
+                        <ul>
+                            {list.map((task) => (
+                                <li key={task.id}>
+                                    <Link
+                                        className="practice-row"
+                                        onClick={(event) => {
+                                            lastView.scrollY = window.scrollY
+                                            openPage(event, '/practice/' + task.id)
+                                        }}
+                                        to={'/practice/' + task.id}
+                                    >
+                                        <span className="practice-row-code">
+                                            {task.task}
+                                        </span>
 
-                                    <span className="practice-row-title">
-                                        {task.title}
-                                    </span>
+                                        <span className="practice-row-title">
+                                            {task.title}
+                                        </span>
 
-                                    {solved.has(task.id) ? (
-                                        <span
-                                            className="practice-row-solved"
-                                            title={t.solved}
-                                        >
-                                            <Check
-                                                aria-hidden="true"
-                                                size={18}
-                                            />
-                                            <span className="visually-hidden">
-                                                {t.solved}
+                                        {solved.has(task.id) ? (
+                                            <span
+                                                className="practice-row-solved"
+                                                title={t.solved}
+                                            >
+                                                <Check
+                                                    aria-hidden="true"
+                                                    size={18}
+                                                />
+                                                <span className="visually-hidden">
+                                                    {t.solved}
+                                                </span>
                                             </span>
-                                        </span>
-                                    ) : started.has(task.id) ? (
-                                        <span className="practice-row-started">
-                                            {t.started}
-                                        </span>
-                                    ) : null}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            ))}
+                                        ) : started.has(task.id) ? (
+                                            <span className="practice-row-started">
+                                                {t.started}
+                                            </span>
+                                        ) : null}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ))}
+            </div>
         </>
     )
 }

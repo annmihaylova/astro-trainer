@@ -6,7 +6,7 @@
 .blitz-table {
     --study-swipe-x: 0px;
     --study-swipe-rotation: 0deg;
-    --card-shadow: 0 0 0 1px var(--border-strong);
+    --card-shadow: var(--outline);
     --card: var(--surface);
 
     position: absolute;
@@ -40,7 +40,7 @@
 .blitz-face {
     position: absolute;
     inset: 0;
-    border-radius: var(--radius-lg);
+    border-radius: calc(var(--radius-lg) + 4px);
 }
 
 .blitz-card {

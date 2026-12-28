@@ -22,12 +22,12 @@ html:has(.full-screen) body {
 
 .full-screen {
     --edge: var(--space-4);
-    --bar-height-top: calc(48px + env(safe-area-inset-top));
     --edge-bottom: max(var(--space-4), env(safe-area-inset-bottom));
     --edge-left: max(var(--edge), env(safe-area-inset-left));
     --edge-right: max(var(--edge), env(safe-area-inset-right));
-    /* сколько места сверху занимает строка с крестиком */
-    --bar-space: calc(var(--bar-height-top) + var(--space-3));
+    /* верхний край строки и сколько места она занимает */
+    --bar-top: calc(var(--bar-gap) + env(safe-area-inset-top));
+    --bar-space: calc(var(--bar-top) + var(--bar-size) + var(--space-3));
 
     position: relative;
     height: 100dvh;
@@ -35,22 +35,30 @@ html:has(.full-screen) body {
     isolation: isolate;
 }
 
-/* Сплошная полоса от края до края, как шапка на остальных страницах. */
+/* Стоит ровно там же, где шапка остальных страниц (SiteHeader.css). */
 .full-bar {
     position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
+    top: var(--bar-top);
+    /* у страниц справа ещё полоса прокрутки */
+    right: calc(
+        max(var(--bar-gap), env(safe-area-inset-right)) + var(--scrollbar, 0px)
+    );
+    left: max(var(--bar-gap), env(safe-area-inset-left));
     z-index: 10;
-    display: flex;
-    height: var(--bar-height-top);
-    align-items: center;
-    gap: var(--space-1);
-    padding: env(safe-area-inset-top) var(--edge-right) 0
-        calc(var(--edge-left) - var(--space-2));
-    border-bottom: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
+}
+
+/* За чертой — открытое занятие. */
+.full-bar .site-nav {
+    margin-right: var(--space-2);
+}
+
+.full-bar-back::before {
+    position: absolute;
+    left: calc(-1 * var(--space-2));
+    width: 1px;
+    height: 24px;
+    background: var(--border-strong);
+    content: '';
 }
 
 .full-bar-end {
@@ -64,8 +72,8 @@ html:has(.full-screen) body {
 .full-bar-button {
     position: relative;
     display: grid;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
     padding: 0;
     place-items: center;
@@ -101,27 +109,13 @@ html:has(.full-screen) body {
     }
 }
 
-/* Те же разделы, что в шапке, а за чертой — открытое занятие. */
-.full-bar-sections {
-    display: flex;
-    height: 100%;
-    align-items: stretch;
-    margin-right: var(--space-2);
-    padding-right: var(--space-2);
-}
+@media (max-width: 640px) {
+    .full-bar {
+        padding: 0 var(--space-1);
+        gap: 0;
+    }
 
-.full-bar-sections::after {
-    align-self: center;
-    width: 1px;
-    height: 20px;
-    margin-left: var(--space-3);
-    background: var(--border-strong);
-    content: '';
-}
-
-/* Уже — разделы остаются в меню под названием. */
-@media (max-width: 1099px) {
-    .full-bar-sections {
+    .full-bar-back::before {
         display: none;
     }
 }

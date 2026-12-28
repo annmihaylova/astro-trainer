@@ -11,6 +11,9 @@ export type SkyChartTaskScore = {
     kind: SkyChartTaskKind
     earned: number
     max: number
+    // Созвездия карты: true — нарисовано верно. Есть только
+    // у задания на астеризмы, у старых результатов нет.
+    constellations?: Record<string, boolean> | null
 }
 
 

@@ -12,6 +12,11 @@
  * Переход между страницами. Имена даём только на время перехода:
  * иначе элемент лежал бы отдельным слоем всегда.
  */
+/* Строка вверху общая для страниц и занятий и не мигает. */
+:root[data-nav] .top-bar {
+    view-transition-name: top-bar;
+}
+
 :root[data-nav] .site-nav {
     view-transition-name: site-nav;
 }
@@ -65,16 +70,22 @@
 }
 
 /* Шапка стоит на месте и живёт сама: в ней едет подложка. */
+::view-transition-old(top-bar),
 ::view-transition-old(site-nav),
 ::view-transition-old(site-brand),
 ::view-transition-old(account) {
     display: none;
 }
 
+::view-transition-new(top-bar),
 ::view-transition-new(site-nav),
 ::view-transition-new(site-brand),
 ::view-transition-new(account) {
     animation: none;
+}
+
+::view-transition-group(top-bar) {
+    animation-duration: 160ms;
 }
 
 ::view-transition-group(section-tabs) {

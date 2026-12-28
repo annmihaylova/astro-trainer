@@ -136,7 +136,7 @@
     justify-content: center;
     gap: 6px;
     padding: 0;
-    border-radius: var(--radius);
+    border-radius: 16px;
     color: var(--text);
     font-size: var(--text-sm);
 }

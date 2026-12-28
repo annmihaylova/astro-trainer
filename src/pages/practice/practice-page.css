@@ -16,14 +16,22 @@
     gap: var(--space-3);
 }
 
+/* Каждая серия — карточка, на широком экране их две в ряд. */
+.practice-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: var(--space-4);
+}
+
 .practice-group {
-    max-width: 860px;
-    margin-bottom: var(--space-6);
+    padding: var(--space-4) var(--space-5) var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--rim);
 }
 
 .practice-group h2 {
     padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--border);
     font-size: var(--text-lg);
 }
 
@@ -33,22 +41,21 @@
     list-style: none;
 }
 
-.practice-group li {
-    border-bottom: 1px solid var(--border);
-}
 
 /* Строка задачи: код, название и отметка о решении. */
 .practice-row {
     display: grid;
-    padding: var(--space-3) 0;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    margin-inline: calc(-1 * var(--space-3));
+    padding: 10px var(--space-3);
+    border-radius: var(--radius);
+    grid-template-columns: 34px minmax(0, 1fr) auto;
     column-gap: var(--space-3);
     text-decoration: none;
 }
 
 .practice-row-code,
 .practice-task-code {
-    color: var(--text-faint);
+    color: var(--section-practice);
     font-variant-numeric: tabular-nums;
 }
 
@@ -56,8 +63,8 @@
     font-weight: 500;
 }
 
-.practice-row:hover .practice-row-title {
-    color: var(--accent);
+.practice-row:hover {
+    background: var(--fill);
 }
 
 .practice-row-solved {
@@ -96,11 +103,13 @@
     display: flex;
     width: fit-content;
     margin: var(--space-5) 0 var(--space-4);
-    padding: var(--space-2) 0;
+    padding: 6px;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    background: var(--bg);
+    gap: 6px;
+    border-radius: calc(var(--radius) + 6px);
+    background: var(--surface);
+    box-shadow: var(--outline);
 }
 
 .practice-toolbar .btn[aria-expanded="true"] {
@@ -325,7 +334,7 @@
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 16px;
     background: var(--surface-sunken);
     overflow: hidden;
 }

@@ -20,7 +20,8 @@
 }
 
 .theory-contents a {
-    padding: var(--space-1) 0;
+    padding: 6px var(--space-3);
+    border-radius: var(--radius-sm);
     color: var(--text-muted);
     font-size: var(--text-sm);
     text-decoration: none;
@@ -32,6 +33,7 @@
 }
 
 .theory-contents a[aria-current] {
+    background: var(--accent-soft);
     font-weight: 500;
 }
 
@@ -74,7 +76,8 @@
     min-width: 0;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
-    background: var(--surface-sunken);
+    background: var(--surface);
+    box-shadow: inset var(--rim);
     overflow-x: auto;
 }
 

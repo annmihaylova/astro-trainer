@@ -1,96 +1,127 @@
-import { useMemo, useState } from 'react'
-import type { CSSProperties, PointerEvent } from 'react'
+import { RotateCcw } from 'lucide-react'
+import {
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 
 import type { StudyOverview } from '../hooks/useStudyOverview'
+import { constellationName } from '../data/constellations'
 import homeSky from '../data/homeSky.json'
 import { messierObjects } from '../data/messierObjects'
 import { mainStars, stars } from '../data/stars'
-import theorySky from '../data/theorySky.json'
+import {
+    crossProduct,
+    DEG_TO_RAD,
+    scaleVector,
+    vectorFromRaDec,
+} from '../features/skycharts/math'
+import type { Point2, Vector3 } from '../features/skycharts/math'
 import { parseAngle } from '../features/skycharts/parseAngle'
 import { useLanguage } from '../i18n/language'
 import { starName } from '../i18n/localizedData'
 import { defineText, useText } from '../i18n/text'
+import {
+    getConstellationStreaks,
+    REQUIRED_CONSTELLATION_STREAK,
+} from '../progress/constellationProgress'
 import { REQUIRED_STREAK } from '../progress/spacedRepetition'
+import { useTheme } from '../theme'
+import {
+    constellationIds,
+    createGlobeCamera,
+    drawGlobe,
+    findOnGlobe,
+    getDragTurn,
+    starSize,
+    turnGlobe,
+} from './skyGlobe'
+import type { GlobeColors, GlobeMark } from './skyGlobe'
 
 
 const text = defineText({
     ru: {
         label: (lit: number, total: number) =>
-            `Карта неба. Выучено ${lit} из ${total} звёзд `
-            + 'и объектов Мессье.',
-        plainLabel: 'Карта неба.',
+            `Небесная сфера. Выучено ${lit} из ${total} звёзд, `
+            + 'объектов Мессье и созвездий.',
+        plainLabel: 'Небесная сфера.',
+        hint: 'Сферу можно крутить',
+        reset: 'Вернуть вид',
+        stars: 'Звёзды',
+        messier: 'Мессье',
+        constellations: 'Созвездия',
         learned: 'выучено',
-        streak: (streak: number) =>
-            `серия ${streak} из ${REQUIRED_STREAK}`,
+        streak: (streak: number, required: number) =>
+            `серия ${streak} из ${required}`,
         notStarted: 'ещё не начато',
     },
     en: {
         label: (lit: number, total: number) =>
-            `Sky map. ${lit} of ${total} stars `
-            + 'and Messier objects learned.',
-        plainLabel: 'Sky map.',
+            `Celestial sphere. ${lit} of ${total} stars, `
+            + 'Messier objects and constellations learned.',
+        plainLabel: 'Celestial sphere.',
+        hint: 'Drag to rotate the sphere',
+        reset: 'Reset view',
+        stars: 'Stars',
+        messier: 'Messier',
+        constellations: 'Constellations',
         learned: 'learned',
-        streak: (streak: number) =>
-            `streak ${streak} of ${REQUIRED_STREAK}`,
+        streak: (streak: number, required: number) =>
+            `streak ${streak} of ${required}`,
         notStarted: 'not started',
     },
 })
 
 
-type SkyMark = {
-    id: string
-    kind: 'star' | 'messier'
-    x: number
-    y: number
-    size: number
-    // 0 — не начато, 1 — выучено
-    light: number
-    streak: number
+type SkyItem = {
     name: string
+    streak: number
+    required: number
+}
+
+type Drag = {
+    pointerId: number
+    start: Point2
+    last: Point2
+    lastTime: number
+    hasMoved: boolean
+    // последний поворот: с ним сфера крутится по инерции
+    axis: Vector3 | null
+    // радиан в миллисекунду
+    speed: number
 }
 
 
-const RADIUS = 300
-const SOUTH_LIMIT_DEG = -72
-// дальше этого расстояния от метки подпись не меняется
-const HOVER_DISTANCE = 16
+const START_DEC_DEG = 35
+const DRAG_THRESHOLD_PX = 4
+const KEY_TURN = 10 * DEG_TO_RAD
+const MAX_PIXEL_RATIO = 2
+// за столько миллисекунд инерция ослабевает в e раз
+const SPIN_FADE_MS = 420
+const MAX_SPIN_SPEED = 0.006
+const MIN_SPIN_SPEED = 0.00004
+// палец остановился перед отпусканием: инерции нет
+const HOLD_MS = 60
 
 const starCoordinates =
     homeSky as unknown as Record<string, [number, number, number]>
 
-const backgroundStars =
-    theorySky.stars as [number, number, number][]
+const messierPlaces = messierObjects.map((object) => ({
+    id: `m${object.number}`,
+    title: object.title,
+    place: vectorFromRaDec(
+        parseAngle(object.rightAscension) * 15,
+        parseAngle(object.declination),
+    ),
+}))
 
-const constellationLines =
-    Object.values(theorySky.lines).flat() as number[][]
-
-
-/*
- * Равновеликая проекция с северным полюсом в центре,
- * вид изнутри сферы: прямое восхождение растёт
- * по часовой стрелке. Внизу стоят созвездия, которые
- * сегодня в полночь проходят через юг.
- */
-function createProjection(midnightRaDeg: number) {
-    const scale = RADIUS / Math.sin(
-        (90 - SOUTH_LIMIT_DEG) / 2 * Math.PI / 180,
-    )
-
-    return (raDeg: number, decDeg: number): [number, number] => {
-        const distance = scale * Math.sin(
-            (90 - decDeg) / 2 * Math.PI / 180,
-        )
-        const angle =
-            (raDeg - midnightRaDeg) * Math.PI / 180
-
-        return [
-            -distance * Math.sin(angle),
-            distance * Math.cos(angle),
-        ]
-    }
-}
+const mainStarIds = new Set(mainStars.map((star) => star.id))
 
 
+// Прямое восхождение, которое сегодня в полночь на юге.
 function getMidnightRa(date: Date): number {
     // около 22 сентября в полночь на юге α = 0
     const daysSinceEquinox = (
@@ -102,14 +133,26 @@ function getMidnightRa(date: Date): number {
 }
 
 
-function starSize(magnitude: number): number {
-    return Math.max(0.9, 4.6 - magnitude * 0.85)
+function readColors(element: Element): GlobeColors {
+    const style = getComputedStyle(element)
+    const read = (name: string) => style.getPropertyValue(name).trim()
+
+    return {
+        disc: read('--sky-disc'),
+        border: read('--border-strong'),
+        grid: read('--sky-grid'),
+        dot: read('--sky-dot'),
+        cursor: read('--text'),
+        star: read('--sky-star'),
+        messier: read('--sky-messier'),
+        constellation: read('--sky-constellation'),
+    }
 }
 
 
 /*
- * Карта прогресса: метка тем ярче, чем длиннее
- * серия правильных ответов.
+ * Сфера прогресса: у звёзд, объектов Мессье и созвездий свои
+ * цвета. Метка тем ярче, чем длиннее серия правильных ответов.
  */
 function HomeSky({
     overview,
@@ -118,61 +161,24 @@ function HomeSky({
 }) {
     const t = useText(text)
     const language = useLanguage()
-    const [hoveredId, setHoveredId] =
-        useState<string | null>(null)
-    const [project] = useState(() => (
-        createProjection(getMidnightRa(new Date()))
+    const theme = useTheme()
+    const canvasRef = useRef<HTMLCanvasElement | null>(null)
+    const dragRef = useRef<Drag | null>(null)
+    const [side, setSide] = useState(0)
+    const [startCamera] = useState(() => (
+        createGlobeCamera(getMidnightRa(new Date()), START_DEC_DEG)
     ))
+    const [camera, setCamera] = useState(startCamera)
+    const [isDragged, setIsDragged] = useState(false)
+    const [spin, setSpin] =
+        useState<{ axis: Vector3, speed: number } | null>(null)
+    const [hoveredId, setHoveredId] = useState<string | null>(null)
 
-    const background = useMemo(() => {
-        const points = backgroundStars.map(
-            ([ra, dec]) => project(ra, dec),
-        )
-
-        const lines = constellationLines
-            .filter((line) => line.every(
-                (index) =>
-                    backgroundStars[index][1] > SOUTH_LIMIT_DEG,
-            ))
-            .map((line) => 'M' + line.map(
-                (index) => points[index]
-                    .map((value) => value.toFixed(1))
-                    .join(' '),
-            ).join('L'))
-            .join('')
-
-        return (
-            <>
-                {[60, 30, 0, -30].map((dec) => (
-                    <circle
-                        className="home-sky-grid"
-                        key={dec}
-                        r={Math.hypot(...project(0, dec))}
-                    />
-                ))}
-
-                <path
-                    className="home-sky-lines"
-                    d={lines}
-                />
-
-                {points.map(([x, y], index) => (
-                    backgroundStars[index][1] > SOUTH_LIMIT_DEG ? (
-                        <circle
-                            className="home-sky-dot"
-                            cx={x}
-                            cy={y}
-                            key={index}
-                            r={starSize(backgroundStars[index][2]) * 0.6}
-                        />
-                    ) : null
-                ))}
-            </>
-        )
-    }, [project])
-
-    const marks = useMemo<SkyMark[]>(() => {
+    const { marks, items, constellationLight } = useMemo(() => {
         const streaks = new Map<string, number>()
+        const items = new Map<string, SkyItem>()
+        const marks: GlobeMark[] = []
+        const constellationLight = new Map<string, number>()
 
         for (const item of [
             ...(overview?.stars ?? []),
@@ -181,166 +187,345 @@ function HomeSky({
             streaks.set(item.item_id, item.streak)
         }
 
-        const mainIds = new Set(mainStars.map((star) => star.id))
+        for (const { id, title, place } of messierPlaces) {
+            const streak = streaks.get(id) ?? 0
 
-        const starMarks = stars
-            // дополнительные звёзды видны, когда они уже начаты
-            .filter((star) => (
-                mainIds.has(star.id) || streaks.has(star.id)
-            ))
-            .flatMap((star): SkyMark[] => {
-                const place = starCoordinates[star.id]
-
-                if (!place) {
-                    return []
-                }
-
-                const [x, y] = project(place[0], place[1])
-                const streak = streaks.get(star.id) ?? 0
-
-                return [{
-                    id: star.id,
-                    kind: 'star',
-                    x,
-                    y,
-                    size: starSize(place[2]),
-                    light: streak / REQUIRED_STREAK,
-                    streak,
-                    name: `${starName(star, language)}, ${star.designation}`,
-                }]
+            items.set(id, { name: title, streak, required: REQUIRED_STREAK })
+            marks.push({
+                id,
+                kind: 'messier',
+                place,
+                size: 3.2,
+                light: streak / REQUIRED_STREAK,
             })
-
-        const messierMarks = messierObjects.map(
-            (object): SkyMark => {
-                const id = `m${object.number}`
-                const [x, y] = project(
-                    parseAngle(object.rightAscension) * 15,
-                    parseAngle(object.declination),
-                )
-                const streak = streaks.get(id) ?? 0
-
-                return {
-                    id,
-                    kind: 'messier',
-                    x,
-                    y,
-                    size: 3,
-                    light: streak / REQUIRED_STREAK,
-                    streak,
-                    name: object.title,
-                }
-            },
-        )
-
-        return [...messierMarks, ...starMarks]
-    }, [language, overview, project])
-
-    const hovered =
-        marks.find((mark) => mark.id === hoveredId) ?? null
-
-    const litCount =
-        marks.filter((mark) => mark.light >= 1).length
-
-    function handlePointer(event: PointerEvent<SVGSVGElement>) {
-        const frame = event.currentTarget.getBoundingClientRect()
-        const scale = 2 * (RADIUS + 6) / frame.width
-        const x = (event.clientX - frame.left) * scale - RADIUS - 6
-        const y = (event.clientY - frame.top) * scale - RADIUS - 6
-
-        let nearestId: string | null = null
-        let nearestDistance = HOVER_DISTANCE
-
-        for (const mark of marks) {
-            const distance = Math.hypot(mark.x - x, mark.y - y)
-
-            if (distance < nearestDistance) {
-                nearestId = mark.id
-                nearestDistance = distance
-            }
         }
 
-        setHoveredId(nearestId)
+        for (const star of stars) {
+            const coordinates = starCoordinates[star.id]
+
+            // дополнительные звёзды видны, когда они уже начаты
+            if (
+                !coordinates
+                || (!mainStarIds.has(star.id) && !streaks.has(star.id))
+            ) {
+                continue
+            }
+
+            const streak = streaks.get(star.id) ?? 0
+
+            items.set(star.id, {
+                name: `${starName(star, language)}, ${star.designation}`,
+                streak,
+                required: REQUIRED_STREAK,
+            })
+            marks.push({
+                id: star.id,
+                kind: 'star',
+                place: vectorFromRaDec(coordinates[0], coordinates[1]),
+                size: starSize(coordinates[2]),
+                light: streak / REQUIRED_STREAK,
+            })
+        }
+
+        const drawn = getConstellationStreaks(overview?.skyCharts ?? [])
+
+        for (const iau of constellationIds) {
+            const streak = Math.min(
+                drawn.get(iau) ?? 0,
+                REQUIRED_CONSTELLATION_STREAK,
+            )
+
+            items.set(iau, {
+                name: constellationName(iau, language),
+                streak,
+                required: REQUIRED_CONSTELLATION_STREAK,
+            })
+            constellationLight.set(
+                iau,
+                streak / REQUIRED_CONSTELLATION_STREAK,
+            )
+        }
+
+        return { marks, items, constellationLight }
+    }, [language, overview])
+
+    useLayoutEffect(() => {
+        const canvas = canvasRef.current
+
+        if (!canvas) {
+            return
+        }
+
+        const measure = () => setSide(canvas.clientWidth)
+        const observer = new ResizeObserver(measure)
+
+        measure()
+        observer.observe(canvas)
+
+        return () => observer.disconnect()
+    }, [])
+
+    useLayoutEffect(() => {
+        const canvas = canvasRef.current
+        const context = canvas?.getContext('2d')
+
+        if (!canvas || !context || !side) {
+            return
+        }
+
+        const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+        const pixels = Math.round(side * ratio)
+
+        if (canvas.width !== pixels) {
+            canvas.width = pixels
+            canvas.height = pixels
+        }
+
+        context.setTransform(ratio, 0, 0, ratio, 0, 0)
+        drawGlobe(context, camera, side, readColors(canvas), {
+            marks,
+            constellationLight,
+            hoveredId,
+        })
+        // theme меняет цвета, которые читаются из CSS
+    }, [camera, constellationLight, hoveredId, marks, side, theme])
+
+    // Сфера докручивается после того, как её отпустили.
+    useEffect(() => {
+        if (!spin) {
+            return
+        }
+
+        let { speed } = spin
+        let previous = performance.now()
+        let frame = requestAnimationFrame(function step(now) {
+            const elapsed = Math.min(now - previous, 50)
+
+            previous = now
+            speed *= Math.exp(-elapsed / SPIN_FADE_MS)
+
+            if (speed < MIN_SPIN_SPEED) {
+                setSpin(null)
+                return
+            }
+
+            const angle = speed * elapsed
+
+            setCamera((current) => turnGlobe(current, spin.axis, angle))
+            frame = requestAnimationFrame(step)
+        })
+
+        return () => cancelAnimationFrame(frame)
+    }, [spin])
+
+    const hovered = hoveredId ? items.get(hoveredId) : undefined
+    const isTurned = camera !== startCamera
+    const learnedCount = [...items.values()].filter(
+        (item) => item.streak >= item.required,
+    ).length
+
+    function getPoint(event: PointerEvent<HTMLCanvasElement>): Point2 {
+        const frame = event.currentTarget.getBoundingClientRect()
+
+        return {
+            x: event.clientX - frame.left,
+            y: event.clientY - frame.top,
+        }
     }
 
-    function describe(mark: SkyMark): string {
-        if (mark.light >= 1) {
+    function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
+        if (!event.isPrimary || event.button !== 0) {
+            return
+        }
+
+        const point = getPoint(event)
+
+        setSpin(null)
+        setHoveredId(findOnGlobe(camera, side, marks, point))
+        dragRef.current = {
+            pointerId: event.pointerId,
+            start: point,
+            last: point,
+            lastTime: event.timeStamp,
+            hasMoved: false,
+            axis: null,
+            speed: 0,
+        }
+    }
+
+    function handlePointerMove(event: PointerEvent<HTMLCanvasElement>) {
+        const drag = dragRef.current
+        const point = getPoint(event)
+
+        if (!drag) {
+            if (!spin) {
+                setHoveredId(findOnGlobe(camera, side, marks, point))
+            }
+            return
+        }
+
+        if (event.pointerId !== drag.pointerId) {
+            return
+        }
+
+        if (!drag.hasMoved) {
+            if (
+                Math.hypot(point.x - drag.start.x, point.y - drag.start.y)
+                < DRAG_THRESHOLD_PX
+            ) {
+                return
+            }
+
+            drag.hasMoved = true
+            event.currentTarget.setPointerCapture(event.pointerId)
+            setIsDragged(true)
+            setHoveredId(null)
+        }
+
+        const turn = getDragTurn(camera, side, drag.last, point)
+
+        if (!turn) {
+            return
+        }
+
+        const elapsed = Math.max(1, event.timeStamp - drag.lastTime)
+
+        drag.axis = turn.axis
+        // скорость сглажена: события мыши приходят неровно
+        drag.speed = drag.speed * 0.5 + turn.angle / elapsed * 0.5
+        drag.last = point
+        drag.lastTime = event.timeStamp
+        setCamera((current) => turnGlobe(current, turn.axis, turn.angle))
+    }
+
+    function handlePointerEnd(event: PointerEvent<HTMLCanvasElement>) {
+        const drag = dragRef.current
+
+        if (!drag || event.pointerId !== drag.pointerId) {
+            return
+        }
+
+        dragRef.current = null
+        setIsDragged(false)
+
+        if (
+            event.type === 'pointerup'
+            && drag.axis
+            && event.timeStamp - drag.lastTime < HOLD_MS
+            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+            setSpin({
+                axis: drag.axis,
+                speed: Math.min(drag.speed, MAX_SPIN_SPEED),
+            })
+        }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+        const right = crossProduct(camera.center, camera.up)
+        const axis = {
+            ArrowLeft: scaleVector(camera.up, -1),
+            ArrowRight: camera.up,
+            ArrowUp: right,
+            ArrowDown: scaleVector(right, -1),
+        }[event.key]
+
+        if (!axis) {
+            return
+        }
+
+        event.preventDefault()
+        setSpin(null)
+        setHoveredId(null)
+        setCamera((current) => turnGlobe(current, axis, KEY_TURN))
+    }
+
+    function resetView() {
+        setSpin(null)
+        setHoveredId(null)
+        setCamera(startCamera)
+    }
+
+    function describe(item: SkyItem): string {
+        if (item.streak >= item.required) {
             return t.learned
         }
 
-        return mark.streak > 0
-            ? t.streak(mark.streak)
+        return item.streak > 0
+            ? t.streak(item.streak, item.required)
             : t.notStarted
     }
 
     return (
         <figure className="home-sky">
-            <svg
-                // Пока прогресс не загружен, о нём ничего не говорим.
-                aria-label={overview
-                    ? t.label(litCount, marks.length)
-                    : t.plainLabel}
-                onPointerDown={handlePointer}
-                onPointerLeave={(event) => {
-                    // Палец уходит с карты сразу после нажатия,
-                    // а подпись должна остаться.
-                    if (event.pointerType !== 'touch') {
-                        setHoveredId(null)
-                    }
-                }}
-                onPointerMove={handlePointer}
-                role="img"
-                viewBox={
-                    `${-RADIUS - 6} ${-RADIUS - 6} `
-                    + `${2 * RADIUS + 12} ${2 * RADIUS + 12}`
-                }
-            >
-                <circle
-                    className="home-sky-disc"
-                    r={RADIUS + 4}
+            <div className="home-sky-globe">
+                <canvas
+                    // Пока прогресс не загружен, о нём ничего не говорим.
+                    aria-label={overview
+                        ? t.label(learnedCount, items.size)
+                        : t.plainLabel}
+                    className={isDragged ? 'is-dragged' : undefined}
+                    onKeyDown={handleKeyDown}
+                    onPointerCancel={handlePointerEnd}
+                    onPointerDown={handlePointerDown}
+                    onPointerLeave={(event) => {
+                        // Палец уходит со сферы сразу после нажатия,
+                        // а подпись должна остаться.
+                        if (event.pointerType !== 'touch') {
+                            setHoveredId(null)
+                        }
+
+                        // Нажатие без сдвига ещё не захвачено.
+                        if (!dragRef.current?.hasMoved) {
+                            dragRef.current = null
+                        }
+                    }}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerEnd}
+                    ref={canvasRef}
+                    role="img"
+                    tabIndex={0}
                 />
 
-                {background}
-
-                {marks.map((mark) => {
-                    const className = [
-                        'home-sky-mark',
-                        `home-sky-mark--${mark.kind}`,
-                        mark.light >= 1 ? 'home-sky-mark--lit' : '',
-                        mark.light > 0 ? 'home-sky-mark--started' : '',
-                    ].filter(Boolean).join(' ')
-
-                    return (
-                        <circle
-                            className={className}
-                            cx={mark.x}
-                            cy={mark.y}
-                            key={mark.id}
-                            r={mark.size}
-                            style={{
-                                '--light': mark.light,
-                            } as CSSProperties}
-                        />
-                    )
-                })}
-
-                {hovered ? (
-                    <circle
-                        className="home-sky-cursor"
-                        cx={hovered.x}
-                        cy={hovered.y}
-                        r={hovered.size + 6}
-                    />
+                {isTurned ? (
+                    <button
+                        aria-label={t.reset}
+                        className="btn home-sky-reset"
+                        onClick={resetView}
+                        title={t.reset}
+                        type="button"
+                    >
+                        <RotateCcw aria-hidden="true" size={18} />
+                    </button>
                 ) : null}
-            </svg>
+            </div>
 
-            <figcaption>
+            <ul className="home-sky-legend">
+                <li>
+                    <i aria-hidden="true" className="home-sky-legend-star" />
+                    {t.stars}
+                </li>
+                <li>
+                    <i aria-hidden="true" className="home-sky-legend-messier" />
+                    {t.messier}
+                </li>
+                <li>
+                    <i
+                        aria-hidden="true"
+                        className="home-sky-legend-constellation"
+                    />
+                    {t.constellations}
+                </li>
+            </ul>
+
+            <figcaption className="home-sky-caption">
                 {hovered ? (
                     <>
                         <strong>{hovered.name}</strong>
                         {' '}
                         {overview ? describe(hovered) : null}
                     </>
-                ) : null}
+                ) : isTurned ? null : t.hint}
             </figcaption>
         </figure>
     )

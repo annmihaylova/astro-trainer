@@ -192,13 +192,6 @@
     }
 }
 
-/* Кнопок здесь больше, разделам нужен экран пошире. */
-@media (max-width: 1239px) {
-    .skychart .full-bar-sections {
-        display: none;
-    }
-}
-
 .skychart-panel-toggle:hover {
     background: var(--fill);
 }
@@ -257,7 +250,7 @@
     display: flex;
     flex-direction: column;
     padding: var(--space-1);
-    border-radius: var(--radius);
+    border-radius: 16px;
     background: var(--surface);
     box-shadow: var(--outline);
 }

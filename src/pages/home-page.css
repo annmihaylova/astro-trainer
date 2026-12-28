@@ -24,16 +24,26 @@
     font-size: var(--text-base);
 }
 
+.home .load-error {
+    margin-bottom: var(--space-5);
+}
+
 .home-round {
     display: grid;
-    grid-template-columns: 148px minmax(0, 1fr);
+    grid-template-columns: 132px minmax(0, 1fr);
     column-gap: var(--space-4);
-    padding: var(--space-2) 0;
-    border-top: 1px solid var(--border);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--rim);
+}
+
+.home-round + .home-round {
+    margin-top: var(--space-3);
 }
 
 .home-round h2 {
-    padding: var(--space-2) 0;
+    padding: 2px 0;
     font-size: var(--text-base);
     line-height: 24px;
 }
@@ -41,8 +51,18 @@
 .home-round h2 a {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     text-decoration: none;
+}
+
+/* Значок на плашке своего цвета. */
+.home-round-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    padding: 9px;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
 .home-round-icon--nabla {
@@ -73,7 +93,7 @@
 
 
 /*
- * Карта выученного.
+ * Сфера выученного.
  */
 .home-sky {
     position: sticky;
@@ -81,77 +101,85 @@
     margin: 0;
 }
 
-.home-sky svg {
+.home-sky-globe {
+    position: relative;
+    aspect-ratio: 1;
+}
+
+/* Вертикальный жест пальцем листает страницу, остальные крутят сферу. */
+.home-sky canvas {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.home-sky-disc {
-    fill: var(--sky-disc);
-    stroke: var(--border-strong);
-    stroke-width: 1;
+.home-sky canvas.is-dragged {
+    cursor: grabbing;
 }
 
-.home-sky-grid {
-    fill: none;
-    stroke: var(--sky-grid);
+/* .btn подключается позже, поэтому селектор точнее */
+.btn.home-sky-reset {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 40px;
+    padding: 0;
+    border-radius: 50%;
 }
 
-.home-sky-lines {
-    fill: none;
-    stroke: var(--sky-line);
-    stroke-linejoin: round;
+.home-sky-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-5);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    list-style: none;
 }
 
-.home-sky-dot {
-    fill: var(--sky-dot);
+.home-sky-legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
 }
 
-/* яркость метки — это серия правильных ответов */
-.home-sky-mark {
-    fill: color-mix(
-        in srgb,
-        var(--learned) calc(var(--light) * 100%),
-        var(--sky-dot)
-    );
-    transition: fill 600ms ease;
+.home-sky-legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
 }
 
-.home-sky-mark--messier {
-    fill: none;
-    stroke: color-mix(
-        in srgb,
-        var(--learned) calc(var(--light) * 100%),
-        var(--sky-dot)
-    );
-    stroke-width: 1.2;
+.home-sky-legend-star {
+    background: var(--sky-star);
 }
 
-.home-sky-mark--messier.home-sky-mark--lit {
-    fill: var(--learned);
+.home-sky-legend-messier {
+    border: 2px solid var(--sky-messier);
 }
 
-.home-sky-mark--star.home-sky-mark--lit {
-    stroke: var(--learned-soft);
-    stroke-width: 7;
+.home-sky-legend i.home-sky-legend-constellation {
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--sky-constellation);
 }
 
-.home-sky-cursor {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1.5;
-}
-
-.home-sky figcaption {
+.home-sky-caption {
     min-height: 24px;
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
     color: var(--text-muted);
     font-size: var(--text-sm);
     text-align: center;
 }
 
-.home-sky figcaption strong {
+.home-sky-caption strong {
     color: var(--text);
     font-weight: 500;
 }
@@ -181,8 +209,8 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .home-round h2 {
-        padding: 0;
+    .home-round {
+        padding-inline: var(--space-4);
     }
 
     .home-round h2 a {

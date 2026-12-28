@@ -27,7 +27,7 @@
     margin: 0;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--border);
+    box-shadow: var(--rim);
 }
 
 .profile-details > div {
@@ -100,7 +100,7 @@
     padding: var(--space-5);
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--border);
+    box-shadow: var(--rim);
     color: var(--text-muted);
 }
 

@@ -9,9 +9,9 @@ import Glide from './Glide'
 /*
  * Разделы сайта. На компьютере они в шапке, на телефоне — панель
  * вкладок внизу экрана, под большим пальцем; там же «Главная».
- * В занятии на весь экран — в его верхней строке.
+ * В занятии на весь экран — в такой же верхней строке.
  */
-function SectionLinks({ className = 'site-nav' }: { className?: string }) {
+function SectionLinks() {
     const t = useText(sectionText)
     const openPage = usePageTransition()
 
@@ -19,7 +19,7 @@ function SectionLinks({ className = 'site-nav' }: { className?: string }) {
         <Glide
             as="nav"
             aria-label={t.navLabel}
-            className={className}
+            className="site-nav"
         >
             {siteSections.map(({ key, path, icon: Icon }) => (
                 <NavLink
@@ -35,7 +35,7 @@ function SectionLinks({ className = 'site-nav' }: { className?: string }) {
                 >
                     <Icon
                         aria-hidden="true"
-                        size={18}
+                        size={20}
                         strokeWidth={1.75}
                     />
                     <span>{t.sections[key]}</span>

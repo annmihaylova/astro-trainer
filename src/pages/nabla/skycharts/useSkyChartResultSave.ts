@@ -12,6 +12,13 @@ import type {
 import { useProgressSaveQueue } from '../../../hooks/useProgressSaveQueue'
 import { addPendingResult, sendPendingResults } from './pendingResults'
 
+// Пропущенное задание не обрывает серии созвездий.
+function hasDrawnLines(session: SkyChartSessionState): boolean {
+    return Object.values(session.answersByTaskId).some((answer) => (
+        answer.kind === 'asterisms' && answer.lines.length > 0
+    ))
+}
+
 // Результат проверенной сессии, который ещё не сохранён в аккаунте.
 function unsavedResult(
     session: SkyChartSessionState | null,
@@ -44,6 +51,16 @@ function unsavedResult(
             kind: task.kind,
             earned: task.earnedScore,
             max: task.maxScore,
+            ...(task.kind === 'asterisms' && hasDrawnLines(session)
+                ? {
+                    constellations: Object.fromEntries(
+                        task.items.map((item) => [
+                            item.key,
+                            item.status === 'correct',
+                        ]),
+                    ),
+                }
+                : {}),
         })),
     }
 }

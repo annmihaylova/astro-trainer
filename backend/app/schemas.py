@@ -890,6 +890,13 @@ SkyChartTaskKind = Literal[
 
 SKY_CHART_TASK_KINDS_COUNT = 6
 
+# Сокращение МАС: Ori, UMa, CVn.
+SKY_CHART_CONSTELLATIONS_COUNT = 88
+SkyChartConstellation = Annotated[
+    str,
+    Field(pattern=r"^[A-Z][A-Za-z]{2}$"),
+]
+
 
 class SkyChartModel(BaseModel):
     """
@@ -974,6 +981,16 @@ class SkyChartTaskScore(SkyChartModel):
     max: float = Field(
         ge=0,
         le=SKY_CHART_MAX_TASK_SCORE,
+    )
+
+    # Какие созвездия карты нарисованы верно. Есть только
+    # у астеризмов; у старых результатов поля нет.
+    constellations: dict[
+        SkyChartConstellation,
+        bool,
+    ] | None = Field(
+        default=None,
+        max_length=SKY_CHART_CONSTELLATIONS_COUNT,
     )
 
     @model_validator(mode="after")

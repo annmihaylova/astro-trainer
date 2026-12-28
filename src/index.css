@@ -1,9 +1,10 @@
 /*
  * Темы сайта: спокойная тёмная и светлая.
  *
- * Серые поверхности без оттенка, тонкие линии, один синий
- * акцент. Зелёное — выученное, синее — начатое. Без стекла,
- * теней, свечения и градиентов.
+ * Тёмно-синие ночные поверхности, мягкие углы, один голубой
+ * акцент. Зелёное — выученное, синее — начатое. Мягкая тень есть
+ * только у того, что плавает над страницей. Без стекла, свечения
+ * и градиентов.
  *
  * Все цвета, отступы и скругления берутся только
  * из этих переменных. Новые цвета в компонентах
@@ -22,41 +23,41 @@
     color-scheme: dark;
 
     /* Фон и поверхности */
-    --bg: #15171a;
-    --surface: #1e2125;
-    --surface-raised: #25292e;
-    --surface-sunken: #111316;
+    --bg: #12151d;
+    --surface: #1b202b;
+    --surface-raised: #252c3a;
+    --surface-sunken: #0e1118;
 
     /* Линии */
-    --border: #2c3035;
-    --border-strong: #3f454c;
+    --border: #2a3140;
+    --border-strong: #3d4658;
     /* край поля ввода заметнее обычной линии */
-    --field-border: #6f767d;
+    --field-border: #667187;
 
     /* Текст */
-    --text: #ecedee;
-    --text-muted: #a5abb0;
-    --text-faint: #888f95;
+    --text: #eceff5;
+    --text-muted: #a6afc0;
+    --text-faint: #8791a4;
 
     /* Акцент: главное действие, ссылки, выбор, фокус */
-    --accent: #7aa2f7;
-    --accent-hover: #93b4f9;
-    --accent-soft: rgba(122, 162, 247, 0.14);
+    --accent: #8caeff;
+    --accent-hover: #a6c0ff;
+    --accent-soft: rgba(140, 174, 255, 0.15);
     --on-accent: #0c1424;
 
     /* Цвета разделов: только для значков, не для фона */
-    --section-nabla: #8fb3ff;
-    --section-blitz: #5fc4b8;
-    --section-practice: #9ccb7a;
-    --section-theory: #e39ab3;
+    --section-nabla: #93b4ff;
+    --section-blitz: #63cdbf;
+    --section-practice: #a5d47f;
+    --section-theory: #f09bb8;
 
     /* Выученное */
-    --learned: #6fb98a;
-    --learned-soft: rgba(111, 185, 138, 0.2);
+    --learned: #74c795;
+    --learned-soft: rgba(116, 199, 149, 0.2);
 
     /* Смысловые цвета */
-    --success: #3a7551;
-    --success-hover: #427f5a;
+    --success: #35795a;
+    --success-hover: #3d8866;
     --success-text: #7cc495;
     --success-soft: rgba(124, 196, 149, 0.12);
 
@@ -68,11 +69,11 @@
     --warning-text: #e6b08a;
 
     /* Подсветка кода в решениях праков */
-    --code-keyword: #b8a4ec;
-    --code-string: #9ccb7a;
+    --code-keyword: #bda9f2;
+    --code-string: #a5d47f;
     --code-number: #e6b08a;
-    --code-comment: #888f95;
-    --code-function: #7aa2f7;
+    --code-comment: #8791a4;
+    --code-function: #8caeff;
     /* Графики matplotlib рисуются на белом */
     --code-figure-bg: #ffffff;
 
@@ -86,38 +87,43 @@
     --chart-galactic: #7252c7;
 
     /* Карта прогресса на главной */
-    --sky-disc: #111316;
-    --sky-line: #363b41;
-    --sky-grid: #212529;
-    --sky-dot: #6b7279;
+    --sky-disc: #0e1118;
+    --sky-grid: #222938;
+    --sky-dot: #5c667d;
+    --sky-star: #9dbbff;
+    --sky-messier: #f58fb4;
+    --sky-constellation: #5fcfbc;
 
     /* Непрозрачные подсветки поверх карточки
        (для свайпа: сквозь карточку не видно фона) */
-    --success-tint: #293532;
-    --danger-tint: #322c2e;
+    --success-tint: #22342f;
+    --danger-tint: #33272d;
 
     /* Полосы прогресса: выученное — --learned, начатое — --progress */
-    --progress: #5b7fc7;
-    --bar-track: #3a3f45;
+    --progress: #6488d8;
+    --bar-track: #343c4c;
 
     /* Кнопки и поля на странице; --selected — выбранный пункт */
-    --fill: #25292e;
-    --fill-hover: #2f343a;
-    --selected: #363c43;
+    --fill: #262d3b;
+    --fill-hover: #313a4b;
+    --selected: #333d50;
 
-    /* Край меню, окон и кнопок поверх карты */
-    --outline: 0 0 0 1px var(--border-strong);
+    /* Край карточек и того, что плавает над страницей */
+    --rim: 0 0 0 1px var(--border);
+    --outline:
+        0 0 0 1px var(--border-strong),
+        0 10px 32px rgb(0 0 0 / 28%);
 }
 
 :root {
     /* рамка фокуса карточки лежит на странице, а не на небе */
-    --page-accent: #7aa2f7;
+    --page-accent: #8caeff;
     --bar-height: 6px;
 
     /* Скругления */
-    --radius-sm: 4px;
-    --radius: 6px;
-    --radius-lg: 8px;
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 20px;
 
     /* Отступы */
     --space-1: 4px;
@@ -128,9 +134,16 @@
     --space-6: 32px;
     --space-7: 48px;
 
-    /* Ширина контента и высота шапки */
+    /*
+     * Верхняя строка: плавает у края экрана и одинакова на всех
+     * страницах и в занятиях, поэтому разделы не меняют места.
+     */
+    --bar-gap: 10px;
+    --bar-size: 60px;
+
+    /* Ширина контента и место под верхнюю строку */
     --content-width: 1120px;
-    --header-height: 56px;
+    --header-height: calc(var(--bar-size) + 2 * var(--bar-gap));
     /* панель вкладок внизу, только на телефоне */
     --tab-bar-height: 0px;
 
@@ -166,25 +179,25 @@
 [data-scheme="light"] ~ .dialog {
     color-scheme: light;
 
-    --bg: #f6f6f4;
+    --bg: #f3f5fa;
     --surface: #ffffff;
-    --surface-raised: #ececea;
-    --surface-sunken: #f0f0ed;
+    --surface-raised: #e8ecf5;
+    --surface-sunken: #eef1f7;
 
-    --border: #dededa;
-    --border-strong: #bcbdb9;
-    --field-border: #82858a;
+    --border: #dce1ec;
+    --border-strong: #b9c1d2;
+    --field-border: #7e889c;
 
-    --text: #1b1d20;
-    --text-muted: #54585d;
-    --text-faint: #666a6f;
+    --text: #171c28;
+    --text-muted: #505a6e;
+    --text-faint: #616b80;
 
-    --accent: #2f5fc4;
-    --accent-hover: #244da5;
-    --accent-soft: rgba(47, 95, 196, 0.1);
+    --accent: #345fd0;
+    --accent-hover: #284eb2;
+    --accent-soft: rgba(52, 95, 208, 0.1);
     --on-accent: #ffffff;
 
-    --section-nabla: #2f5fc4;
+    --section-nabla: #345fd0;
     --section-blitz: #17786c;
     --section-practice: #4b7a26;
     --section-theory: #a8426a;
@@ -207,27 +220,33 @@
     --code-keyword: #6a3fb5;
     --code-string: #2b6e2f;
     --code-number: #96491c;
-    --code-comment: #666a6f;
-    --code-function: #2f5fc4;
+    --code-comment: #616b80;
+    --code-function: #345fd0;
 
     --sky-disc: #ffffff;
-    --sky-line: #d0d1cd;
-    --sky-grid: #ebebe8;
-    --sky-dot: #a0a3a6;
+    --sky-grid: #e4e8f1;
+    --sky-dot: #a5aec2;
+    --sky-star: #345fd0;
+    --sky-messier: #c03c78;
+    --sky-constellation: #14877a;
 
     --success-tint: #e4f1e8;
     --danger-tint: #fae9e6;
 
-    --progress: #8face6;
-    --bar-track: #d6d7d3;
+    --progress: #93aeee;
+    --bar-track: #d3d9e6;
 
-    --fill: #e9e9e6;
-    --fill-hover: #dededa;
+    --fill: #e6eaf4;
+    --fill-hover: #dae0ee;
     --selected: #ffffff;
+
+    --outline:
+        0 0 0 1px var(--border),
+        0 10px 32px rgb(40 54 92 / 14%);
 }
 
 :root[data-theme="light"] {
-    --page-accent: #2f5fc4;
+    --page-accent: #345fd0;
 }
 
 [data-scheme] {
@@ -305,15 +324,20 @@ a {
 /* На телефоне прилипающие блоки держатся у края экрана. */
 @media (max-width: 640px) {
     :root {
+        --bar-gap: 8px;
+        --bar-size: 52px;
         --header-height: 0px;
-        --tab-bar-height: calc(56px + env(safe-area-inset-bottom));
+        /* панель вкладок плавает над краем экрана */
+        --tab-bar-bottom: max(8px, env(safe-area-inset-bottom));
+        --tab-bar-height: calc(60px + var(--tab-bar-bottom));
     }
 }
 
 /* Телефон боком: каждая строка высоты на счету. */
 @media (min-width: 641px) and (max-height: 500px) {
     :root {
-        --header-height: 48px;
+        --bar-gap: 6px;
+        --bar-size: 46px;
     }
 }
 
@@ -377,9 +401,9 @@ textarea:focus {
     justify-content: center;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border-strong);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--fill);
     color: var(--text);
     font-size: var(--text-sm);
     font-weight: 500;
@@ -390,7 +414,7 @@ textarea:focus {
 }
 
 .btn:hover {
-    background: var(--surface-raised);
+    background: var(--fill-hover);
 }
 
 .btn:active:not(:disabled) {
@@ -428,7 +452,6 @@ textarea:focus {
 }
 
 .btn--danger {
-    border-color: var(--danger-border);
     color: var(--danger-text);
 }
 
@@ -460,10 +483,9 @@ kbd {
  */
 .segmented {
     display: inline-flex;
-    padding: 3px;
-    border: 1px solid var(--border);
+    padding: 4px;
     border-radius: var(--radius);
-    background: var(--surface-sunken);
+    background: var(--fill);
 }
 
 .segmented button {
@@ -494,9 +516,9 @@ kbd {
 .chip {
     min-height: 40px;
     padding: 0 var(--space-4);
-    border: 1px solid var(--border-strong);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: none;
+    background: var(--fill);
     color: var(--text-muted);
     font-size: var(--text-sm);
     white-space: nowrap;
@@ -530,9 +552,9 @@ kbd {
     align-items: center;
     gap: var(--space-2);
     padding: 0 var(--space-3);
-    border: 1px solid var(--field-border);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: var(--surface-sunken);
+    background: var(--fill);
     color: var(--text-muted);
 }
 

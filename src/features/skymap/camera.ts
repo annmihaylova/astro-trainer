@@ -52,7 +52,11 @@ function combine(
 }
 
 // Поворот вектора вокруг оси единичной длины.
-function rotate(vector: Vector3, axis: Vector3, angle: number): Vector3 {
+export function rotateVector(
+    vector: Vector3,
+    axis: Vector3,
+    angle: number,
+): Vector3 {
     return combine(
         combine(
             vector,
@@ -108,13 +112,13 @@ export function createCamera(target: SkyTarget, seed: string): SkyCamera {
         place,
         -dotProduct(north, place),
     ))
-    const up = rotate(upright, place, (random() - 0.5) * 60 * DEG_TO_RAD)
-    const shiftAxis = rotate(up, place, random() * Math.PI)
+    const up = rotateVector(upright, place, (random() - 0.5) * 60 * DEG_TO_RAD)
+    const shiftAxis = rotateVector(up, place, random() * Math.PI)
     const shift = random() * 0.16 * fieldDeg * DEG_TO_RAD
 
     return {
-        center: rotate(place, shiftAxis, shift),
-        up: rotate(up, shiftAxis, shift),
+        center: rotateVector(place, shiftAxis, shift),
+        up: rotateVector(up, shiftAxis, shift),
         fieldDeg,
     }
 }
@@ -187,8 +191,8 @@ export function moveCamera(
 
     const angle = Math.atan2(length, dotProduct(start, end))
     const unitAxis = scaleVector(axis, 1 / length)
-    const center = normalizeVector(rotate(camera.center, unitAxis, angle))
-    const up = rotate(camera.up, unitAxis, angle)
+    const center = normalizeVector(rotateVector(camera.center, unitAxis, angle))
+    const up = rotateVector(camera.up, unitAxis, angle)
 
     return {
         ...camera,

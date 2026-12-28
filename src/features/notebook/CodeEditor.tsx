@@ -1,6 +1,15 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import {
+    useEffect,
+    useEffectEvent,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 
+import { pressBackspace, pressEnter, typeCharacter } from './editing'
+import type { Edit } from './editing'
 import { highlight } from './highlight'
 import SuggestionMenu from './SuggestionMenu'
 import type { Suggestions } from './suggestions'
@@ -101,6 +110,65 @@ function CodeEditor({
         isInsertingRef.current = false
     }
 
+    function apply(input: HTMLTextAreaElement, edit: Edit) {
+        isInsertingRef.current = true
+        input.setSelectionRange(edit.from, edit.to)
+
+        if (edit.text) {
+            insert(edit.text)
+        } else if (edit.from < edit.to) {
+            document.execCommand('delete')
+        }
+
+        isInsertingRef.current = false
+        input.setSelectionRange(edit.start, edit.end)
+    }
+
+    /*
+     * Знаки, которые ходят парами. Смотрим на сам ввод, а не на клавиши:
+     * экранная клавиатура о нажатых клавишах не сообщает.
+     */
+    const handleBeforeInput = useEffectEvent((event: InputEvent) => {
+        const input = inputRef.current
+
+        if (!input || isInsertingRef.current || event.isComposing) {
+            return
+        }
+
+        const { selectionStart: start, selectionEnd: end, value: code } = input
+        let edit: Edit | null = null
+
+        if (event.inputType === 'deleteContentBackward' && start === end) {
+            edit = pressBackspace(code, start)
+        } else if (event.inputType === 'insertText' && event.data?.length === 1) {
+            edit = typeCharacter(code, start, end, event.data)
+        }
+
+        if (!edit) {
+            return
+        }
+
+        event.preventDefault()
+        apply(input, edit)
+
+        // после скобки или кавычки сразу видно параметры и столбцы
+        if (edit.text && start === end) {
+            void openMenu(input)
+        } else {
+            closeMenu()
+        }
+    })
+
+    // у React нет обычного beforeinput
+    useEffect(() => {
+        const input = inputRef.current
+        const listener = (event: InputEvent) => handleBeforeInput(event)
+
+        input?.addEventListener('beforeinput', listener)
+
+        return () => input?.removeEventListener('beforeinput', listener)
+    }, [])
+
     function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
         const input = event.currentTarget
         const { inputType = '', isComposing = false } = (
@@ -200,10 +268,12 @@ function CodeEditor({
                 changeIndent(input, start, event.shiftKey)
             }
         } else if (event.key === 'Enter') {
-            const indent = /^\s*/.exec(line)?.[0] ?? ''
-
             event.preventDefault()
-            insert(`\n${indent}${/:\s*$/.test(line) ? INDENT : ''}`)
+            apply(input, pressEnter(
+                input.value,
+                input.selectionStart,
+                input.selectionEnd,
+            ))
         }
     }
 

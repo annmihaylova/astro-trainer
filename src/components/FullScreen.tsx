@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { defineText, useText } from '../i18n/text'
@@ -9,15 +9,17 @@ import type { SectionKey } from '../siteSections'
 import BrowserFullScreen from './BrowserFullScreen'
 import PlaceMenu from './PlaceMenu'
 import SectionLinks from './SectionLinks'
+import SiteBrand from './SiteBrand'
+import './SiteHeader.css'
 import './FullScreen.css'
 
 
 const text = defineText({
     ru: {
-        close: 'Закрыть',
+        close: 'Назад',
     },
     en: {
-        close: 'Close',
+        close: 'Back',
     },
 })
 
@@ -34,15 +36,16 @@ type FullScreenProps = {
     className?: string
     // весь экран тёмный, какой бы ни была тема сайта
     isDark?: boolean
-    // куда ведёт крестик, если не на страницу раздела
+    // куда ведёт стрелка, если не на страницу раздела
     closeTo?: string
     children: ReactNode
 }
 
 
 /*
- * Занятие на весь экран. Сверху видно, где мы: на широком экране
- * все разделы сайта, за ними название с меню соседних занятий.
+ * Занятие на весь экран. Верхняя строка та же, что на страницах,
+ * и разделы стоят на тех же местах. За ними стрелка назад и название
+ * с меню соседних занятий.
  * Справа действия занятия. Остальное — содержание.
  */
 function FullScreen({
@@ -66,18 +69,20 @@ function FullScreen({
         >
             <h1 className="visually-hidden">{title}</h1>
 
-            <header className="full-bar">
+            <header className="full-bar top-bar">
+                <SiteBrand />
+
+                <SectionLinks />
+
                 <Link
                     aria-label={t.close}
-                    className="full-bar-button"
+                    className="full-bar-button full-bar-back"
                     onClick={(event) => openPage(event, closeTo, 'back')}
                     title={t.close}
                     to={closeTo}
                 >
-                    <X aria-hidden="true" size={20} />
+                    <ArrowLeft aria-hidden="true" size={20} />
                 </Link>
-
-                <SectionLinks className="full-bar-sections" />
 
                 <PlaceMenu note={note} section={section} title={title} />
 

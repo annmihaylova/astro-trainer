@@ -21,11 +21,8 @@
         right 140ms ease-out;
 }
 
-/* Вкладки: выбранная подчёркнута. */
-.site-nav > .glide-thumb,
-.full-bar-sections > .glide-thumb,
-.section-tabs > .glide-thumb {
-    border-bottom: 2px solid var(--accent);
-    border-radius: 0;
-    background: none;
+/* Разделы в верхней строке крупнее, и подложка у них круглее. */
+.site-nav > .glide-thumb {
+    border-radius: var(--radius);
+    background: var(--fill);
 }
