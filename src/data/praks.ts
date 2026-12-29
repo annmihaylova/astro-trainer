@@ -155,9 +155,7 @@ async function loadJson<T>(url: string, errorMessage: string): Promise<T> {
 
 
 // Новые туры первыми: так они идут и в списке, и в «дальше».
-export async function loadPrakIndex(
-    language: Language,
-): Promise<PrakTask[]> {
+async function fetchPrakIndex(language: Language): Promise<PrakTask[]> {
     const tasks = await loadJson<PrakTask[]>(
         praksRoot(language) + 'index.json',
         currentText(text).index,
@@ -167,6 +165,40 @@ export async function loadPrakIndex(
     return series.flatMap(
         (name) => tasks.filter((task) => task.series === name),
     )
+}
+
+
+const indexes = new Map<Language, PrakTask[]>()
+const indexRequests = new Map<Language, Promise<PrakTask[]>>()
+
+// Уже загруженный список: с ним страница не мигает.
+export function getLoadedPrakIndex(
+    language: Language,
+): PrakTask[] | undefined {
+    return indexes.get(language)
+}
+
+// Список один на весь сайт и загружается один раз.
+export function loadPrakIndex(language: Language): Promise<PrakTask[]> {
+    let request = indexRequests.get(language)
+
+    if (!request) {
+        request = fetchPrakIndex(language).then(
+            (tasks) => {
+                indexes.set(language, tasks)
+
+                return tasks
+            },
+            (error: unknown) => {
+                indexRequests.delete(language)
+
+                throw error
+            },
+        )
+        indexRequests.set(language, request)
+    }
+
+    return request
 }
 
 

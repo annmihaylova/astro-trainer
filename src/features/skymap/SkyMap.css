@@ -103,6 +103,91 @@
 
 
 /*
+ * Подписи ответа едут вместе с картой: номер и координаты
+ * у кольца, название — на самом созвездии.
+ */
+.sky-map-label,
+.sky-map-region {
+    --halo: var(--surface-sunken);
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    margin: 0;
+    line-height: 1.25;
+    pointer-events: none;
+    text-shadow:
+        0 0 2px var(--halo),
+        0 0 4px var(--halo),
+        0 0 8px var(--halo),
+        0 0 12px var(--halo);
+}
+
+.sky-map-label h2 {
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+}
+
+.sky-map-label dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px var(--space-2);
+    margin: var(--space-1) 0 0;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sky-map-label dt {
+    color: var(--text-muted);
+}
+
+.sky-map-label dd {
+    margin: 0;
+}
+
+/* Слева от кольца строки прижаты к нему. */
+.sky-map-label--left {
+    text-align: right;
+}
+
+.sky-map-label--left dl {
+    justify-content: end;
+    text-align: left;
+}
+
+.sky-map-region {
+    color: var(--accent);
+    font-size: clamp(18px, 1.7vw, 26px);
+    font-weight: 600;
+}
+
+@media (max-width: 360px), (max-height: 340px) {
+    .sky-map-label h2 {
+        font-size: 24px;
+    }
+
+    .sky-map-label dl {
+        margin-top: 2px;
+        font-size: var(--text-sm);
+    }
+}
+
+/* Карта не загрузилась: подпись стоит отдельной панелью. */
+.sky-map-label--still {
+    top: auto;
+    right: var(--edge-right);
+    bottom: calc(var(--edge-bottom) + 64px);
+    left: auto;
+    z-index: 1;
+    padding: var(--space-3) var(--space-4);
+    text-shadow: none;
+}
+
+
+/*
  * Кнопки карты: на одной строке с кнопками ответа,
  * на телефоне — над ними.
  */

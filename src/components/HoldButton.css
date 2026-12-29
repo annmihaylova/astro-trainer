@@ -1,0 +1,55 @@
+/* Кнопка, которую нужно подержать. */
+.hold-button {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    /* долгое касание не выделяет текст и не открывает меню */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+}
+
+.hold-fill {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 180ms ease-out;
+}
+
+.hold-button[data-state="held"] .hold-fill {
+    scale: 1 1;
+    transition: scale var(--hold-time) linear;
+}
+
+/* Подсказка лежит поверх названия: размер кнопки не меняется. */
+.hold-hint {
+    position: absolute;
+    display: grid;
+    inset: 0;
+    place-items: center;
+    visibility: hidden;
+}
+
+.hold-button[data-state="short"] .hold-hint {
+    visibility: visible;
+}
+
+.hold-button[data-state="short"] .hold-label {
+    visibility: hidden;
+}
+
+/* Без плавного движения заполнение всё равно видно: четырьмя шагами. */
+@media (prefers-reduced-motion: reduce) {
+    .hold-button[data-state="held"] .hold-fill {
+        transition: scale var(--hold-time) steps(4, jump-start) !important;
+    }
+}
+
+/* Надпись читается и на заливке. */
+.hold-button[data-state="held"] .hold-label {
+    color: var(--text);
+}

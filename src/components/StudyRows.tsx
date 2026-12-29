@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import type { StudyOverview } from '../hooks/useStudyOverview'
+import { useLanguage } from '../i18n/language'
 import { defineText, useText } from '../i18n/text'
 import { usePageTransition } from '../pageTransition'
 import {
@@ -10,7 +11,7 @@ import {
 } from '../progress/blitzProgress'
 import { useBlitzDifficulty } from '../progress/blitzDifficulty'
 import { getMessierProgressOverview } from '../progress/messierProgress'
-import { getSkyChartResultPercent } from '../progress/skyChartResults'
+import { getSkyChartResultsOverview } from '../progress/skyChartResults'
 import {
     getStarsProgressOverviews,
     loadStarsMode,
@@ -21,11 +22,11 @@ import './StudyRows.css'
 
 const text = defineText({
     ru: {
-        lastChart: (percent: number) => `последний ${percent}%`,
+        average: (percent: number) => `в среднем ${percent}%`,
         count: (done: number, total: number) => `${done} из ${total}`,
     },
     en: {
-        lastChart: (percent: number) => `last one ${percent}%`,
+        average: (percent: number) => `${percent}% on average`,
         count: (done: number, total: number) => `${done} of ${total}`,
     },
 })
@@ -88,15 +89,19 @@ type RowsProps = {
 export function NablaRows({ overview }: RowsProps) {
     const t = useText(text)
     const names = useText(sectionText)
+    const language = useLanguage()
     // колода та же, что выбрана в тренажёре
     const [starsMode] = useState(loadStarsMode)
-    const messier = overview
+    const messier = overview?.messier
         ? getMessierProgressOverview(overview.messier)
         : null
-    const stars = overview
+    const stars = overview?.stars
         ? getStarsProgressOverviews(overview.stars)[starsMode]
         : null
-    const lastChart = overview?.skyCharts[0]
+    const chartPercent = getSkyChartResultsOverview(
+        overview?.skyCharts ?? [],
+        language,
+    ).averagePercent
 
     return (
         <ul className="study-rows">
@@ -113,9 +118,9 @@ export function NablaRows({ overview }: RowsProps) {
                 total={stars?.total}
             />
             <StudyRow
-                note={lastChart
-                    ? t.lastChart(getSkyChartResultPercent(lastChart))
-                    : undefined}
+                note={chartPercent === null
+                    ? undefined
+                    : t.average(chartPercent)}
                 title={names.places.skycharts}
                 to="/nabla/skycharts"
             />
@@ -134,7 +139,7 @@ export function BlitzRows({ overview }: RowsProps) {
     // колода та же, что выбрана в тренажёре
     const [categories] = useState(loadBlitzCategories)
     const cardIds = new Set(getBlitzCardIds(categories, levels))
-    const learned = overview?.blitz.filter(
+    const learned = overview?.blitz?.filter(
         (item) => item.learned && cardIds.has(item.item_id),
     ).length
 

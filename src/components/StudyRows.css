@@ -1,5 +1,5 @@
 /*
- * Строки занятий: на главной и на странице тура.
+ * Строки занятий на главной.
  */
 .study-rows {
     margin: 0;
@@ -68,59 +68,5 @@
 
     .study-row-bar {
         max-width: 88px;
-    }
-}
-
-
-/*
- * Страница тура: те же строки крупнее, счёт рядом с названием,
- * а полоса занимает остальную ширину.
- */
-.round-page header {
-    margin-bottom: var(--space-4);
-}
-
-.round-page h1 {
-    font-size: var(--text-2xl);
-    letter-spacing: -0.01em;
-}
-
-.round-page .study-row {
-    min-height: 64px;
-    gap: var(--space-4);
-}
-
-.round-page li + li {
-    border-top: 1px solid var(--border);
-}
-
-.round-page .study-row-title {
-    min-width: 220px;
-    font-size: var(--text-lg);
-    font-weight: 500;
-}
-
-.round-page .study-row-note {
-    min-width: 120px;
-    margin-left: 0;
-    text-align: left;
-}
-
-.round-page .study-row-bar {
-    order: 1;
-}
-
-@media (max-width: 480px) {
-    .round-page .study-row-bar {
-        display: none;
-    }
-
-    .round-page .study-row-title {
-        min-width: 0;
-    }
-
-    .round-page .study-row-note {
-        margin-left: auto;
-        text-align: right;
     }
 }

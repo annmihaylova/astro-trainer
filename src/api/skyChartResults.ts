@@ -4,6 +4,10 @@ import type {
 import type {
     SkyChartParameters,
 } from '../features/skycharts/types'
+import {
+    forgetSkyChartResult,
+    shareSkyChartResult,
+} from '../progress/studyOverview'
 import { apiRequest } from './client'
 
 
@@ -85,25 +89,29 @@ export function getSkyChartResults(
 }
 
 
-export function deleteSkyChartResult(
+export async function deleteSkyChartResult(
     token: string,
     resultId: number,
 ): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(
+    const response = await apiRequest<{ message: string }>(
         `/progress/skycharts/${resultId}`,
         {
             method: 'DELETE',
             token,
         },
     )
+
+    forgetSkyChartResult(token, resultId)
+
+    return response
 }
 
 
-export function saveSkyChartResult(
+export async function saveSkyChartResult(
     token: string,
     result: SkyChartResultWrite,
 ): Promise<SkyChartResultRead> {
-    return apiRequest<SkyChartResultRead>(
+    const response = await apiRequest<SkyChartResultRead>(
         '/progress/skycharts',
         {
             method: 'POST',
@@ -111,4 +119,8 @@ export function saveSkyChartResult(
             body: result,
         },
     )
+
+    shareSkyChartResult(token, response)
+
+    return response
 }

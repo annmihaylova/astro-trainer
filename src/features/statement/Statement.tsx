@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+    useEffect,
+    useEffectEvent,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react'
 import { ZoomIn, ZoomOut } from 'lucide-react'
 
 import { statementFileUrl } from '../../data/praks'
@@ -37,7 +43,11 @@ const TEXT_WIDTH = 480
  * Условие одной задачи из официального PDF, вписанное в тему
  * сайта. На телефоне его можно увеличить и двигать пальцем.
  */
-function Statement({ task }: { task: PrakTask }) {
+function Statement({ task, onReady }: {
+    task: PrakTask
+    // высота листа уже известна, но на экране его ещё нет
+    onReady?: () => void
+}) {
     const t = useText(text)
     const sheetsRef = useRef<HTMLDivElement | null>(null)
     const [state, setState] = useState<'loading' | 'ready' | 'error'>(
@@ -73,6 +83,15 @@ function Statement({ task }: { task: PrakTask }) {
             isCurrent = false
         }
     }, [task.task, url])
+
+    const isSettled = state !== 'loading'
+    const handleReady = useEffectEvent(() => onReady?.())
+
+    useLayoutEffect(() => {
+        if (isSettled) {
+            handleReady()
+        }
+    }, [isSettled])
 
     return (
         <section

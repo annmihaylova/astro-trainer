@@ -1,0 +1,238 @@
+/*
+ * Набла: картинки того, что пора повторить, и результаты карт.
+ */
+.repeat-pictures {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+    list-style: none;
+}
+
+.repeat-pictures button,
+.repeat-placeholder {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.repeat-pictures img,
+.repeat-pictures canvas,
+.repeat-placeholder::before {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    background: var(--fill);
+    content: '';
+    object-fit: cover;
+}
+
+.repeat-pictures button > span:last-child {
+    display: block;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    line-height: 28px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* место под подпись */
+.repeat-placeholder {
+    padding-bottom: 28px;
+}
+
+.repeat-pictures button:hover > span:last-child {
+    color: var(--accent);
+}
+
+/* Звезда всегда посередине, вокруг неё кольцо, как в тренажёре. */
+.sky-spot {
+    position: relative;
+    display: block;
+}
+
+.sky-spot:has(canvas)::after {
+    position: absolute;
+    inset: 0;
+    width: 22px;
+    height: 22px;
+    margin: auto;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    content: '';
+    pointer-events: none;
+}
+
+
+/* Окно с объектом. */
+.sky-object-pictures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.sky-object-pictures--wide {
+    max-width: 480px;
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.sky-object-pictures img,
+.sky-object-pictures canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    background: var(--fill);
+    object-fit: cover;
+}
+
+.sky-object dl {
+    display: grid;
+    margin: var(--space-4) 0 0;
+    grid-template-columns: repeat(3, auto);
+    gap: var(--space-3) var(--space-5);
+}
+
+.sky-object dt {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.sky-object dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* Последние карты: столбики от нуля до ста процентов. */
+.results {
+    height: 188px;
+    padding-top: var(--space-3);
+}
+
+.results-caption {
+    display: flex;
+    height: 28px;
+    justify-content: space-between;
+    gap: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.results-caption span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.results-caption strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* линии на 0, 50 и 100% */
+.results-chart {
+    height: 140px;
+    border-block: 1px solid var(--border);
+    background:
+        linear-gradient(var(--border), var(--border))
+        0 50% / 100% 1px no-repeat;
+}
+
+.results-chart--empty {
+    display: grid;
+    margin-top: 28px;
+    place-items: center;
+}
+
+.results-columns {
+    display: flex;
+    max-width: 100%;
+    width: fit-content;
+    height: 100%;
+    cursor: default;
+    touch-action: pan-y;
+}
+
+.results-columns > span {
+    display: flex;
+    width: 36px;
+    min-width: 0;
+    flex: 0 1 auto;
+    padding-inline: clamp(1px, 0.5vw, 6px);
+    align-items: flex-end;
+}
+
+.results-columns i {
+    width: 100%;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--progress);
+}
+
+.results-columns .is-current i {
+    background: var(--accent);
+}
+
+@media (max-width: 640px) {
+    .repeat-pictures {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2);
+    }
+
+    /* два полных ряда */
+    .repeat-pictures li:nth-child(n + 7) {
+        display: none;
+    }
+
+    .sky-object-pictures {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* карта под снимком ниже, чтобы факты поместились на экран */
+    .sky-object-pictures img + .sky-spot canvas {
+        aspect-ratio: 2;
+    }
+}
+
+/* Телефон боком: факты сбоку от картинок. */
+@media (min-width: 641px) and (max-height: 500px) {
+    .sky-object {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 230px);
+        gap: var(--space-5);
+    }
+
+    .sky-object-pictures--wide {
+        width: min(100%, 100dvh - 150px);
+    }
+
+    .sky-object dl {
+        margin: 0;
+        align-content: start;
+    }
+}
+
+/* Мало места: факты строками. */
+@media (max-width: 640px), (max-height: 500px) {
+    .sky-object dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+    }
+
+    .sky-object dl > div {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-4);
+    }
+
+    .sky-object dd {
+        text-align: right;
+    }
+}

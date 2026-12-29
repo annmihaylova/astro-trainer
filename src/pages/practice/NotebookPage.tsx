@@ -11,12 +11,13 @@ import {
     Undo2,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 
 import Dialog from '../../components/Dialog'
 import FullScreen from '../../components/FullScreen'
 import LoadError from '../../components/LoadError'
 import Glide from '../../components/Glide'
+import HoldButton from '../../components/HoldButton'
 import PrakAnswer from '../../components/PrakAnswer'
 import { dataArchiveUrls, loadPrakIndex } from '../../data/praks'
 import type { PrakTask } from '../../data/praks'
@@ -38,6 +39,8 @@ import Statement from '../../features/statement/Statement'
 import { useLanguage } from '../../i18n/language'
 import { defineText, useText } from '../../i18n/text'
 import { rememberTraining } from '../../progress/lastTraining'
+import { useRevealed } from './useRevealed'
+import type { PrakPart } from './useRevealed'
 import './practice-page.css'
 import './notebook-page.css'
 
@@ -58,6 +61,7 @@ const text = defineText({
         answer: 'Ответ',
         solution: 'Решение',
         check: 'Проверка',
+        hold: 'Держите',
         checkWork: 'Проверить',
         runAll: 'Запустить всё',
         stop: 'Остановить',
@@ -96,6 +100,7 @@ const text = defineText({
         answer: 'Answer',
         solution: 'Solution',
         check: 'Check',
+        hold: 'Hold',
         checkWork: 'Check',
         runAll: 'Run all',
         stop: 'Stop',
@@ -568,26 +573,38 @@ function NotebookWork({ task, python, notebook, isChecking, onCheck }: {
 }
 
 
-type Reading = 'statement' | 'answer' | 'solution' | 'check'
+type Reading = 'statement' | 'check' | PrakPart
 
 
 /*
- * Слева задача: условие, ответ, решение и проверка. Справа свой код.
- * На узком экране они открываются по очереди.
+ * Слева задача: условие, проверка, ответ и решение. Справа свой код.
+ * На узком экране они открываются по очереди. С ?check сразу
+ * открыта проверка.
  */
 function Notebook({ task }: { task: PrakTask }) {
     const t = useText(text)
+    const [searchParams] = useSearchParams()
+    const startsWithCheck = searchParams.has('check')
     const taskRef = useRef<HTMLDivElement | null>(null)
     const python = usePython(dataArchiveUrls(task), task.dataFiles)
     const notebook = useNotebookCode(task.id)
-    const [view, setView] = useState<'task' | 'code'>('code')
-    const [reading, setReading] = useState<Reading>('statement')
+    const [view, setView] = useState<'task' | 'code'>(
+        startsWithCheck ? 'task' : 'code',
+    )
+    const [reading, setReading] = useState<Reading>(
+        startsWithCheck ? 'check' : 'statement',
+    )
+    const { revealed, reveal } = useRevealed(task.id)
     const check = usePrakCheck(task.id, notebook.cells, python.check)
+
+    function read(next: Reading) {
+        setReading(next)
+        taskRef.current?.scrollTo(0, 0)
+    }
 
     function checkWork() {
         setView('task')
-        setReading('check')
-        taskRef.current?.scrollTo(0, 0)
+        read('check')
         void check.check()
     }
 
@@ -634,21 +651,30 @@ function Notebook({ task }: { task: PrakTask }) {
                         className="segmented"
                         role="group"
                     >
-                        {(['statement', 'answer', 'solution', 'check'] as const).map(
-                            (value) => (
-                                <button
-                                    aria-pressed={reading === value}
-                                    key={value}
-                                    onClick={() => {
-                                        setReading(value)
-                                        taskRef.current?.scrollTo(0, 0)
-                                    }}
-                                    type="button"
-                                >
-                                    {t[value]}
-                                </button>
-                            ),
-                        )}
+                        {(['statement', 'check'] as const).map((value) => (
+                            <button
+                                aria-pressed={reading === value}
+                                key={value}
+                                onClick={() => read(value)}
+                                type="button"
+                            >
+                                {t[value]}
+                            </button>
+                        ))}
+
+                        {(['answer', 'solution'] as const).map((part) => (
+                            <HoldButton
+                                aria-pressed={reading === part}
+                                hint={t.hold}
+                                key={part}
+                                label={t[part]}
+                                needsHold={!revealed.includes(part)}
+                                onPress={() => {
+                                    reveal(part)
+                                    read(part)
+                                }}
+                            />
+                        ))}
                     </Glide>
 
                     <div hidden={reading !== 'statement'}>

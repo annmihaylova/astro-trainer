@@ -81,11 +81,6 @@
     color: var(--accent);
 }
 
-.home-soon {
-    padding: var(--space-2) 0;
-    color: var(--text-faint);
-    line-height: 24px;
-}
 
 
 /*

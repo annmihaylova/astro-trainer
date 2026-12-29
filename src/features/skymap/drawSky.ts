@@ -7,11 +7,14 @@ import {
 } from '../skycharts/math'
 import type { Vector3 } from '../skycharts/math'
 import { createProjection } from './camera'
-import type { MapSize, SkyCamera } from './camera'
+import type { Box, MapSize, SkyCamera } from './camera'
+import type { ConstellationRegion } from './constellationRegion'
+import { drawRegion } from './drawRegion'
 import { getTexture, mixChannel } from './milkyWayTexture'
 import type { Texture } from './milkyWayTexture'
 import { airLight, faintestMagnitude, readAir } from './night'
 import type { Night } from './night'
+import { overlapArea } from './placeLabels'
 import type { SkyData } from './skyData'
 import { LOOKS } from './skyLooks'
 import type { Color, SkyLook } from './skyLooks'
@@ -240,12 +243,13 @@ export function getGlow(colorIndex: number): HTMLCanvasElement {
 function drawLines(
     context: CanvasRenderingContext2D,
     projection: Projection,
-    data: SkyData,
-    look: SkyLook,
+    lines: Iterable<readonly Vector3[]>,
+    color: string,
+    width: number,
 ) {
     context.beginPath()
 
-    for (const line of data.lines) {
+    for (const line of lines) {
         const points = line.map((place) => projection.project(place))
 
         for (let index = 1; index < points.length; index += 1) {
@@ -267,8 +271,8 @@ function drawLines(
         }
     }
 
-    context.strokeStyle = LOOKS[look].line
-    context.lineWidth = LOOKS[look].lineWidth
+    context.strokeStyle = color
+    context.lineWidth = width
     context.lineCap = 'round'
     context.stroke()
 }
@@ -330,15 +334,22 @@ function drawNames(
     size: MapSize,
     data: SkyData,
     target: Vector3,
+    highlight: SkyHighlight | null,
 ) {
     const targetPoint = projection.project(target)
 
     context.font = `500 12px ${getComputedStyle(document.body).fontFamily}`
     context.textAlign = 'center'
     context.textBaseline = 'middle'
-    context.fillStyle = 'rgb(158 180 236 / 78%)'
+    context.fillStyle = highlight
+        ? 'rgb(158 180 236 / 52%)'
+        : 'rgb(158 180 236 / 78%)'
 
     for (const { name, place } of data.names) {
+        if (name === highlight?.region.latinName) {
+            continue
+        }
+
         const point = projection.project(place)
 
         if (
@@ -348,6 +359,22 @@ function drawNames(
             || point.x > size.width
             || point.y > size.height
         ) {
+            continue
+        }
+
+        if (highlight) {
+            const width = context.measureText(name).width + 12
+            const box = {
+                left: point.x - width / 2,
+                top: point.y - 12,
+                width,
+                height: 24,
+            }
+
+            if (highlight.taken.every((other) => !overlapArea(box, other))) {
+                context.fillText(name, point.x, point.y)
+            }
+
             continue
         }
 
@@ -526,6 +553,12 @@ function drawStars(
 }
 
 
+// Созвездие ответа и места, занятые подписями.
+export type SkyHighlight = {
+    region: ConstellationRegion
+    taken: readonly Box[]
+}
+
 export type SkyScene = {
     camera: SkyCamera
     target: Vector3
@@ -538,6 +571,7 @@ export type SkyScene = {
     showGrid?: boolean
     // самые слабые звёзды карты, если не как обычно
     faintest?: number
+    highlight?: SkyHighlight | null
 }
 
 /*
@@ -557,6 +591,7 @@ export function drawSky(
         showNames,
         showGrid = look === 'planetarium',
         faintest,
+        highlight = null,
     }: SkyScene,
 ) {
     const projection = createProjection(camera, size)
@@ -574,8 +609,29 @@ export function drawSky(
         drawGrid(context, projection, size)
     }
 
+    const accent = highlight
+        ? getComputedStyle(context.canvas).getPropertyValue('--accent')
+        : ''
+
+    if (highlight) {
+        drawRegion(context, projection, camera, highlight.region, accent)
+    }
+
     if (showLines) {
-        drawLines(context, projection, data, look)
+        const { line, lineWidth } = LOOKS[look]
+        const own = highlight?.region.lines
+
+        drawLines(
+            context,
+            projection,
+            own ? data.lines.filter((item) => !own.has(item)) : data.lines,
+            line,
+            lineWidth,
+        )
+
+        if (own) {
+            drawLines(context, projection, own, accent, lineWidth + 0.6)
+        }
     }
 
     if (isSky) {
@@ -601,6 +657,6 @@ export function drawSky(
     }
 
     if (showNames) {
-        drawNames(context, projection, size, data, target)
+        drawNames(context, projection, size, data, target, highlight)
     }
 }

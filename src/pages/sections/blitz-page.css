@@ -1,0 +1,83 @@
+/*
+ * Блиц: формулы строками, слева название, справа сама формула.
+ */
+.repeat-formulas {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.repeat-formulas li {
+    min-height: 88px;
+}
+
+.repeat-formulas li + li {
+    border-top: 1px solid var(--border);
+}
+
+.repeat-formulas a {
+    display: grid;
+    min-height: 88px;
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    border-radius: var(--radius);
+    line-height: 1.35;
+    text-decoration: none;
+}
+
+.repeat-formulas a:hover {
+    background: var(--fill);
+}
+
+.repeat-formulas a > span {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.repeat-formulas .math-formula .katex-display {
+    margin-left: 0;
+    text-align: left;
+}
+
+/* Методы — на всю ширину, темы столбцами. */
+@media (min-width: 1000px) {
+    .blitz-methods {
+        grid-column: 1 / -1;
+    }
+
+    .blitz-methods .topic-links {
+        column-gap: var(--space-7);
+        columns: 3;
+    }
+
+    .blitz-methods li {
+        break-inside: avoid;
+    }
+}
+
+@media (max-width: 640px) {
+    .repeat-formulas li,
+    .repeat-formulas a {
+        min-height: 104px;
+    }
+
+    .repeat-formulas a {
+        padding-block: var(--space-3);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+}
+
+/* Формула, открытая по ссылке, встаёт под верхней строкой. */
+.blitz-catalog-item {
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+@media (max-width: 860px) {
+    .blitz-catalog-item {
+        scroll-margin-top: calc(var(--header-height) + 68px);
+    }
+}

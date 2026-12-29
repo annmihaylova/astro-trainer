@@ -69,6 +69,23 @@ export const siteSections: readonly SiteSection[] = [
     { key: 'theory', path: '/theory', icon: BookOpen, places: [] },
 ]
 
+// Открытое занятие; страница задачи и ноутбук относятся к списку задач.
+export function findPlace(
+    places: SiteSection['places'],
+    pathname: string,
+) {
+    return places.find(({ path }) => path === pathname)
+        ?? places.find(({ path }) => pathname.startsWith(`${path}/`))
+}
+
+// Раздел, к которому относится страница.
+export function findSection(pathname: string): SectionKey {
+    return siteSections.find(({ path }) => (
+        path !== '/'
+        && (pathname === path || pathname.startsWith(`${path}/`))
+    ))?.key ?? 'home'
+}
+
 export const sectionText = defineText({
     ru: {
         navLabel: 'Разделы сайта',
@@ -90,6 +107,12 @@ export const sectionText = defineText({
             tasks: 'Задачи',
             cheatsheet: 'Шпаргалка по Python',
         } satisfies Record<PlaceKey, string>,
+        // в верхней строке, где место на счету
+        shortPlaces: {
+            nablaTheory: 'Как читать',
+            formulas: 'Формулы',
+            cheatsheet: 'Шпаргалка',
+        } as Partial<Record<PlaceKey, string>>,
     },
     en: {
         navLabel: 'Site sections',
@@ -110,6 +133,11 @@ export const sectionText = defineText({
             methods: 'Methods',
             tasks: 'Problems',
             cheatsheet: 'Python cheat sheet',
+        },
+        shortPlaces: {
+            nablaTheory: 'How to read',
+            formulas: 'Formulas',
+            cheatsheet: 'Cheat sheet',
         },
     },
 })

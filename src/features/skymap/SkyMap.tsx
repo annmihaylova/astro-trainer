@@ -2,6 +2,7 @@ import {
     useEffect,
     useEffectEvent,
     useLayoutEffect,
+    useMemo,
     useRef,
     useState,
 } from 'react'
@@ -9,6 +10,7 @@ import type {
     CSSProperties,
     MouseEvent as ReactMouseEvent,
     PointerEvent as ReactPointerEvent,
+    ReactNode,
 } from 'react'
 import {
     LocateFixed,
@@ -25,11 +27,14 @@ import {
     moveCamera,
     zoomCamera,
 } from './camera'
-import type { MapSize } from './camera'
+import type { Box, MapSize } from './camera'
+import type { ConstellationRegion } from './constellationRegion'
 import { drawSky } from './drawSky'
+import { getRingBox, placeAnswer } from './placeLabels'
 import { loadSkyData } from './skyData'
 import type { SkyData } from './skyData'
 import { toggleSkyLines, useSkySettings } from './skySettings'
+import { useBox } from './useBox'
 import type { SkyView } from './useSkyView'
 import './SkyMap.css'
 
@@ -59,6 +64,19 @@ const DRAG_THRESHOLD_PX = 4
 const MAX_PIXEL_RATIO = 2.5
 
 
+type SkyAnswer = {
+    // подпись у самого объекта
+    label: ReactNode
+    // название созвездия на языке сайта
+    constellation: string
+    // null — границы не загрузились, название стоит у объекта
+    region: ConstellationRegion | null
+    // часть карты, где подписи не закрыты кнопками
+    open: Box
+    // фото поверх карты
+    cover: Box | null
+}
+
 type SkyMapProps = {
     view: SkyView
     kind: 'star' | 'messier'
@@ -69,6 +87,10 @@ type SkyMapProps = {
     fallbackImage: string | null
     // одним пальцем двигается карта; в ответе палец листает карточку
     canPanWithFinger: boolean
+    // вид карты ещё считается
+    isWaiting?: boolean
+    // подписи и созвездие ответа; до ответа их нет
+    answer?: SkyAnswer
 }
 
 
@@ -129,6 +151,14 @@ function fadeOut(canvas: HTMLCanvasElement) {
 }
 
 
+// Пока места нет, текст остаётся на странице невидимым.
+function getPlaceStyle(box: Box | null | undefined): CSSProperties {
+    return box
+        ? { transform: `translate(${box.left}px, ${box.top}px)` }
+        : { opacity: 0 }
+}
+
+
 /*
  * Живая карта неба: фон карточки. Она одна и та же на вопросе
  * и в ответе, поэтому при открытии ответа небо не сдвигается.
@@ -142,6 +172,8 @@ function SkyMap({
     isConcealed = false,
     fallbackImage,
     canPanWithFinger,
+    isWaiting = false,
+    answer,
 }: SkyMapProps) {
     const t = useText(text)
     const settings = useSkySettings()
@@ -149,13 +181,65 @@ function SkyMap({
     const { raDeg, decDeg } = view.target
     const linesPlace = isAnswer ? 'answer' : look
     const showLines = settings.lines[linesPlace]
-    const { data, hasFailed } = useSkyData(view.seed)
+    const { data: loadedData, hasFailed } = useSkyData(view.seed)
+    const data = isWaiting ? null : loadedData
     const frameRef = useRef<HTMLDivElement | null>(null)
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const pointersRef = useRef(new Map<number, Point2>())
-    const drawnRef = useRef({ look, seed: view.seed })
+    const drawnRef = useRef({
+        look,
+        seed: view.seed,
+        region: null as ConstellationRegion | null,
+        isConcealed,
+    })
     const gestureRef = useRef({ hasMoved: false, startX: 0, startY: 0 })
     const [size, setSize] = useState<MapSize | null>(null)
+    const [labelRef, labelBox] = useBox<HTMLDivElement>()
+    const [nameRef, nameBox] = useBox<HTMLParagraphElement>()
+    const region = answer?.region ?? null
+    const open = answer?.open
+    const cover = answer?.cover ?? null
+
+    const targetPoint = useMemo(() => {
+        const point = size && data
+            ? createProjection(camera, size)
+                .project(vectorFromRaDec(raDeg, decDeg))
+            : null
+
+        return point
+            && size
+            && point.x > 0
+            && point.y > 0
+            && point.x < size.width
+            && point.y < size.height
+            ? point
+            : null
+    }, [camera, data, decDeg, raDeg, size])
+
+    const places = useMemo(() => (
+        size && data && open
+            ? placeAnswer({
+                camera,
+                size,
+                target: targetPoint,
+                region,
+                label: labelBox,
+                name: nameBox,
+                open,
+                cover,
+            })
+            : null
+    ), [
+        camera,
+        cover,
+        data,
+        labelBox,
+        nameBox,
+        open,
+        region,
+        size,
+        targetPoint,
+    ])
 
     useLayoutEffect(() => {
         const frame = frameRef.current
@@ -182,7 +266,8 @@ function SkyMap({
         observer.observe(frame)
 
         return () => observer.disconnect()
-    }, [])
+        // после неудачной загрузки карта появляется заново
+    }, [hasFailed])
 
     useLayoutEffect(() => {
         const canvas = canvasRef.current
@@ -203,7 +288,10 @@ function SkyMap({
         if (
             !isResized
             && drawn.seed === view.seed
-            && drawn.look !== look
+            && (
+                drawn.look !== look
+                || (region && !drawn.region && !drawn.isConcealed)
+            )
         ) {
             fadeOut(canvas)
         }
@@ -213,7 +301,7 @@ function SkyMap({
             canvas.height = height
         }
 
-        drawnRef.current = { look, seed: view.seed }
+        drawnRef.current = { look, seed: view.seed, region, isConcealed }
         context.setTransform(ratio, 0, 0, ratio, 0, 0)
         drawSky(context, data, size, {
             camera,
@@ -222,6 +310,14 @@ function SkyMap({
             night,
             showLines: showLines && !isConcealed,
             showNames: isAnswer,
+            highlight: region && {
+                region,
+                taken: [
+                    places?.label,
+                    places?.name,
+                    targetPoint && getRingBox(targetPoint),
+                ].filter((box) => box !== null && box !== undefined),
+            },
         })
     }, [
         camera,
@@ -231,11 +327,20 @@ function SkyMap({
         isConcealed,
         look,
         night,
+        places,
         raDeg,
+        region,
         showLines,
         size,
+        targetPoint,
         view.seed,
     ])
+
+    const isLabelLeft = Boolean(
+        targetPoint
+        && places?.label
+        && places.label.left + places.label.width < targetPoint.x,
+    )
 
     const onWheel = useEffectEvent((event: WheelEvent) => {
         event.preventDefault()
@@ -269,7 +374,7 @@ function SkyMap({
         frame?.addEventListener('wheel', listener, { passive: false })
 
         return () => frame?.removeEventListener('wheel', listener)
-    }, [])
+    }, [hasFailed])
 
     function localPoint(event: ReactPointerEvent<HTMLElement>): Point2 {
         const bounds = event.currentTarget.getBoundingClientRect()
@@ -420,35 +525,40 @@ function SkyMap({
 
     function zoom(factor: number) {
         if (size) {
-            view.moveCamera((camera) => zoomCamera(camera, size, factor))
+            // объект остаётся на месте, даже если стоит не посередине
+            view.moveCamera((camera) => zoomCamera(
+                camera,
+                size,
+                factor,
+                targetPoint ?? undefined,
+            ))
         }
     }
 
-    if (hasFailed) {
-        return fallbackImage && !isConcealed ? (
-            <div className="sky-map study-image">
-                <img
-                    alt={ariaLabel}
-                    src={fallbackImage}
-                />
-            </div>
-        ) : null
-    }
+    // карты ещё нет или уже не будет
+    const stillLabel = answer && !data ? (
+        <div className="sky-panel sky-map-label sky-map-label--still">
+            {answer.label}
+            <p>{answer.constellation}</p>
+        </div>
+    ) : null
 
-    const targetPoint = size && data
-        ? createProjection(view.camera, size).project(
-            vectorFromRaDec(view.target.raDeg, view.target.decDeg),
+    if (hasFailed) {
+        return (
+            <>
+                {fallbackImage && !isConcealed ? (
+                    <div className="sky-map study-image">
+                        <img
+                            alt={ariaLabel}
+                            src={fallbackImage}
+                        />
+                    </div>
+                ) : null}
+
+                {stillLabel}
+            </>
         )
-        : null
-    const isTargetVisible = Boolean(
-        !isConcealed
-        && targetPoint
-        && size
-        && targetPoint.x > 0
-        && targetPoint.y > 0
-        && targetPoint.x < size.width
-        && targetPoint.y < size.height,
-    )
+    }
 
     return (
         <div
@@ -473,11 +583,13 @@ function SkyMap({
                     role="img"
                 />
 
-                {data || isConcealed ? null : (
+                {data || isConcealed || answer ? null : (
                     <p className="sky-map-loading">{t.loading}</p>
                 )}
 
-                {targetPoint && isTargetVisible ? (
+                {stillLabel}
+
+                {targetPoint && !isConcealed ? (
                     <div
                         className={`sky-map-target sky-map-target--${kind}`}
                         style={{
@@ -487,6 +599,32 @@ function SkyMap({
                     >
                         <i />
                     </div>
+                ) : null}
+
+                {answer && data ? (
+                    <>
+                        <div
+                            className={
+                                'sky-map-label'
+                                + (isLabelLeft ? ' sky-map-label--left' : '')
+                            }
+                            ref={labelRef}
+                            style={getPlaceStyle(places?.label)}
+                        >
+                            {answer.label}
+                            {region ? null : <p>{answer.constellation}</p>}
+                        </div>
+
+                        {region ? (
+                            <p
+                                className="sky-map-region"
+                                ref={nameRef}
+                                style={getPlaceStyle(places?.name)}
+                            >
+                                {answer.constellation}
+                            </p>
+                        ) : null}
+                    </>
                 ) : null}
             </div>
 

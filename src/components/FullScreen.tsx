@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { defineText, useText } from '../i18n/text'
 import { usePageTransition } from '../pageTransition'
 import { siteSections } from '../siteSections'
 import type { SectionKey } from '../siteSections'
 import BrowserFullScreen from './BrowserFullScreen'
+import PlaceLinks from './PlaceLinks'
 import PlaceMenu from './PlaceMenu'
 import SectionLinks from './SectionLinks'
 import SiteBrand from './SiteBrand'
@@ -44,8 +46,8 @@ type FullScreenProps = {
 
 /*
  * Занятие на весь экран. Верхняя строка та же, что на страницах,
- * и разделы стоят на тех же местах. За ними стрелка назад и название
- * с меню соседних занятий.
+ * и разделы с занятиями стоят на тех же местах. Где для занятий узко,
+ * вместо них стрелка назад и название с меню.
  * Справа действия занятия. Остальное — содержание.
  */
 function FullScreen({
@@ -56,11 +58,19 @@ function FullScreen({
     tools,
     className = '',
     isDark = false,
-    closeTo = siteSections.find(({ key }) => key === section)?.path ?? '/',
+    closeTo,
     children,
 }: FullScreenProps) {
     const t = useText(text)
     const openPage = usePageTransition()
+    const { pathname } = useLocation()
+    // столько же в PlaceLinks.css: занятия раздела видны в строке
+    const isWide = useMediaQuery('(min-width: 1100px)')
+    const { path = '/', places = [] } =
+        siteSections.find(({ key }) => key === section) ?? {}
+    const backTo = closeTo ?? path
+    // само занятие есть среди разделов, у ноутбука своё название
+    const isPlace = places.some((place) => place.path === pathname)
 
     return (
         <main
@@ -69,22 +79,35 @@ function FullScreen({
         >
             <h1 className="visually-hidden">{title}</h1>
 
-            <header className="full-bar top-bar">
+            <header
+                className={isPlace
+                    ? 'full-bar full-bar--place top-bar'
+                    : 'full-bar top-bar'}
+            >
                 <SiteBrand />
 
                 <SectionLinks />
 
+                <PlaceLinks section={section} />
+
                 <Link
                     aria-label={t.close}
                     className="full-bar-button full-bar-back"
-                    onClick={(event) => openPage(event, closeTo, 'back')}
+                    onClick={(event) => openPage(event, backTo, 'back')}
                     title={t.close}
-                    to={closeTo}
+                    to={backTo}
                 >
                     <ArrowLeft aria-hidden="true" size={20} />
                 </Link>
 
-                <PlaceMenu note={note} section={section} title={title} />
+                {isWide && !isPlace ? (
+                    <p className="full-bar-title">
+                        <b>{title}</b>
+                        {note ? <span>{note}</span> : null}
+                    </p>
+                ) : (
+                    <PlaceMenu note={note} section={section} title={title} />
+                )}
 
                 {leading}
 

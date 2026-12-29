@@ -33,6 +33,7 @@ const allStarIds =
 
 
 const MODE_STORAGE_KEY = 'astro-trainer:stars-mode:v1'
+const modeListeners = new Set<() => void>()
 
 // Выбранная колода: та же в тренажёре, на главной и в Набле.
 export function loadStarsMode(): StarsStudyMode {
@@ -50,6 +51,16 @@ export function saveStarsMode(mode: StarsStudyMode): void {
         localStorage.setItem(MODE_STORAGE_KEY, mode)
     } catch {
         // Колода просто не запомнится.
+    }
+
+    modeListeners.forEach((listener) => listener())
+}
+
+export function subscribeToStarsMode(listener: () => void) {
+    modeListeners.add(listener)
+
+    return () => {
+        modeListeners.delete(listener)
     }
 }
 

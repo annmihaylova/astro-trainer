@@ -97,6 +97,29 @@ function matchesQuery(
 }
 
 
+/*
+ * Уровни, с которыми открыть список. По ссылке на раздел или формулу
+ * фильтр остаётся, если она под ним видна.
+ */
+function getInitialLevels(): BlitzLevel[] {
+    const levels = loadBlitzListLevels()
+    const target = window.location.hash.slice(1)
+
+    if (!target || baseFormulas.some(({ id, category, level }) => (
+        levels.includes(level)
+        && (
+            target === `formula-${id}`
+            || target === 'blitz-formula-section-'
+                + (blitzFormulaCategories.indexOf(category) + 1)
+        )
+    ))) {
+        return levels
+    }
+
+    return []
+}
+
+
 function BlitzFormulaList() {
     const t = useText(text)
     const language = useLanguage()
@@ -109,9 +132,7 @@ function BlitzFormulaList() {
     const [
         selectedLevels,
         setSelectedLevels,
-    ] = useState<BlitzLevel[]>(
-        loadBlitzListLevels,
-    )
+    ] = useState<BlitzLevel[]>(getInitialLevels)
 
     const [query, setQuery] = useState('')
     // На телефоне уровни убраны под кнопку.
@@ -352,6 +373,7 @@ function BlitzFormulaList() {
                                         (formula) => (
                                             <article
                                                 className="blitz-catalog-item"
+                                                id={'formula-' + formula.id}
                                                 key={formula.id}
                                             >
                                                 <header className="blitz-catalog-item-header">

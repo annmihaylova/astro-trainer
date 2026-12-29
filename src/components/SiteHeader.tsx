@@ -1,6 +1,8 @@
 import { useLocation } from 'react-router'
 
+import { findSection } from '../siteSections'
 import AccountMenu from './AccountMenu'
+import PlaceLinks from './PlaceLinks'
 import SectionLinks from './SectionLinks'
 import SiteBrand from './SiteBrand'
 import './SiteHeader.css'
@@ -25,6 +27,8 @@ function SiteHeader() {
                 <SiteBrand />
 
                 <SectionLinks />
+
+                <PlaceLinks section={findSection(pathname)} />
 
                 <AccountMenu />
             </div>

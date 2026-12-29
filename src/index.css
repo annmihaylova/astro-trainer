@@ -3,8 +3,8 @@
  *
  * Тёмно-синие ночные поверхности, мягкие углы, один голубой
  * акцент. Зелёное — выученное, синее — начатое. Мягкая тень есть
- * только у того, что плавает над страницей. Без стекла, свечения
- * и градиентов.
+ * только у того, что плавает над страницей. Стеклянная только верхняя
+ * строка (на телефоне — нижняя панель). Без свечения и градиентов.
  *
  * Все цвета, отступы и скругления берутся только
  * из этих переменных. Новые цвета в компонентах
@@ -113,12 +113,31 @@
     --outline:
         0 0 0 1px var(--border-strong),
         0 10px 32px rgb(0 0 0 / 28%);
+
+    /* Верхняя строка: сквозь неё видно страницу */
+    --glass: rgb(33 39 53 / 55%);
+    --glass-text: #c2c9d7;
+    --glass-blur: var(--glass-blur-dark);
+    --glass-edge:
+        inset 0 0 0 1px rgb(255 255 255 / 9%),
+        0 6px 24px rgb(0 0 0 / 18%);
+    --glass-fill: rgb(255 255 255 / 7%);
+    --glass-learned: rgb(116 199 149 / 34%);
 }
 
 :root {
     /* рамка фокуса карточки лежит на странице, а не на небе */
     --page-accent: #8caeff;
     --bar-height: 6px;
+
+    /*
+     * Размытие под верхней строкой, тёмной и светлой. Фон под стеклом
+     * приглушён, чтобы текст читался и над белым, и над чёрным.
+     */
+    --glass-blur-dark:
+        blur(14px) saturate(180%) contrast(45%) brightness(45%);
+    --glass-blur-light:
+        blur(14px) saturate(180%) contrast(45%) brightness(150%);
 
     /* Скругления */
     --radius-sm: 8px;
@@ -243,6 +262,16 @@
     --outline:
         0 0 0 1px var(--border),
         0 10px 32px rgb(40 54 92 / 14%);
+
+    --glass: rgb(245 247 252 / 62%);
+    --glass-text: #3c4558;
+    --glass-blur: var(--glass-blur-light);
+    --glass-edge:
+        inset 0 0 0 1px rgb(255 255 255 / 70%),
+        0 0 0 1px rgb(40 54 92 / 8%),
+        0 4px 16px rgb(40 54 92 / 6%);
+    --glass-fill: rgb(40 54 92 / 7%);
+    --glass-learned: rgb(59 134 89 / 28%);
 }
 
 :root[data-theme="light"] {
@@ -319,6 +348,19 @@ a {
 
 #root {
     min-height: calc(100dvh - var(--tab-bar-height));
+}
+
+/* Кому прозрачность мешает, видит ровную строку. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root,
+    :root[data-theme="light"],
+    [data-scheme],
+    .full-bar:has(~ [data-scheme]) {
+        --glass: var(--surface);
+        --glass-edge: var(--outline);
+        --glass-blur-dark: none;
+        --glass-blur-light: none;
+    }
 }
 
 /* На телефоне прилипающие блоки держатся у края экрана. */

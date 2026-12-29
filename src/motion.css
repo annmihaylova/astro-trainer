@@ -88,6 +88,43 @@
     animation-duration: 160ms;
 }
 
+/*
+ * Снимок строки не размывает страницу под собой, это делает группа.
+ * На телефоне стеклянная не строка, а панель вкладок внизу.
+ */
+@media (min-width: 641px) {
+    ::view-transition-group(top-bar) {
+        border-radius: var(--radius-lg);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+    }
+
+    /* Строка над небом следует его цветам, а не теме сайта. */
+    :root:has(.full-bar ~ [data-scheme="dark"])::view-transition-group(top-bar) {
+        -webkit-backdrop-filter: var(--glass-blur-dark);
+        backdrop-filter: var(--glass-blur-dark);
+    }
+
+    :root:has(.full-bar ~ [data-scheme="light"])::view-transition-group(top-bar) {
+        -webkit-backdrop-filter: var(--glass-blur-light);
+        backdrop-filter: var(--glass-blur-light);
+    }
+}
+
+@media (max-width: 640px) {
+    ::view-transition-group(site-nav) {
+        border-radius: var(--radius-lg);
+        -webkit-backdrop-filter: var(--glass-blur);
+        backdrop-filter: var(--glass-blur);
+    }
+
+    /* В занятии панели вкладок нет: пустое стекло закрыло бы кнопки. */
+    :root:has(.full-screen)::view-transition-group(site-nav) {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
 ::view-transition-group(section-tabs) {
     animation-duration: 180ms;
     animation-timing-function: var(--ease-out);
