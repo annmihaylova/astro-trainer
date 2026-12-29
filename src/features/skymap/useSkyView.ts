@@ -38,6 +38,8 @@ export function useSkyView(
     seed: string,
     isNameQuestion: boolean,
     isAnswer: boolean,
+    // место объекта на экране, если он не просто у середины
+    frame?: (camera: SkyCamera) => SkyCamera,
 ): SkyView {
     const { raDeg, decDeg } = target
     const { level } = useSkySettings()
@@ -47,7 +49,8 @@ export function useSkyView(
     } | null>(null)
     const { initialCamera, night, randomLook } = useMemo(() => {
         const place = { raDeg, decDeg }
-        const camera = createCamera(place, seed)
+        const created = createCamera(place, seed)
+        const camera = frame ? frame(created) : created
 
         return {
             initialCamera: camera,
@@ -56,7 +59,7 @@ export function useSkyView(
                 createRandom(`${seed}:look`)() * SKY_LOOKS.length,
             )],
         }
-    }, [decDeg, raDeg, seed])
+    }, [decDeg, frame, raDeg, seed])
     const movedCamera = moved?.seed === seed ? moved.camera : null
     const questionLook = level === 'mixed' ? randomLook : level
 

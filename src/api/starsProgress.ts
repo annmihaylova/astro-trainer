@@ -1,3 +1,4 @@
+import { forgetProgress, shareProgress } from '../progress/studyOverview'
 import { apiRequest } from './client'
 
 
@@ -51,12 +52,12 @@ export function getStarsProgress(
 }
 
 
-export function saveStarsProgress(
+export async function saveStarsProgress(
     token: string,
     mode: StarsStudyMode,
     progress: StarsProgressWrite,
 ): Promise<StarsProgressRead> {
-    return apiRequest<StarsProgressRead>(
+    const saved = await apiRequest<StarsProgressRead>(
         `/progress/stars/${mode}`,
         {
             method: 'PUT',
@@ -64,6 +65,10 @@ export function saveStarsProgress(
             body: progress,
         },
     )
+
+    shareProgress(token, 'stars', progress.items)
+
+    return saved
 }
 
 
@@ -72,13 +77,13 @@ export function saveStarsProgress(
  * progress, в той же транзакции сохраняет новое
  * состояние режима.
  */
-export function clearStarsProgress(
+export async function clearStarsProgress(
     token: string,
     mode: StarsStudyMode,
     itemIds: readonly string[],
     progress?: StarsProgressWrite,
 ): Promise<StarsProgressResetResponse> {
-    return apiRequest<StarsProgressResetResponse>(
+    const response = await apiRequest<StarsProgressResetResponse>(
         `/progress/stars/${mode}/reset`,
         {
             method: 'POST',
@@ -89,4 +94,9 @@ export function clearStarsProgress(
             },
         },
     )
+
+    forgetProgress(token, 'stars', itemIds)
+    shareProgress(token, 'stars', progress?.items ?? [])
+
+    return response
 }

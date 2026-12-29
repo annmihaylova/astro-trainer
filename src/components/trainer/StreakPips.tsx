@@ -33,7 +33,7 @@ function StreakPips({
 
     return (
         <p className="streak">
-            <span className={isCheck ? '' : 'visually-hidden'}>{label}</span>
+            <span className={isCheck ? 'streak-check' : 'visually-hidden'}>{label}</span>
 
             <span
                 aria-hidden="true"

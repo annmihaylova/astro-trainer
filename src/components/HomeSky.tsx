@@ -174,13 +174,18 @@ function HomeSky({
         useState<{ axis: Vector3, speed: number } | null>(null)
     const [hoveredId, setHoveredId] = useState<string | null>(null)
 
+    // без одной из частей общее число было бы неверным
+    const isLoaded = Boolean(
+        overview?.messier && overview.stars && overview.skyCharts,
+    )
+
     const { marks, items, constellationLight } = useMemo(() => {
         const streaks = new Map<string, number>()
         const items = new Map<string, SkyItem>()
         const marks: GlobeMark[] = []
         const constellationLight = new Map<string, number>()
         // гостю показываем просто небо
-        const hasProgress = Boolean(overview)
+        const hasProgress = Boolean(overview?.messier && overview.stars)
 
         for (const item of [
             ...(overview?.stars ?? []),
@@ -465,7 +470,7 @@ function HomeSky({
             <div className="home-sky-globe">
                 <canvas
                     // Пока прогресс не загружен, о нём ничего не говорим.
-                    aria-label={overview
+                    aria-label={isLoaded
                         ? t.label(learnedCount, items.size)
                         : t.plainLabel}
                     className={isDragged ? 'is-dragged' : undefined}
@@ -527,7 +532,7 @@ function HomeSky({
                     <>
                         <strong>{hovered.name}</strong>
                         {' '}
-                        {overview ? describe(hovered) : null}
+                        {isLoaded ? describe(hovered) : null}
                     </>
                 ) : isTurned ? null : t.hint}
             </figcaption>

@@ -1,0 +1,84 @@
+/*
+ * Праки: что решать дальше и сколько решено в каждой серии.
+ */
+.next-prak {
+    display: grid;
+    min-height: 132px;
+    margin-bottom: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4) var(--space-7);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+
+.next-prak h2 {
+    font-size: var(--text-lg);
+}
+
+.next-prak h2 a {
+    text-decoration: none;
+}
+
+.next-prak h2 a:hover {
+    color: var(--accent);
+}
+
+.next-prak h2 span {
+    margin-right: var(--space-2);
+    color: var(--section-practice);
+    font-variant-numeric: tabular-nums;
+}
+
+.next-prak-gist {
+    display: -webkit-box;
+    max-width: 90ch;
+    margin-top: var(--space-2);
+    overflow: hidden;
+    color: var(--text-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.next-prak .btn {
+    min-height: 44px;
+}
+
+/* в заголовке серии: сколько решено, черта под ним заполнена так же */
+.practice-group .practice-series {
+    display: flex;
+    padding: 0 0 var(--space-2);
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.practice-series small {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.practice-group .progress-rule {
+    margin-bottom: var(--space-2);
+}
+
+@media (max-width: 760px) {
+    /* поиск и фильтр в одну строку */
+    .practice-filters .search-field {
+        min-width: 0;
+        flex-basis: 140px;
+    }
+
+    .next-prak {
+        min-height: 236px;
+        padding: var(--space-4);
+        grid-template-columns: minmax(0, 1fr);
+        align-content: space-between;
+    }
+
+    .next-prak-gist {
+        -webkit-line-clamp: 4;
+    }
+}

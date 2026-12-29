@@ -28,6 +28,14 @@ export type MapSize = {
     height: number
 }
 
+// Прямоугольник на экране, в CSS-пикселях.
+export type Box = {
+    left: number
+    top: number
+    width: number
+    height: number
+}
+
 export type SkyTarget = {
     raDeg: number
     decDeg: number
@@ -137,22 +145,26 @@ export function createProjection(camera: SkyCamera, size: MapSize) {
     const middleX = size.width / 2
     const middleY = size.height / 2
 
+    // Для замкнутых границ: точка за спиной уходит далеко за экран.
+    function projectAnywhere(vector: Vector3): Point2 {
+        const depth = dotProduct(vector, center)
+        const factor = 2 * scale / Math.max(1 + depth, 1e-3)
+
+        return {
+            x: middleX + dotProduct(vector, right) * factor,
+            y: middleY - dotProduct(vector, up) * factor,
+        }
+    }
+
     return {
         // null — точка за спиной
         project(vector: Vector3): Point2 | null {
-            const depth = dotProduct(vector, center)
-
-            if (depth < -0.6) {
-                return null
-            }
-
-            const factor = 2 * scale / (1 + depth)
-
-            return {
-                x: middleX + dotProduct(vector, right) * factor,
-                y: middleY - dotProduct(vector, up) * factor,
-            }
+            return dotProduct(vector, center) < -0.6
+                ? null
+                : projectAnywhere(vector)
         },
+
+        projectAnywhere,
 
         unproject(x: number, y: number): Vector3 {
             const planeX = (x - middleX) / scale
@@ -225,4 +237,87 @@ export function zoomCamera(
     return moved
         ? moveCamera(zoomed, size, moved, anchor)
         : zoomed
+}
+
+
+// Ответ просторнее обычного вида не больше чем во столько раз.
+const MAX_FRAME_ZOOM = 1.3
+
+// Сдвиг отрезка, чтобы он поместился в другой, а длинный встал по центру.
+function shiftInto(
+    start: number,
+    end: number,
+    from: number,
+    to: number,
+): number {
+    if (end - start > to - from) {
+        return (from + to - start - end) / 2
+    }
+
+    return Math.max(0, from - start) + Math.min(0, to - end)
+}
+
+/*
+ * Переносит объект в свободную часть экрана. Небольшой случайный
+ * сдвиг остаётся, а карта двигается ещё, только если созвездие
+ * вокруг объекта (around) не помещается.
+ */
+export function frameCamera(
+    camera: SkyCamera,
+    size: MapSize,
+    target: Vector3,
+    around: readonly Vector3[],
+    free: Box,
+): SkyCamera {
+    const place = createProjection(camera, size).projectAnywhere(target)
+    const spread = 0.6 * Math.min(free.width, free.height)
+        / Math.min(size.width, size.height)
+    const aim = {
+        x: free.left + free.width / 2
+            + (place.x - size.width / 2) * spread,
+        y: free.top + free.height / 2
+            + (place.y - size.height / 2) * spread,
+    }
+
+    function getBounds(current: SkyCamera) {
+        const { projectAnywhere } = createProjection(current, size)
+        const points = [target, ...around].map(projectAnywhere)
+        const xs = points.map(({ x }) => x)
+        const ys = points.map(({ y }) => y)
+
+        return {
+            left: Math.min(...xs),
+            right: Math.max(...xs),
+            top: Math.min(...ys),
+            bottom: Math.max(...ys),
+        }
+    }
+
+    const aimed = moveCamera(camera, size, place, aim)
+    const bounds = getBounds(aimed)
+    const zoomed = zoomCamera(aimed, size, clamp(
+        Math.max(
+            (bounds.right - bounds.left) / free.width,
+            (bounds.bottom - bounds.top) / free.height,
+        ),
+        1,
+        MAX_FRAME_ZOOM,
+    ), aim)
+    const { left, right, top, bottom } = getBounds(zoomed)
+    // сам объект не уходит к краю свободного места
+    const marginX = free.width * 0.2
+    const marginY = free.height * 0.2
+
+    return moveCamera(zoomed, size, aim, {
+        x: clamp(
+            aim.x + shiftInto(left, right, free.left, free.left + free.width),
+            free.left + marginX,
+            free.left + free.width - marginX,
+        ),
+        y: clamp(
+            aim.y + shiftInto(top, bottom, free.top, free.top + free.height),
+            free.top + marginY,
+            free.top + free.height - marginY,
+        ),
+    })
 }

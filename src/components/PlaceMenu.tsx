@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
 import { useText } from '../i18n/text'
 import { usePageTransition } from '../pageTransition'
-import { sectionText, siteSections } from '../siteSections'
+import { usePlaceProgress } from '../progress/placeProgress'
+import { findPlace, sectionText, siteSections } from '../siteSections'
 import type { SectionKey } from '../siteSections'
 import './PlaceMenu.css'
 
@@ -26,10 +27,12 @@ function PlaceMenu({
     const t = useText(sectionText)
     const { pathname } = useLocation()
     const openPage = usePageTransition()
+    const progress = usePlaceProgress()
     const [isOpen, setIsOpen] = useState(false)
     const rootRef = useRef<HTMLDivElement | null>(null)
     const places = siteSections.find(({ key }) => key === section)?.places
         ?? []
+    const currentPath = findPlace(places, pathname)?.path
 
     useEffect(() => {
         if (!isOpen) {
@@ -111,17 +114,24 @@ function PlaceMenu({
                         {places.map(({ key, path }) => (
                             <li key={key}>
                                 <Link
-                                    aria-current={path === pathname
+                                    aria-current={path === currentPath
                                         ? 'page'
                                         : undefined}
                                     onClick={(event) => {
                                         setIsOpen(false)
                                         openPage(event, path, 'forward')
                                     }}
+                                    style={{
+                                        '--mastered':
+                                            progress[key]?.share ?? 0,
+                                    } as CSSProperties}
                                     to={path}
                                 >
                                     {t.places[key]}
-                                    {path === pathname ? (
+                                    <span className="place-menu-count">
+                                        {progress[key]?.label}
+                                    </span>
+                                    {path === currentPath ? (
                                         <Check aria-hidden="true" size={18} />
                                     ) : null}
                                 </Link>

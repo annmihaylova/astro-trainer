@@ -296,6 +296,16 @@
         padding: 0 10px;
     }
 
+    /* четыре вкладки делят всю ширину */
+    .notebook-task > .segmented {
+        display: flex;
+    }
+
+    .notebook-task > .segmented button {
+        padding: 0;
+        flex: 1 1 auto;
+    }
+
     .notebook-tools {
         flex-wrap: wrap;
     }
@@ -349,6 +359,11 @@
 
     .segmented.notebook-view button {
         padding: 0 var(--space-2);
+        font-size: var(--text-xs);
+    }
+
+    /* «Держите» шире, чем «Ответ» */
+    .notebook-task .hold-hint {
         font-size: var(--text-xs);
     }
 }

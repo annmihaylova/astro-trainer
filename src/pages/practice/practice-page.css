@@ -77,59 +77,68 @@
 /*
  * Страница задачи.
  */
-/* Широкий экран: название и кнопки слева, условие с решением справа. */
-@media (min-width: 1100px) {
-    .practice-task {
-        display: grid;
-        grid-template-columns: 300px minmax(0, 1040px);
-        gap: var(--space-7);
-        align-items: start;
-    }
-
-    .practice-side {
-        position: sticky;
-        top: calc(var(--header-height) + var(--space-4));
-    }
-
-    .practice-side .page-header {
-        margin-bottom: 0;
-    }
-
-    .practice-side .practice-links {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-}
-
-.practice-links {
+.practice-links,
+.practice-reveal {
     display: flex;
-    flex-wrap: wrap;
-    margin: var(--space-3) 0 var(--space-4);
     gap: var(--space-2);
 }
 
-/* Ответ и решение после условия. Держится под рукой при прокрутке. */
-.practice-toolbar {
+.practice-links {
+    flex-wrap: wrap;
+    margin: var(--space-3) 0 var(--space-4);
+}
+
+/* Пока условие грузится, кнопки под ним не прыгают из-под пальца. */
+.practice-main .statement[aria-busy="true"] {
+    min-height: 100dvh;
+}
+
+/* Отметка, ответ и решение. Держатся под рукой при прокрутке. */
+.practice-actions {
     position: sticky;
     z-index: 2;
     top: var(--header-height);
     display: flex;
     margin: var(--space-4) 0 var(--space-3);
     padding: var(--space-2) 0;
-    flex-wrap: wrap;
-    align-items: center;
+    justify-content: space-between;
     gap: var(--space-2);
     background: var(--bg);
 }
 
-.practice-toolbar .btn[aria-expanded="true"] {
+.practice-solved-button[aria-pressed="true"] {
+    background: var(--success-soft);
+    color: var(--success-text);
+}
+
+/* Подсмотреть можно, но это не главное: кнопки тише остальных. */
+.practice-reveal .btn {
+    min-width: 130px;
+    border-color: var(--border-strong);
+    background: none;
+    color: var(--text-muted);
+}
+
+.practice-reveal .btn:hover {
+    color: var(--text);
+}
+
+.practice-reveal .btn[aria-expanded="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
 }
 
+.practice-opened {
+    /* не прячется под шапкой и прилипшими кнопками */
+    scroll-margin-top: calc(var(--header-height) + 64px);
+}
+
 .practice-code-toggle {
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
+    min-height: 40px;
+    margin: 0 0 var(--space-2) auto;
     align-items: center;
     gap: var(--space-2);
     color: var(--text-muted);
@@ -142,15 +151,6 @@
     height: 18px;
     margin: 0;
     accent-color: var(--accent);
-}
-
-.practice-solved-button {
-    margin-top: var(--space-6);
-}
-
-.practice-solved-button[aria-pressed="true"] {
-    background: var(--success-soft);
-    color: var(--success-text);
 }
 
 .practice-files {
@@ -201,6 +201,75 @@
     text-align: right;
 }
 
+/* Широкий экран: название и все кнопки слева, условие с решением справа. */
+@media (min-width: 1100px) {
+    .practice-task {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1040px);
+        gap: var(--space-7);
+        align-items: start;
+    }
+
+    .practice-side {
+        position: sticky;
+        top: calc(var(--header-height) + var(--space-4));
+    }
+
+    .practice-side .page-header {
+        margin-bottom: 0;
+    }
+
+    .practice-links {
+        margin-block: var(--space-4) var(--space-2);
+    }
+
+    .practice-work {
+        flex: 1 1 0;
+        white-space: nowrap;
+    }
+
+    .practice-side-files {
+        display: grid;
+        margin-top: var(--space-4);
+        justify-items: start;
+    }
+
+    .practice-side-files .btn {
+        padding-inline: 0;
+        background: none;
+        color: var(--text-muted);
+    }
+
+    .practice-side-files .btn:hover {
+        color: var(--text);
+    }
+
+    .practice-actions {
+        position: static;
+        margin: 0;
+        padding: 0;
+        flex-direction: column;
+        gap: var(--space-4);
+    }
+
+    .practice-reveal .btn {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .practice-opened {
+        margin-top: var(--space-6);
+        scroll-margin-top: calc(var(--header-height) + var(--space-4));
+    }
+}
+
+/* Окно ниже кнопок слева: они прокручиваются вместе со страницей. */
+@media (min-width: 1100px) and (max-height: 560px) {
+    .practice-side {
+        position: static;
+    }
+}
+
 @media (hover: none) {
     .practice-code-toggle {
         min-height: 44px;
@@ -208,15 +277,6 @@
 }
 
 @media (max-width: 640px) {
-    .practice-toolbar {
-        position: static;
-    }
-
-    .practice-toolbar .btn {
-        flex: 1 1 auto;
-        padding-inline: 10px;
-    }
-
     /* номер, название и кнопки — две строки, дальше сразу условие */
     .practice-task-page .page-header {
         flex-flow: row wrap;
@@ -233,8 +293,10 @@
         margin: var(--space-2) 0 var(--space-3);
     }
 
-    .practice-links .btn--primary {
+    .practice-work {
         flex: 1;
+        padding-inline: 10px;
+        white-space: nowrap;
     }
 
     .practice-data-label {
@@ -245,39 +307,30 @@
         clip-path: inset(50%);
     }
 
-    .practice-toolbar {
+    .practice-actions {
+        position: static;
         margin: var(--space-3) 0;
+        padding: 0;
+        flex-direction: column;
     }
 
-    /* соседние задачи — по бокам от «Решено» */
-    .practice-end {
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        align-items: center;
-        gap: var(--space-1);
+    .practice-reveal .btn {
+        min-width: 0;
+        flex: 1;
     }
 
-    .practice-end .practice-solved-button {
-        grid-row: 1;
-        grid-column: 2;
-        margin-top: 0;
-        padding-inline: 10px;
-        white-space: nowrap;
+    .practice-opened {
+        scroll-margin-top: var(--space-3);
     }
 
     .practice-neighbours {
-        display: contents;
+        margin-top: var(--space-5);
+        padding-top: var(--space-2);
     }
 
     .practice-neighbours a {
         min-height: 44px;
-        grid-row: 1;
-        grid-column: 1;
         gap: var(--space-2);
-    }
-
-    .practice-neighbours .practice-next {
-        grid-column: 3;
     }
 
     .practice-neighbours small {
@@ -285,6 +338,13 @@
     }
 
     .practice-neighbour-title {
+        display: none;
+    }
+}
+
+/* Самые узкие телефоны: «Продолжить» и «Проверить» без значков. */
+@media (max-width: 359px) {
+    .practice-work svg {
         display: none;
     }
 }

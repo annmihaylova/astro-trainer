@@ -173,7 +173,7 @@ function interpolateBoundarySegment(
     return points
 }
 
-function interpolateBoundaryRing(
+export function interpolateBoundaryRing(
     ring: readonly EquatorialBoundaryPoint[],
 ) {
     const points: EquatorialBoundaryPoint[] = []

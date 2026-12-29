@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import { loadPrakSolution } from '../data/praks'
 import type { PrakCell, PrakSolution } from '../data/praks'
@@ -32,10 +32,13 @@ function PrakAnswer({
     taskId,
     part,
     showCode,
+    onShow,
 }: {
     taskId: string
     part: 'answer' | 'solution'
     showCode?: boolean
+    // на странице стоит содержание или ошибка с кнопкой «Повторить»
+    onShow?: () => void
 }) {
     const t = useText(text)
     const language = useLanguage()
@@ -68,6 +71,15 @@ function PrakAnswer({
             isCurrent = false
         }
     }, [attempt, language, taskId])
+
+    const isShown = solution !== null || error !== ''
+    const handleShow = useEffectEvent(() => onShow?.())
+
+    useEffect(() => {
+        if (isShown) {
+            handleShow()
+        }
+    }, [isShown, part])
 
     if (solution) {
         return (

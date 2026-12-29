@@ -29,7 +29,7 @@ const text = defineText({
             skycharts: 'Скайчарты',
             blitz: 'Карточки',
         } as Record<TrainingKey, string>,
-        soon: 'Скоро',
+        pastProblems: 'Задачи прошлых лет',
         error: 'Прогресс не загрузился.',
     },
     en: {
@@ -42,7 +42,7 @@ const text = defineText({
             skycharts: 'Sky charts',
             blitz: 'Cards',
         },
-        soon: 'Coming soon',
+        pastProblems: 'Past problems',
         error: 'Progress did not load.',
     },
 })
@@ -120,7 +120,7 @@ function HomePage() {
         ]
     const hasStarted =
         lastTraining !== null
-        || Boolean(overview?.messier.length)
+        || Boolean(overview?.messier?.length)
 
     return (
         <main className="page home">
@@ -180,7 +180,9 @@ function HomePage() {
                 <section className="home-round">
                     <RoundTitle round="theory" />
 
-                    <p className="home-soon">{t.soon}</p>
+                    <ul className="study-rows">
+                        <StudyRow title={t.pastProblems} to="/theory" />
+                    </ul>
                 </section>
             </div>
 

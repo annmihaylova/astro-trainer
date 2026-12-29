@@ -183,7 +183,7 @@ export const messierObjects: readonly MessierObject[] = [
     },
     {
         "number": 20,
-        "title": "M20 (The Trifod Nebula)",
+        "title": "M20 (The Trifid Nebula)",
         "constellation": "Sagittarius",
         "rightAscension": "18h 02m 23.00s",
         "declination": "-23° 01′ 48.00″",  

@@ -4,6 +4,7 @@ import { Check, Search } from 'lucide-react'
 
 import LoadError from '../../components/LoadError'
 import {
+    getLoadedPrakIndex,
     loadPrakIndex,
     type PrakTask,
 } from '../../data/praks'
@@ -12,27 +13,30 @@ import { usePrakProgress } from '../../progress/prakProgress'
 import { useLanguage } from '../../i18n/language'
 import { usePageTransition } from '../../pageTransition'
 import { defineText, useText } from '../../i18n/text'
+import NextPrak from '../sections/NextPrak'
 import './practice-page.css'
+import '../sections/section-page.css'
+import '../sections/practice-list.css'
 
 
 const text = defineText({
     ru: {
         title: 'Праки',
-        loading: 'Загрузка…',
         search: 'Найти задачу',
         unsolved: 'Нерешённые',
         solved: 'Решено',
         started: 'Начато',
+        count: (done: number, total: number) => `${done} из ${total}`,
         nothingFound: 'Ничего не нашлось.',
         allSolved: 'Нерешённых задач не осталось.',
     },
     en: {
         title: 'Practice',
-        loading: 'Loading…',
         search: 'Find a problem',
         unsolved: 'Unsolved',
         solved: 'Solved',
         started: 'Started',
+        count: (done: number, total: number) => `${done} of ${total}`,
         nothingFound: 'Nothing found.',
         allSolved: 'No unsolved problems left.',
     },
@@ -80,7 +84,7 @@ function PracticeListPage() {
     const [onlyUnsolved, setOnlyUnsolved] = useState(lastView.onlyUnsolved)
     const tasks = loaded?.language === language
         ? loaded.tasks
-        : null
+        : getLoadedPrakIndex(language) ?? null
 
     useEffect(() => {
         loadPrakIndex(language)
@@ -128,7 +132,17 @@ function PracticeListPage() {
             }
         }
 
-        return [...bySeries.entries()]
+        // счёт всегда по всей серии, а не по найденному
+        return [...bySeries.entries()].map(([series, list]) => {
+            const all = (tasks ?? []).filter((task) => task.series === series)
+
+            return {
+                series,
+                list,
+                total: all.length,
+                solvedCount: all.filter(({ id }) => solved.has(id)).length,
+            }
+        })
     }, [onlyUnsolved, query, searchTexts, solved, tasks])
 
     const unsolvedCount = (tasks ?? [])
@@ -137,15 +151,13 @@ function PracticeListPage() {
 
     return (
         <>
-            <header className="page-header page-header--section">
+            <header className="section-header">
                 <h1>{t.title}</h1>
             </header>
 
             {error ? <LoadError message={error} /> : null}
 
-            {tasks === null && !error ? (
-                <p className="page-lead">{t.loading}</p>
-            ) : null}
+            {error ? null : <NextPrak tasks={tasks} />}
 
             {tasks ? (
                 <div className="practice-filters">
@@ -183,12 +195,23 @@ function PracticeListPage() {
             ) : null}
 
             <div className="practice-groups">
-                {groups.map(([series, list]) => (
+                {groups.map(({ series, list, solvedCount, total }) => (
                     <section
                         className="practice-group"
                         key={series}
                     >
-                        <h2>{series}</h2>
+                        <h2 className="practice-series">
+                            {series}
+                            <small>{t.count(solvedCount, total)}</small>
+                        </h2>
+
+                        <span aria-hidden="true" className="progress-rule">
+                            <span
+                                style={{
+                                    width: `${solvedCount / total * 100}%`,
+                                }}
+                            />
+                        </span>
 
                         <ul>
                             {list.map((task) => (

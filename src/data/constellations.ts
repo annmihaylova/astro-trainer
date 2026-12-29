@@ -109,3 +109,11 @@ export function constellationName(
 
     return names[language === 'ru' ? 1 : 0]
 }
+
+
+// Сокращение МАС по латинскому названию.
+export function constellationIau(latinName: string): string | undefined {
+    return Object.keys(constellations).find(
+        (iau) => constellations[iau][0] === latinName,
+    )
+}

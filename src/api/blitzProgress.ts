@@ -1,3 +1,4 @@
+import { replaceBlitzProgress } from '../progress/studyOverview'
 import { apiRequest } from './client'
 
 
@@ -34,11 +35,11 @@ export function getBlitzProgress(
 }
 
 
-export function saveBlitzProgress(
+export async function saveBlitzProgress(
     token: string,
     progress: BlitzProgressWrite,
 ): Promise<BlitzProgressRead> {
-    return apiRequest<BlitzProgressRead>(
+    const saved = await apiRequest<BlitzProgressRead>(
         '/progress/blitz',
         {
             method: 'PUT',
@@ -46,4 +47,8 @@ export function saveBlitzProgress(
             body: progress,
         },
     )
+
+    replaceBlitzProgress(token, progress.items)
+
+    return saved
 }

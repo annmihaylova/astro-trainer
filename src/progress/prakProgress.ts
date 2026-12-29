@@ -37,6 +37,9 @@ const listeners = new Set<() => void>()
 const savedByUser = new Map<number, Saved>()
 const progressByUser = new Map<number, PrakProgress>()
 const readyUsers = new Set<number>()
+// Отметки нужны и строке, и странице, а запрос один на всех.
+const REFRESH_AGE_MS = 60_000
+const refreshedAt = new Map<number, number>()
 let sending: Promise<void> = Promise.resolve()
 
 
@@ -125,13 +128,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 
-async function sendWaiting(userId: number) {
-    const token = getAccessToken()
-
-    if (!token) {
-        return
-    }
-
+async function sendWaiting(userId: number, token: string) {
     for (const [id, isSolved] of Object.entries(getSaved(userId).waiting)) {
         await savePrakSolved(token, id, isSolved)
 
@@ -144,14 +141,8 @@ async function sendWaiting(userId: number) {
     }
 }
 
-async function refresh(userId: number) {
-    const token = getAccessToken()
-
-    if (!token) {
-        return
-    }
-
-    await sendWaiting(userId)
+async function refresh(userId: number, token: string) {
+    await sendWaiting(userId, token)
 
     const { items } = await getPrakWorks(token)
     const { waiting } = getSaved(userId)
@@ -198,7 +189,13 @@ export function setPrakSolved(
             : solved.filter((id) => id !== taskId),
         waiting: { ...waiting, [taskId]: isSolved },
     })
-    enqueue(() => sendWaiting(userId))
+
+    // вход запоминаем сейчас: пока очередь идёт, может войти другой
+    const token = getAccessToken()
+
+    if (token) {
+        enqueue(() => sendWaiting(userId, token))
+    }
 }
 
 
@@ -215,8 +212,19 @@ export function usePrakProgress(): PrakProgress {
     const userId = useAuth().user?.id
 
     useEffect(() => {
-        if (userId !== undefined) {
-            enqueue(() => refresh(userId).finally(() => {
+        const token = getAccessToken()
+
+        if (
+            token
+            && userId !== undefined
+            && Date.now() - (refreshedAt.get(userId) ?? 0) > REFRESH_AGE_MS
+        ) {
+            refreshedAt.set(userId, Date.now())
+            enqueue(() => refresh(userId, token).catch((error: unknown) => {
+                refreshedAt.delete(userId)
+
+                throw error
+            }).finally(() => {
                 readyUsers.add(userId)
                 change(userId, {})
             }))

@@ -147,6 +147,14 @@
     }
 }
 
+/* Занятия раздела видны в верхней строке (PlaceLinks.css). */
+@media (min-width: 761px) {
+    .page-back,
+    .section-tabs {
+        display: none;
+    }
+}
+
 /* Внизу экрана вкладки: раздел открывается ими. */
 @media (max-width: 640px) {
     .page-back {

@@ -1,7 +1,10 @@
 import {
+    useCallback,
     useEffect,
+    useMemo,
     useState,
 } from 'react'
+import type { CSSProperties } from 'react'
 
 import {
     clearMessierProgress,
@@ -15,17 +18,36 @@ import { useAuth } from '../auth/useAuth'
 import {
     getAccessToken,
 } from '../auth/tokenStorage'
-import { constellationLabel } from '../data/constellationNames'
+import {
+    constellationIau,
+    constellationName,
+} from '../data/constellations'
 import { messierObjects } from '../data/messierObjects'
 import type { MessierObject } from '../data/messierObjects'
+import { vectorFromRaDec } from '../features/skycharts/math'
 import { parseAngle } from '../features/skycharts/parseAngle'
+import {
+    createProjection,
+    frameCamera,
+} from '../features/skymap/camera'
+import type { SkyCamera } from '../features/skymap/camera'
 import { getCardSeed } from '../features/skymap/cardSeed'
+import {
+    useConstellationRegion,
+} from '../features/skymap/constellationRegion'
+import { getMessierLayout } from '../features/skymap/messierLayout'
+import { messierPhotoSizes } from '../features/skymap/messierPhotoSizes'
 import SkyMap from '../features/skymap/SkyMap'
 import {
     setSkyLevel,
     useSkySettings,
 } from '../features/skymap/skySettings'
+import { useBox } from '../features/skymap/useBox'
 import { useSkyView } from '../features/skymap/useSkyView'
+import {
+    useSafeArea,
+    useViewportSize,
+} from '../features/skymap/useViewportSize'
 import { useProgressSaveQueue } from '../hooks/useProgressSaveQueue'
 import { useLanguage } from '../i18n/language'
 import {
@@ -102,7 +124,6 @@ const text = defineText({
         objectAlt: (title: string) => `Объект ${title}`,
         positionAlt: (title: string) =>
             `Положение ${title} на карте неба`,
-        constellation: 'Созвездие',
     },
     en: {
         title: 'Messier',
@@ -114,7 +135,6 @@ const text = defineText({
         objectAlt: (title: string) => `Object ${title}`,
         positionAlt: (title: string) =>
             `Position of ${title} on the sky map`,
-        constellation: 'Constellation',
     },
 })
 
@@ -801,9 +821,19 @@ function MessierTrainer() {
 }
 
 
+// «M42 (Orion Nebula)» — номер и собственное имя, если оно есть.
+function splitTitle(title: string) {
+    const [, number = title, name = ''] =
+        /^(M\d+)\s*(?:\((?:The )?(.+)\))?$/.exec(title) ?? []
+
+    return { number, name }
+}
+
+
 /*
  * Карточка объекта. Вид карты зависит от числа ответов,
- * поэтому при каждом повторе небо немного другое.
+ * поэтому при каждом повторе небо немного другое. Объект сразу
+ * стоит там, где его не закроет фото: при ответе небо не сдвигается.
  */
 function MessierCard({
     object,
@@ -824,77 +854,133 @@ function MessierCard({
 }) {
     const t = useText(text)
     const language = useLanguage()
+    const { number, name } = splitTitle(object.title)
+    const { width, height } = useViewportSize()
+    const safeArea = useSafeArea()
+    const [photoWidth, photoHeight] =
+        messierPhotoSizes[object.number] ?? [1, 1]
+    const layout = useMemo(
+        () => getMessierLayout(
+            { width, height },
+            photoWidth / photoHeight,
+            safeArea,
+        ),
+        [height, photoHeight, photoWidth, safeArea, width],
+    )
+    const [panelRef, panelBox] = useBox<HTMLElement>()
+    const region = useConstellationRegion(object.constellation)
+    const raDeg = parseAngle(object.rightAscension) * 15
+    const decDeg = parseAngle(object.declination)
+
+    const frame = useCallback((camera: SkyCamera) => {
+        const target = vectorFromRaDec(raDeg, decDeg)
+        const part = region?.parts.find(({ contains }) => contains(target))
+
+        return frameCamera(
+            camera,
+            { width, height },
+            target,
+            part?.rings[0] ?? [],
+            layout.free,
+        )
+    }, [decDeg, height, layout, raDeg, region, width])
+
     const view = useSkyView(
-        {
-            raDeg: parseAngle(object.rightAscension) * 15,
-            decDeg: parseAngle(object.declination),
-        },
+        { raDeg, decDeg },
         getCardSeed(getProgressKey(object.number), progress),
         promptKind === 'name',
         isAnswerVisible,
+        frame,
     )
+
+    // Объект увели за край или под фото: ответ показывает его снова.
+    function reveal() {
+        const point = createProjection(view.camera, { width, height })
+            .project(vectorFromRaDec(raDeg, decDeg))
+        const { left, top, width: freeWidth, height: freeHeight } = layout.free
+
+        if (
+            !point
+            || point.x < left
+            || point.y < top
+            || point.x > left + freeWidth
+            || point.y > top + freeHeight
+        ) {
+            view.reset()
+        }
+
+        onReveal()
+    }
 
     return (
         <StudyCard
             answer={(
-                <div className="sky-panel messier-answer">
-                    <header className="study-answer-header">
-                        <h2>{object.title}</h2>
+                <figure
+                    className="sky-panel messier-answer"
+                    ref={panelRef}
+                    style={{
+                        '--photo-width': `${layout.photoWidth}px`,
+                    } as CSSProperties}
+                >
+                    {object.objectImage ? (
+                        <img
+                            alt={t.objectAlt(number)}
+                            decoding="async"
+                            height={photoHeight}
+                            src={getAssetUrl(object.objectImage)}
+                            width={photoWidth}
+                        />
+                    ) : null}
+
+                    <figcaption>
+                        {name}
 
                         <StreakPips
                             isCheck={isCheck}
                             streak={progress?.streak ?? 0}
                         />
-                    </header>
-
-                    {object.objectImage ? (
-                        <img
-                            alt={t.objectAlt(object.title)}
-                            decoding="async"
-                            src={getAssetUrl(object.objectImage)}
-                        />
-                    ) : null}
-
-                    <dl className="study-facts">
-                        <div>
-                            <dt>{t.constellation}</dt>
-                            <dd>
-                                {constellationLabel(
-                                    object.constellation,
-                                    language,
-                                )}
-                            </dd>
-                        </div>
-
-                        <div>
-                            <dt>α</dt>
-                            <dd>{object.rightAscension}</dd>
-                        </div>
-
-                        <div>
-                            <dt>δ</dt>
-                            <dd>{object.declination}</dd>
-                        </div>
-                    </dl>
-                </div>
+                    </figcaption>
+                </figure>
             )}
             backdrop={(
                 <SkyMap
+                    answer={isAnswerVisible ? {
+                        label: (
+                            <>
+                                <h2>{number}</h2>
+                                <dl>
+                                    <dt>α</dt>
+                                    <dd>{object.rightAscension}</dd>
+                                    <dt>δ</dt>
+                                    <dd>{object.declination}</dd>
+                                </dl>
+                            </>
+                        ),
+                        constellation: constellationName(
+                            constellationIau(object.constellation)
+                                ?? object.constellation,
+                            language,
+                        ),
+                        region: region ?? null,
+                        open: layout.open,
+                        cover: panelBox,
+                    } : undefined}
                     ariaLabel={isAnswerVisible
-                        ? t.positionAlt(object.title)
+                        ? t.positionAlt(number)
                         : t.positionPromptAlt}
                     canPanWithFinger={!isAnswerVisible}
                     fallbackImage={object.positionImage
                         ? getAssetUrl(object.positionImage)
                         : null}
                     isConcealed={promptKind === 'name' && !isAnswerVisible}
+                    isWaiting={region === undefined}
                     kind="messier"
                     view={view}
                 />
             )}
             isAnswerVisible={isAnswerVisible}
             onAnswer={onAnswer}
-            onReveal={onReveal}
+            onReveal={reveal}
             question={promptKind === 'name' ? (
                 <>
                     <p className="study-term">{object.title}</p>

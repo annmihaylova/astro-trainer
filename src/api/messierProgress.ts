@@ -1,3 +1,4 @@
+import { forgetProgress, shareProgress } from '../progress/studyOverview'
 import { apiRequest } from './client'
 
 
@@ -45,11 +46,11 @@ export function getMessierProgress(
 }
 
 
-export function saveMessierProgress(
+export async function saveMessierProgress(
     token: string,
     progress: MessierProgressWrite,
 ): Promise<MessierProgressRead> {
-    return apiRequest<MessierProgressRead>(
+    const saved = await apiRequest<MessierProgressRead>(
         '/progress/messier',
         {
             method: 'PUT',
@@ -57,17 +58,25 @@ export function saveMessierProgress(
             body: progress,
         },
     )
+
+    shareProgress(token, 'messier', progress.items)
+
+    return saved
 }
 
 
-export function clearMessierProgress(
+export async function clearMessierProgress(
     token: string,
 ): Promise<ProgressResetResponse> {
-    return apiRequest<ProgressResetResponse>(
+    const response = await apiRequest<ProgressResetResponse>(
         '/progress/messier',
         {
             method: 'DELETE',
             token,
         },
     )
+
+    forgetProgress(token, 'messier')
+
+    return response
 }

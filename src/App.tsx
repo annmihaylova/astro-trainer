@@ -6,14 +6,15 @@ import {
 
 import './App.css'
 
-import { defineText, useText } from './i18n/text'
-
 import ProtectedRoute from './auth/ProtectedRoute'
 
 import HomePage from './pages/HomePage'
-import RoundPage from './pages/RoundPage'
 import RoundSubPage from './pages/RoundSubPage'
-import SectionPlaceholderPage from './pages/SectionPlaceholderPage'
+
+import BlitzPage from './pages/sections/BlitzPage'
+import HashScroll from './pages/sections/HashScroll'
+import NablaPage from './pages/sections/NablaPage'
+import TheoryArchivePage from './pages/sections/TheoryArchivePage'
 
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
@@ -37,19 +38,7 @@ import PracticeListPage from './pages/practice/PracticeListPage'
 import PracticeTaskPage from './pages/practice/PracticeTaskPage'
 
 
-const text = defineText({
-    ru: {
-        theoryTitle: 'Теор',
-    },
-    en: {
-        theoryTitle: 'Theory',
-    },
-})
-
-
 function App() {
-    const t = useText(text)
-
     return (
         <Routes>
             <Route
@@ -90,9 +79,7 @@ function App() {
 
                 <Route
                     path="/theory"
-                    element={
-                        <SectionPlaceholderPage title={t.theoryTitle} />
-                    }
+                    element={<TheoryArchivePage />}
                 />
 
                 <Route
@@ -122,7 +109,7 @@ function App() {
 
                 <Route
                     path="/blitz"
-                    element={<RoundPage key="blitz" round="blitz" />}
+                    element={<BlitzPage />}
                 />
 
                 <Route
@@ -133,18 +120,18 @@ function App() {
                 <Route element={<RoundSubPage round="blitz" />}>
                     <Route
                         path="/blitz/formulas"
-                        element={<BlitzFormulasPage />}
+                        element={<><BlitzFormulasPage /><HashScroll /></>}
                     />
 
                     <Route
                         path="/blitz/theory"
-                        element={<BlitzTheoryPage />}
+                        element={<><BlitzTheoryPage /><HashScroll /></>}
                     />
                 </Route>
 
                 <Route
                     path="/nabla"
-                    element={<RoundPage key="nabla" round="nabla" />}
+                    element={<NablaPage />}
                 />
 
                 <Route
@@ -165,7 +152,7 @@ function App() {
                 <Route element={<RoundSubPage round="nabla" />}>
                     <Route
                         path="/nabla/theory"
-                        element={<TheoryPage />}
+                        element={<><TheoryPage /><HashScroll /></>}
                     />
                 </Route>
             </Route>
