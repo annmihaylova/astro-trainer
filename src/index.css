@@ -115,11 +115,11 @@
         0 10px 32px rgb(0 0 0 / 28%);
 
     /* Верхняя строка: сквозь неё видно страницу */
-    --glass: rgb(33 39 53 / 55%);
-    --glass-text: #c2c9d7;
+    --glass: rgb(38 45 62 / 38%);
+    --glass-text: #d3d9e5;
     --glass-blur: var(--glass-blur-dark);
     --glass-edge:
-        inset 0 0 0 1px rgb(255 255 255 / 9%),
+        inset 0 0 0 1px rgb(255 255 255 / 12%),
         0 6px 24px rgb(0 0 0 / 18%);
     --glass-fill: rgb(255 255 255 / 7%);
     --glass-learned: rgb(116 199 149 / 34%);
@@ -135,9 +135,9 @@
      * приглушён, чтобы текст читался и над белым, и над чёрным.
      */
     --glass-blur-dark:
-        blur(14px) saturate(180%) contrast(45%) brightness(45%);
+        blur(14px) saturate(200%) contrast(75%) brightness(52%);
     --glass-blur-light:
-        blur(14px) saturate(180%) contrast(45%) brightness(150%);
+        blur(14px) saturate(220%) contrast(55%) brightness(160%);
 
     /* Скругления */
     --radius-sm: 8px;
@@ -263,8 +263,8 @@
         0 0 0 1px var(--border),
         0 10px 32px rgb(40 54 92 / 14%);
 
-    --glass: rgb(245 247 252 / 62%);
-    --glass-text: #3c4558;
+    --glass: rgb(245 247 252 / 48%);
+    --glass-text: #2c3446;
     --glass-blur: var(--glass-blur-light);
     --glass-edge:
         inset 0 0 0 1px rgb(255 255 255 / 70%),
