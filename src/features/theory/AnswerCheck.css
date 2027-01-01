@@ -1,0 +1,75 @@
+/*
+ * Проверка по ответам: подпись, поле, единица и итог в одну строку.
+ */
+.answer-check {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.answer-check h2 {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.answer-check p {
+    margin-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.answer-check-row {
+    display: grid;
+    min-height: 48px;
+    grid-template-columns: minmax(0, 1fr) 150px 96px 150px;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.answer-check-row input {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+
+.answer-check-unit {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.answer-check-note {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--danger-text);
+    font-size: var(--text-sm);
+}
+
+.answer-check-note--right {
+    color: var(--success-text);
+}
+
+.answer-check-submit {
+    display: flex;
+    margin-top: var(--space-3);
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+@media (max-width: 720px) {
+    .answer-check-row {
+        padding-block: var(--space-2);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-1) var(--space-3);
+    }
+
+    .answer-check-row label,
+    .answer-check-note:not(:empty) {
+        grid-column: 1 / -1;
+    }
+
+    .answer-check-row input {
+        min-height: 44px;
+    }
+}

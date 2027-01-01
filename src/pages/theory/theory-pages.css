@@ -1,0 +1,125 @@
+/*
+ * Страницы теора: задача и конспект. Сетка задачи общая с праками.
+ */
+.theory-task-code,
+.theory-note-tasks a span {
+    color: var(--section-theory);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1100px) {
+    .theory-actions {
+        margin-top: var(--space-4);
+    }
+}
+
+.theory-shared {
+    margin-bottom: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.theory-shared a {
+    color: var(--accent);
+}
+
+.theory-task-notes {
+    display: grid;
+    margin-top: var(--space-5);
+    justify-items: start;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+.theory-task-notes span {
+    color: var(--text-muted);
+}
+
+.theory-task-notes a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.theory-task-notes a:hover {
+    color: var(--accent-hover);
+}
+
+.theory-pdf-link {
+    display: flex;
+    width: fit-content;
+    min-height: 40px;
+    margin-top: var(--space-3);
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-decoration: none;
+}
+
+.theory-pdf-link:hover {
+    color: var(--text);
+}
+
+.theory-opened {
+    margin-top: var(--space-6);
+}
+
+.theory-answers {
+    display: grid;
+    margin: 0 0 var(--space-5);
+}
+
+.theory-answers > div {
+    display: grid;
+    padding: var(--space-2) 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--space-2) var(--space-5);
+    border-bottom: 1px solid var(--border);
+}
+
+.theory-answers dt {
+    color: var(--text-muted);
+}
+
+.theory-answers dd {
+    margin: 0;
+}
+
+.theory-note-tasks {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+}
+
+.theory-note-tasks h2 {
+    font-size: var(--text-lg);
+}
+
+.theory-note-tasks ul {
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.theory-note-tasks a {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: var(--space-3);
+    text-decoration: none;
+}
+
+.theory-note-tasks a:hover {
+    color: var(--accent);
+}
+
+@media (max-width: 640px) {
+    .theory-answers > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .theory-task-notes a {
+        padding-block: 10px;
+    }
+}

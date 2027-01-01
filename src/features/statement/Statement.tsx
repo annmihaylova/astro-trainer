@@ -8,9 +8,10 @@ import {
 import { ZoomIn, ZoomOut } from 'lucide-react'
 
 import { statementFileUrl } from '../../data/praks'
-import type { PrakTask } from '../../data/praks'
+import type { StatementSource } from '../../data/praks'
 import { defineText, useText } from '../../i18n/text'
 import { drawStatement } from './statementPdf'
+import type { StatementIntros } from './statementPdf'
 import './Statement.css'
 
 
@@ -43,8 +44,10 @@ const TEXT_WIDTH = 480
  * Условие одной задачи из официального PDF, вписанное в тему
  * сайта. На телефоне его можно увеличить и двигать пальцем.
  */
-function Statement({ task, onReady }: {
-    task: PrakTask
+function Statement({ task, intros, onReady }: {
+    task: StatementSource
+    // постоянный объект: при новом условие рисуется заново
+    intros?: StatementIntros
     // высота листа уже известна, но на экране его ещё нет
     onReady?: () => void
 }) {
@@ -64,7 +67,12 @@ function Statement({ task, onReady }: {
         )
         const density = Math.min(window.devicePixelRatio || 1, 2)
 
-        drawStatement(url, task.task, width * density / TEXT_WIDTH)
+        drawStatement(
+            url,
+            task.task,
+            width * density / TEXT_WIDTH,
+            intros,
+        )
             .then((sheets) => {
                 if (isCurrent) {
                     sheetsRef.current?.replaceChildren(...sheets)
@@ -82,7 +90,7 @@ function Statement({ task, onReady }: {
         return () => {
             isCurrent = false
         }
-    }, [task.task, url])
+    }, [intros, task.task, url])
 
     const isSettled = state !== 'loading'
     const handleReady = useEffectEvent(() => onReady?.())

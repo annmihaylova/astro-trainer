@@ -49,6 +49,13 @@ export type PrakTask = {
 }
 
 
+// Что нужно, чтобы показать условие: задачи праков и теора.
+export type StatementSource = Pick<
+    PrakTask,
+    'statementUrl' | 'task' | 'title'
+>
+
+
 /*
  * astroedu.ru не разрешает читать свои файлы с других сайтов,
  * поэтому они приходят через наш адрес /statements
@@ -63,7 +70,7 @@ function throughSite(url: string): string {
 
 
 // PDF всей серии: свою задачу в нём находит statementPdf.ts.
-export function statementFileUrl(task: PrakTask): string {
+export function statementFileUrl(task: StatementSource): string {
     return throughSite(task.statementUrl.split('#')[0])
 }
 

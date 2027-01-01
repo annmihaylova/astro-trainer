@@ -1,0 +1,10 @@
+<svg viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
+<ellipse class="ink" cx="130" cy="130" rx="105" ry="90.9"/><line class="dash" x1="25" y1="130" x2="235" y2="130"/>
+<circle class="dot" cx="182.5" cy="130" r="4"/><circle class="dot-main" cx="235" cy="130" r="5"/><circle class="dot-second" cx="25" cy="130" r="5"/>
+<line class="thin" x1="182.5" y1="130" x2="205.5" y2="66.8"/><path class="main" d="M205.5 66.8L160.4 26.4M168.0 29.0L160.4 26.4L163.8 33.6"/>
+<text class="it" x="198.5" y="120">ν</text><text class="it" x="156" y="18">v</text>
+<circle class="ink" cx="380" cy="140.0" r="70"/><path class="thin" d="M280.0 175.0L485.0 175.0M477.6 178.1L485.0 175.0L477.6 171.9"/><path class="thin" d="M380.0 225.0L380.0 45.0M383.1 52.4L380.0 45.0L376.9 52.4"/>
+<path class="main" d="M380.0 175.0L314.2 116.1M321.8 118.7L314.2 116.1L317.6 123.3"/><line class="dash" x1="380" y1="140.0" x2="314.2" y2="116.1"/>
+<circle class="dot" cx="380" cy="175" r="3"/><circle class="dot" cx="380" cy="140.0" r="2.5"/><circle class="dot-main" cx="380" cy="70.0" r="5"/><circle class="dot-second" cx="380" cy="210.0" r="5"/>
+<text class="it" x="484" y="195">v<tspan class="muted" dy="4">x</tspan></text><text class="it" x="389" y="53">v<tspan class="muted" dy="4">y</tspan></text><text class="it" x="390" y="136.0">ν</text>
+</svg>

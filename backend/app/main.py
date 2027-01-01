@@ -1854,7 +1854,7 @@ def delete_sky_chart_result(
 
 PrakTaskId = Annotated[
     str,
-    Path(pattern=r"^Q\d{2}S\d_D\d{1,2}$"),
+    Path(pattern=r"^Q\d{2}(S\d|[WS])?_[DT]\d{1,2}$"),
 ]
 
 

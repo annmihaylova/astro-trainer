@@ -1,6 +1,67 @@
 /*
- * Теор: годы строками, туры в трёх столбцах.
+ * Теор: задачи по турам, рядом конспекты и условия всех туров
+ * (годы строками, туры в трёх столбцах).
  */
+.theory-aside {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+}
+
+.theory-series h3 {
+    margin: var(--space-4) 0 var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+}
+
+.theory-series ul,
+.theory-notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.theory-series a,
+.theory-notes a {
+    display: grid;
+    min-height: 44px;
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    align-items: center;
+    border-radius: var(--radius);
+    line-height: 1.35;
+    text-decoration: none;
+}
+
+.theory-series a {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: var(--space-3);
+}
+
+.theory-series a:hover,
+.theory-notes a:hover {
+    background: var(--fill);
+}
+
+.theory-series-code {
+    color: var(--section-theory);
+    font-variant-numeric: tabular-nums;
+}
+
+.theory-series svg {
+    color: var(--success-text);
+}
+
+.theory-notes {
+    margin-top: var(--space-2);
+}
+
+.theory-notes small {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
 .theory-years {
     margin: 0;
     padding: 0;

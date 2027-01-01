@@ -36,6 +36,8 @@ import PracticeCheatsheetPage from './pages/practice/PracticeCheatsheetPage'
 import PracticeLayout from './pages/practice/PracticeLayout'
 import PracticeListPage from './pages/practice/PracticeListPage'
 import PracticeTaskPage from './pages/practice/PracticeTaskPage'
+import TheoryNotePage from './pages/theory/TheoryNotePage'
+import TheoryTaskPage from './pages/theory/TheoryTaskPage'
 
 
 function App() {
@@ -80,6 +82,16 @@ function App() {
                 <Route
                     path="/theory"
                     element={<TheoryArchivePage />}
+                />
+
+                <Route
+                    path="/theory/notes/:noteId"
+                    element={<TheoryNotePage />}
+                />
+
+                <Route
+                    path="/theory/:taskId"
+                    element={<TheoryTaskPage />}
                 />
 
                 <Route

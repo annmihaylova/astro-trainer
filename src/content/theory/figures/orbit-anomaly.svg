@@ -1,0 +1,7 @@
+<svg viewBox="0 0 360 200" xmlns="http://www.w3.org/2000/svg">
+<path class="dash" d="M30 175A140 140 0 0 1 310 175"/><path class="ink" d="M30 175A140 112.0 0 0 1 310 175"/><line class="thin" x1="30" y1="175" x2="310" y2="175"/>
+<line class="dash" x1="229.2" y1="175" x2="229.2" y2="48.1"/><line class="main" x1="170" y1="175" x2="229.2" y2="48.1"/><line class="second" x1="254.0" y1="175" x2="229.2" y2="73.5"/>
+<path class="main" d="M194 175A24 24 0 0 0 180.1 153.2"/><path class="second" d="M272.0 175A18 18 0 0 0 249.7 157.5"/>
+<circle class="dot" cx="254.0" cy="175" r="4"/><circle class="dot" cx="170" cy="175" r="2.5"/><circle class="dot-second" cx="229.2" cy="73.5" r="5"/><circle class="dot-main" cx="229.2" cy="48.1" r="4"/>
+<text class="it" x="198" y="161">E</text><text class="it" x="272.0" y="159">ν</text><text class="it" x="250.0" y="194">F</text><text class="it" x="166" y="194">O</text>
+</svg>

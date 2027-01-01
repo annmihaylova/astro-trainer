@@ -64,8 +64,14 @@ function loadLibrary(): Promise<PdfLibrary> {
 }
 
 
-// Заголовки «D2 …» и «D2. …», но не «D2.1 Дано».
-async function findTitles(page: PdfPage) {
+/*
+ * Общий текст к нескольким задачам стоит перед первой из них.
+ * Ключ — с чего начинается строка, значение — номер этой задачи.
+ */
+export type StatementIntros = Readonly<Record<string, string>>
+
+// Заголовки «D2 …» и «T2. …», но не «D2.1 Дано».
+async function findTitles(page: PdfPage, intros: StatementIntros) {
     const { height } = page.getViewport({ scale: 1 })
     const { items } = await page.getTextContent()
     const lines = new Map<number, { x: number, str: string }[]>()
@@ -86,7 +92,12 @@ async function findTitles(page: PdfPage) {
             .sort((a, b) => a.x - b.x)
             .map(({ str }) => str)
             .join('')
-        const task = /^\s*(D\d+)(?:\.(?!\d)|(?![\d.]))/.exec(line)?.[1]
+        const intro = Object.keys(intros).find(
+            (start) => line.trimStart().startsWith(start),
+        )
+        const task = intro
+            ? intros[intro]
+            : /^\s*([DT]\d+)(?:\.(?!\d)|(?![\d.]))/.exec(line)?.[1]
 
         return task ? [{ task, top: height - y - TITLE_SPACE }] : []
     }).sort((a, b) => a.top - b.top)
@@ -96,13 +107,14 @@ async function findTitles(page: PdfPage) {
 async function findSlices(
     pdf: PdfDocument,
     task: string,
+    intros: StatementIntros,
 ): Promise<Slice[]> {
     const slices: Slice[] = []
     let isInside = false
 
     for (let number = 1; number <= pdf.numPages; number += 1) {
         const page = await pdf.getPage(number)
-        const titles = await findTitles(page)
+        const titles = await findTitles(page, intros)
         const start = titles.find((title) => title.task === task)
         const end = titles.find((title) => (
             title.task !== task && (!start || title.top > start.top)
@@ -164,12 +176,13 @@ export async function drawStatement(
     url: string,
     task: string,
     scale: number,
+    intros: StatementIntros = {},
 ): Promise<HTMLCanvasElement[]> {
     const { getDocument } = await loadLibrary()
     const loading = getDocument({ url })
 
     try {
-        const slices = await findSlices(await loading.promise, task)
+        const slices = await findSlices(await loading.promise, task, intros)
         const sheets = []
 
         for (const { page, top, bottom } of slices) {
