@@ -11,6 +11,8 @@ import type { TextPair } from '../i18n/text'
 
 const ARCHIVE = 'https://astroedu.ru/assets/problems/hq/'
 
+export const REFERENCE_DATA_URL = `${ARCHIVE}constants.pdf`
+
 export type TheoryNoteId =
     | 'orbits'
     | 'sphere'

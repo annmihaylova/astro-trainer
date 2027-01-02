@@ -1,9 +1,11 @@
 import { ArrowUpRight, Check } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { REFERENCE_DATA_URL, theoryYears } from '../../data/theoryRounds'
-import type { TheoryRound } from '../../data/theoryRounds'
-import { theoryNotes, theorySeries } from '../../data/theoryTasks'
+import {
+    REFERENCE_DATA_URL,
+    theoryNotes,
+    theorySeries,
+} from '../../data/theoryTasks'
 import type { TheorySeries } from '../../data/theoryTasks'
 import { useLanguage } from '../../i18n/language'
 import { defineText, useText } from '../../i18n/text'
@@ -20,41 +22,15 @@ const text = defineText({
         tasks: 'Задачи с решениями',
         notes: 'Конспекты',
         solved: 'Решена',
-        archive: 'Условия всех туров',
-        winter: 'Зима',
-        summer: 'Лето',
         reference: 'Справочные данные',
-        roundLabel: (name: string, year: number) => `${name} ${year}, PDF`,
     },
     en: {
         tasks: 'Problems with solutions',
         notes: 'Notes',
         solved: 'Solved',
-        archive: 'Statements of all rounds',
-        winter: 'Winter',
-        summer: 'Summer',
         reference: 'Reference data',
-        roundLabel: (name: string, year: number) => `${name} ${year}, PDF`,
     },
 })
-
-
-function RoundLink({ round, year }: { round: TheoryRound, year: number }) {
-    const t = useText(text)
-    const name = round.kind === 'series' ? round.code : t[round.kind]
-
-    return (
-        <a
-            aria-label={t.roundLabel(name, year)}
-            className={`theory-round theory-round--${round.kind}`}
-            href={round.url}
-            rel="noreferrer"
-            target="_blank"
-        >
-            {name}
-        </a>
-    )
-}
 
 
 function SeriesTasks({ series }: { series: TheorySeries }) {
@@ -105,8 +81,8 @@ function SeriesTasks({ series }: { series: TheorySeries }) {
 
 
 /*
- * Теор: задачи с решениями, конспекты сложных тем и условия всех
- * прошлых туров. Формулы и методы блица здесь только ссылками.
+ * Теор: задачи с решениями и конспекты сложных тем.
+ * Формулы и методы блица здесь только ссылками.
  */
 function TheoryArchivePage() {
     const t = useText(text)
@@ -161,31 +137,6 @@ function TheoryArchivePage() {
                                     </li>
                                 )
                             })}
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="place-heading">
-                            <span className="place-heading--plain">
-                                {t.archive}
-                                <small>PDF</small>
-                            </span>
-                        </h2>
-
-                        <ul className="theory-years">
-                            {theoryYears.map(({ year, rounds }) => (
-                                <li key={year}>
-                                    <strong>{year}</strong>
-
-                                    {rounds.map((round) => (
-                                        <RoundLink
-                                            key={round.url}
-                                            round={round}
-                                            year={year}
-                                        />
-                                    ))}
-                                </li>
-                            ))}
                         </ul>
                     </section>
 
